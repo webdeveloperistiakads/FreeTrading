@@ -214,6 +214,8 @@ offset comes from the `Date` header of a same-origin `HEAD` request (`api.server
 ## 9. Images
 
 - Use `next/image` for everything. Provide `sizes` on every responsive image.
+- Homepage release: `images.unoptimized = true` for the SVG placeholders; see `decisions.md` #19.
+  Restore optimisation with a Linux build before introducing raster catalogue images.
 - Product images come from the API as WebP with `sm` (300px), `md` (600px), `lg` (1200px) variants;
   use the closest variant as `src` and let Next resize the rest.
 - Only the first above-the-fold image per page gets `priority`.
@@ -276,6 +278,19 @@ How we stay within budget:
 | E2E | Playwright | Browse → add to cart → checkout (COD) → order visible in account; seller confirms order; admin approves seller |
 
 E2E runs against a seeded local backend. Critical flows must pass before every release.
+
+For the homepage-only mock release, `npm run test:behaviour` runs the recovered 53-check browser suite.
+`npm run test:homepage-review` captures `/` and `/bn` at 360, 768, 1024 and 1440 px in both themes,
+checks exact Bengali font downloads and screen-reader names, checks page overflow and browser errors,
+and runs axe WCAG A/AA audits. Screenshots and `review.json` are in `doc/assets/homepage-release/`.
+Set `BASE_URL` to the running production build (default `http://127.0.0.1:3000`).
+The behaviour suite expects `REVALIDATE_SECRET=test-secret` on the local test server and test process;
+this value is only a test fixture and must not be configured on the live host.
+
+Browser tooling is reused from an existing external install; application dependencies are unchanged.
+Set `FREYA_BROWSER_TOOLS` to a directory containing a package.json whose node_modules includes
+`playwright-core` and `axe-core`; Chrome must be installed. Without this override the scripts resolve
+those tools from the frontend. No new package is installed automatically.
 
 ---
 

@@ -109,45 +109,133 @@ Rollback: `ln -sfn ~/apps/backend/releases/<previous> ~/apps/backend/current && 
 Shared hosts are often too weak to run `next build` (it needs 2+ GB RAM). **Build on your computer or in
 GitHub Actions, upload the result.**
 
-### Build (local or CI)
+### Build and package (local or CI)
 
-```bash
+Set these build-time values in the shell before packaging (they override `.env.local`):
+
+```powershell
 cd frontend
-npm ci
-npm run build          # next.config.ts has output: 'standalone'
-# Result to upload:
-#   .next/standalone/        (server.js + minimal node_modules)
-#   .next/static/   → copy into .next/standalone/.next/static
-#   public/         → copy into .next/standalone/public
+$env:NEXT_PUBLIC_SITE_URL = 'https://freyatradingbd.com'
+$env:NEXT_PUBLIC_API_URL = 'https://api.freyatradingbd.com'
+$env:NEXT_PUBLIC_USE_MOCKS = 'true'
+$env:NEXT_PUBLIC_DEFAULT_LOCALE = 'en'
+$env:NEXT_PUBLIC_NOINDEX = 'false'
+$env:NEXT_PUBLIC_GTM_ID = ''
+npm.cmd run package:release
 ```
 
-Zip `.next/standalone` and upload to `~/apps/frontend/releases/<date>/`, then repoint `current`.
-`npm run package:release` does the copying and zipping in `frontend/release/`. It strips local `.env*` files
-and, on a Windows or macOS build machine, swaps in the Linux x64 `sharp` binaries.
+The script runs `npm ci` then `npm run build`; `output: 'standalone'` stays enabled. It copies
+`.next/static` to `.next/standalone/.next/static` and `public` to `.next/standalone/public`.
+The zip is `frontend/release/release-YYYY-MM-DD_HHmm.zip`, with no enclosing `standalone` folder.
+The stage is `frontend/release/YYYY-MM-DD_HHmm/`. It excludes local `.env*`, sharp and @img packages.
+The upload has a minimal runtime `package.json` and `release-info.json` listing baked public values.
+Windows uses its bundled `tar.exe`; Linux/macOS use `zip`. No application dependency is added.
 
-If cPanel refuses the app because `node_modules` is a real folder (CloudLinux wants a symlink into its
-virtual environment), click **Run NPM Install** once to create the environment, then move the release's
-`node_modules` contents into the path that screen shows.
+`NEXT_PUBLIC_*` values are baked in at build time. Entering different values in cPanel cannot change
+finished HTML or JavaScript: rebuild the zip if the domain, API URL or mocks mode changes.
+`api.freyatradingbd.com` is reserved for the future backend; this release uses mocks and does not need it live.
+GTM is intentionally unset; `REVALIDATE_SECRET` is not needed for a mock homepage deployment.
 
-### cPanel → Setup Node.js App
+Local archive smoke test: extract the zip into a new directory, open a terminal in that directory,
+set `PORT=3000`, remove any inherited `HOSTNAME`, and run `node server.js`.
+Confirm `http://localhost:3000/` and `http://localhost:3000/bn` return 200 and load assets.
+Do not use `next start` for this standalone archive.
 
-| Field | Value |
-| --- | --- |
-| Node.js version | 20.x (or newest LTS offered) |
-| Application mode | Production |
-| Application root | `apps/frontend/current` |
-| Application URL | `example.com` |
-| Startup file | `server.js` |
-| Environment variables | From section 7 (frontend) — enter in the UI |
+### Click-by-click upload and application setup
 
-After each upload: click **Restart** in the Node.js App screen (or `touch ~/apps/frontend/current/tmp/restart.txt`
-if the host uses Passenger).
+Current verified release: `release-2026-11-05_1010.zip` (10,439,121 bytes).
+For the steps below, `<stamp>` is **`2026-11-05_1010`**. Full evidence and screenshots are in
+[the release report](assets/homepage-release/README.md).
+
+1. Log in to cPanel. Open **Files > File Manager**, choose **Home Directory**, then **Go**.
+2. Use **+ Folder** to create `apps`, then `frontend` inside it, then `releases` inside `frontend`,
+   then `<stamp>` inside `releases`. Open `apps/frontend/releases/<stamp>/`.
+3. Click **Upload > Select File**, select `release-<stamp>.zip`, wait for 100%, then click **Go Back**.
+4. Select the zip and click **Extract**. Set the destination to
+   `/home/<cpanel-user>/apps/frontend/releases/<stamp>/`, then click **Extract Files** and **Close**.
+   Use File Manager **Settings > Show Hidden Files**. Verify `server.js`, `node_modules`, `public`
+   and `.next` sit directly inside this release directory.
+5. Open **Advanced > Terminal**. Switch the `current` symlink with:
+
+   ```bash
+   mkdir -p "$HOME/apps/frontend/releases"
+   ln -sfnT "$HOME/apps/frontend/releases/<stamp>" "$HOME/apps/frontend/current"
+   readlink -f "$HOME/apps/frontend/current"
+   ```
+
+   `-T` refuses to overwrite a real `current` directory. If one already exists, preserve it as a
+   previous release before creating this symlink. The printed path must end in `releases/<stamp>`.
+6. Return to cPanel. Open **Software > Setup Node.js App > Create Application**.
+7. Select a **Node.js version of 20 or newer** (prefer a currently supported LTS if offered).
+   Select **Production** for Application mode.
+8. Set **Application root** to `apps/frontend/current`. For **Application URL**, select
+   `freyatradingbd.com` and leave the path empty so it serves `/`. Set **Application startup file**
+   to `server.js`, then click **Create**. For an existing app, click its pencil/**Edit** button instead.
+9. In **Environment variables**, click **Add Variable** for each row below, then **Save**:
+
+   | Name | Value |
+   | --- | --- |
+   | `NODE_ENV` | `production` |
+   | `NEXT_PUBLIC_SITE_URL` | `https://freyatradingbd.com` |
+   | `NEXT_PUBLIC_API_URL` | `https://api.freyatradingbd.com` |
+   | `NEXT_PUBLIC_USE_MOCKS` | `true` |
+   | `NEXT_PUBLIC_DEFAULT_LOCALE` | `en` |
+   | `NEXT_PUBLIC_NOINDEX` | `false` |
+
+   Leave `NEXT_PUBLIC_GTM_ID` and `REVALIDATE_SECRET` unset for this homepage-only release.
+   Do **not** add `HOSTNAME`. Do not override the port managed by the host.
+10. Click **Restart** in the app's row or edit screen. Open `https://freyatradingbd.com`.
+    In **Security > SSL/TLS Status**, ensure AutoSSL covers the domain before accepting HTTPS traffic.
+    After every later upload/symlink switch, open this app and click **Restart** again.
+    Passenger alternative: `mkdir -p ~/apps/frontend/current/tmp && touch ~/apps/frontend/current/tmp/restart.txt`.
+
+### If CloudLinux requires a node_modules symlink
+
+Only use this branch if Setup Node.js App refuses a physical `node_modules` directory. In Terminal,
+activate the Node environment using the exact command shown at the top of the app's edit screen.
+Preserve the shipped modules before clicking **Run NPM Install**:
+
+```bash
+cd "$HOME/apps/frontend/current"
+mv node_modules node_modules.shipped
+```
+
+Click **Run NPM Install** once in the app screen. The archive's minimal package manifest has no source
+application dependencies to download. Confirm the host has created its virtual environment and
+`node_modules` symlink. Then copy the shipped modules into that exact symlink target:
+
+```bash
+cd "$HOME/apps/frontend/current"
+test -L node_modules && cp -a node_modules.shipped/. node_modules/
+```
+
+If the symlink was not created, use the node_modules target shown by the host's environment rather than
+guessing a path. Retain `node_modules.shipped` until the live checks pass, then click **Restart**.
+
+### Homepage live checks
+
+- [ ] A fresh/private window opens `https://freyatradingbd.com/` in English with images and styles.
+- [ ] `https://freyatradingbd.com/bn` displays Bangla with readable conjuncts and prices.
+- [ ] Theme menu selects Light, Dark and System; the selected setting survives a reload.
+- [ ] Language button switches `/` to `/bn` and back; selection survives reload.
+- [ ] Open a coming-soon link such as `/stores` and `/bn/stores`: translated coming-soon content
+      appears and DevTools Network's main document has status **404**. Terminal alternative:
+      `curl -s -o /dev/null -w '%{http_code}\n' https://freyatradingbd.com/stores`.
+- [ ] On a product card, hover on desktop or tap the visible mobile cart button: a toast appears and
+      the header cart count increases. The count survives reload.
+- [ ] Fresh English Network log has no full Bengali font request; `/bn` loads it.
+- [ ] No browser console errors, missing assets or redirect loops.
+
+Rollback: repoint `current` to the previous release with `ln -sfnT`, then click **Restart**.
 
 ### Image optimisation
 
-`next/image` optimisation needs `sharp`. If the host cannot run it, set `images.unoptimized = true` and rely
-on the WebP `sm/md/lg` sizes the backend already creates (see `frontend.md` §9). Decide after the first
-test deploy and record it in `decisions.md`.
+For this SVG-only mock homepage, `images.unoptimized = true`; see `decisions.md` #19. Docker is
+unavailable, WSL is not installed, and Linux sharp could not be downloaded in the build sandbox.
+The zip excludes the unused native image packages. Revisit this before introducing real raster photos.
+
+Official references: [cPanel Node.js application setup](https://support.cpanel.net/hc/en-us/articles/1500000004602-How-to-create-a-NodeJS-application-via-CloudLinux)
+and [Next.js standalone output](https://nextjs.org/docs/app/api-reference/config/next-config-js/output).
 
 ### Fallback if the host has NO Node.js support
 
@@ -213,15 +301,17 @@ Urgent jobs (OTP SMS) are sent **synchronously**, not queued, so a slow queue ne
 | `NODE_ENV` | `production` |
 | `NEXT_PUBLIC_SITE_URL` | `https://example.com` |
 | `NEXT_PUBLIC_API_URL` | `https://api.example.com` |
-| `REVALIDATE_SECRET` | same as backend `FRONTEND_REVALIDATE_SECRET` |
-| `NEXT_PUBLIC_GTM_ID` | `GTM-XXXXXXX` |
+| `REVALIDATE_SECRET` | omit for this mock release; later match backend `FRONTEND_REVALIDATE_SECRET` |
+| `NEXT_PUBLIC_GTM_ID` | omit until a real GTM container is configured |
 | `NEXT_PUBLIC_DEFAULT_LOCALE` | `en` |
 | `NEXT_PUBLIC_USE_MOCKS` | `true` until the Laravel API is live, then `false` |
 | `NEXT_PUBLIC_NOINDEX` | `false` in production, `true` on staging |
-| `HOSTNAME` | `0.0.0.0` (a loopback value such as `127.0.0.1` causes a redirect loop on every page) |
+
+Do not configure `HOSTNAME` in cPanel. A loopback value such as `127.0.0.1` causes a redirect loop.
 
 `NEXT_PUBLIC_*` values are baked in at **build time** — rebuild after changing them. Entering them in the
-cPanel screen has no effect on a finished build; put them in `frontend/.env.production` before `npm run build`.
+cPanel screen has no effect on a finished build; set them in the build shell shown in section 5 so they
+override any `.env.local` values before `npm run package:release`.
 
 ---
 

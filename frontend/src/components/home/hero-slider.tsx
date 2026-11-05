@@ -85,7 +85,7 @@ export function HeroSlider({ slides, autoplayMs, locale, labels }: HeroSliderPro
         </button>
       </div>
 
-      <div className="absolute bottom-1 start-1 flex rounded-full border border-border bg-surface">
+      <div className="absolute bottom-1 start-1/2 flex -translate-x-1/2 rounded-full border border-border bg-surface">
         {slides.map((_, index) => (
           <button
             key={index}

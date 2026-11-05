@@ -33,7 +33,7 @@
 **Revisit when:** The first page with server state is built.
 
 ### #16 — Placeholder images are SVG, so sharp is not needed yet (2026-11-04)
-**Status:** Accepted, temporary
+**Status:** Superseded by [#19 in decisions.md](decisions.md)
 **Decision:** Mock product, category and banner images are SVG, and banner text is outlined so Bengali
 conjuncts render the same on every phone. `next/image` serves SVG files without optimising them, so
 `images.unoptimized` stays off and the `sharp` decision from `server.md` §5 waits for real photos.

@@ -104,6 +104,8 @@ theme, ~55–65% for dark), then re-check every pair above stays ≥ 4.5.
   render in Inter, Bangla glyphs fall through to Noto Sans Bengali automatically, so mixed text works.
 - `৳` (U+09F3) is in the Bengali block and missing from Inter. A 1 KB subset (`--font-taka`) sits between the
   two families, so English pages never download the Bengali font just to draw a price.
+- The English-page language toggle uses system fonts on the **whole button**, including its hidden
+  screen-reader label. Keep that label inside the override so `/` never fetches Noto Sans Bengali.
 - Prices and counters use `font-variant-numeric: tabular-nums` so countdowns don't jitter.
 
 ### Type scale (mobile → desktop)
@@ -207,6 +209,11 @@ Modal (centered on desktop, bottom sheet on mobile), Sheet/Drawer, Tabs, Accordi
 Tooltip (desktop only), Skeleton (`--surface-2` with subtle shimmer), Pagination / Load more, Breadcrumb,
 Stepper (checkout, seller onboarding), Status timeline, Rating stars, Qty stepper, Countdown, Empty state,
 Data table (admin).
+
+### Homepage carousel
+
+- Centre the slideshow dots along the bottom edge. Keep them clear of the outlined banner CTA at
+  360, 768, 1024 and 1440 px in both locales. Playback and arrow controls stay at the end.
 
 ### Navigation
 

@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_BUILD_TIME: String(Date.now()) },
   poweredByHeader: false,
   images: {
+    // Homepage placeholders are SVG; avoid platform-specific sharp binaries on cPanel.
+    unoptimized: true,
     formats: ['image/webp'],
     remotePatterns: apiImagePattern(),
   },
