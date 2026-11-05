@@ -159,6 +159,9 @@ All formatting goes through `lib/format.ts`. Never format inline.
 | Freya Points | ফ্রেয়া পয়েন্টস |
 | Track order | অর্ডার ট্র্যাক করুন |
 | In stock / Out of stock | স্টকে আছে / স্টকে নেই |
+| Advance payment | অগ্রিম পেমেন্ট |
+| Flash deal | ফ্ল্যাশ ডিল |
+| Delivery area (zone) | ডেলিভারি এলাকা |
 
 Add new shared terms here before using them.
 

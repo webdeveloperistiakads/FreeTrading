@@ -1,0 +1,24 @@
+{
+  "card": {
+    "new": "New",
+    "ratingLabel": "Rated {rating} out of 5 from {count} reviews",
+    "soldCount": "{count} sold",
+    "sellingFast": "Selling fast",
+    "stockCap": "{sold}/{cap}",
+    "stockLabel": "{sold} of {cap} sold",
+    "delivery": "{fee} · {eta}",
+    "deliveryLabel": "Delivery {fee}, {eta}",
+    "comparePrice": "Regular price {price}",
+    "outOfStock": "Out of stock"
+  },
+  "tier": { "official": "Official", "verified": "Verified" },
+  "actions": {
+    "addToCart": "Add to cart",
+    "addToCartNamed": "Add {title} to cart",
+    "addedToast": "Added to your cart",
+    "wishlistNamed": "Save {title} to wishlist",
+    "wishlistToast": "Log in to save items to your wishlist",
+    "login": "Log in"
+  }
+}
+

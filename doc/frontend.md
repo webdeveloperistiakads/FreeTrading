@@ -194,7 +194,9 @@ discount, in-stock, attributes from the API's `facets`. Mobile: opens as a botto
 
 ### `Countdown`
 Props: `endsAt` (ISO, from server). Computes from server time offset (`/time` header) so a wrong phone
-clock cannot show a false timer. Hides itself and triggers `router.refresh()` at zero.
+clock cannot show a false timer. Hides itself and triggers `router.refresh()` at zero. Also takes `locale` and
+`labels` as props so the translation runtime stays out of first-load JS. Until a `/time` source is agreed, the
+offset comes from the `Date` header of a same-origin `HEAD` request (`api.serverClockOffsetMs`).
 
 ---
 

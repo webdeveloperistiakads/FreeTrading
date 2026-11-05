@@ -103,6 +103,7 @@ frontend/
 │   │   │   │   ├── staff/…
 │   │   │   │   └── layout.tsx
 │   │   │   │
+│   │   │   ├── [...rest]/page.tsx # Calls notFound() for unbuilt routes; must stay outside (storefront)
 │   │   │   ├── layout.tsx         # Locale layout: <html lang>, fonts, providers
 │   │   │   └── not-found.tsx
 │   │   │
@@ -173,8 +174,10 @@ frontend/
 │   ├── types/                     # Shared TS types that mirror API resources (Product, Order…)
 │   ├── hooks/                     # Generic hooks: useMediaQuery, useDebounce, useCountdown
 │   ├── providers/                 # QueryProvider, ThemeProvider, IntlProvider
+│   ├── mocks/                     # Typed API fixtures, used when NEXT_PUBLIC_USE_MOCKS=true
 │   └── middleware.ts              # Locale detection + route protection
 │
+├── scripts/                      # i18n-check, package-release
 ├── .env.example
 ├── next.config.ts
 ├── tailwind.config.ts

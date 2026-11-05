@@ -1,0 +1,77 @@
+{
+  "brand": { "wordmark": "Freya" },
+  "header": {
+    "skipToContent": "মূল অংশে যান",
+    "deliverTo": "ডেলিভারি:",
+    "chooseZone": "আপনার ডেলিভারি এলাকা বেছে নিন",
+    "zoneHelp": "এতে ডেলিভারি চার্জ ও সময় সঠিকভাবে দেখানো হবে।",
+    "sell": "ফ্রেয়াতে বিক্রি করুন",
+    "track": "অর্ডার ট্র্যাক করুন",
+    "help": "সাহায্য",
+    "searchPlaceholder": "পণ্য, স্টোর বা ব্র্যান্ড খুঁজুন",
+    "searchLabel": "খুঁজুন",
+    "searchSubmit": "খুঁজুন",
+    "scopeLabel": "ক্যাটাগরিতে খুঁজুন",
+    "scopeAll": "সব ক্যাটাগরি",
+    "wishlist": "উইশলিস্ট",
+    "account": "অ্যাকাউন্ট",
+    "cart": "কার্ট",
+    "cartWithCount": "কার্ট, {count}টি পণ্য",
+    "shopAllIn": "সব {category}",
+    "openCategory": "{category} ক্যাটাগরি দেখুন",
+    "categoriesLabel": "বিভাগ অনুযায়ী কেনাকাটা"
+  },
+  "language": { "label": "ভাষা বদলান", "en": "EN", "bn": "বাংলা", "switchToEn": "Switch to English", "switchToBn": "বাংলায় দেখুন" },
+  "theme": { "label": "থিম বদলান", "light": "লাইট", "dark": "ডার্ক", "system": "সিস্টেম" },
+  "nav": {
+    "label": "প্রধান",
+    "home": "হোম",
+    "categories": "ক্যাটাগরি",
+    "cart": "কার্ট",
+    "orders": "অর্ডার",
+    "account": "অ্যাকাউন্ট"
+  },
+  "footer": {
+    "contactTitle": "যোগাযোগ করুন",
+    "hotline": "হটলাইন: {number}",
+    "email": "ইমেইল: {email}",
+    "shopTitle": "কেনাকাটা",
+    "serviceTitle": "গ্রাহকসেবা",
+    "sellTitle": "বিক্রি",
+    "aboutTitle": "আমাদের সম্পর্কে",
+    "flashDeals": "ফ্ল্যাশ ডিল",
+    "allStores": "সব স্টোর",
+    "electronics": "ইলেকট্রনিক্স",
+    "fashion": "ফ্যাশন",
+    "groceries": "গ্রোসারি",
+    "helpCentre": "সাহায্য কেন্দ্র",
+    "trackOrder": "অর্ডার ট্র্যাক করুন",
+    "returnsRefunds": "রিটার্ন ও রিফান্ড",
+    "deliveryInfo": "ডেলিভারির তথ্য",
+    "sellOnFreya": "ফ্রেয়াতে বিক্রি করুন",
+    "sellerLogin": "বিক্রেতা লগইন",
+    "aboutFreya": "ফ্রেয়া সম্পর্কে",
+    "blog": "ব্লগ",
+    "terms": "শর্তাবলি",
+    "privacy": "প্রাইভেসি",
+    "weAccept": "আমরা ক্যাশ অন ডেলিভারি নিই",
+    "copyright": "© ২০২৬ Freya Trading"
+  },
+  "carousel": {
+    "label": "অফার",
+    "previous": "আগের স্লাইড",
+    "next": "পরের স্লাইড",
+    "pause": "স্লাইডশো থামান",
+    "play": "স্লাইডশো চালান",
+    "goTo": "{number} নম্বর স্লাইডে যান",
+    "scrollBack": "পেছনে যান",
+    "scrollForward": "সামনে যান"
+  },
+  "seo": {
+    "homeTitle": "বাংলাদেশে অনলাইন শপিং – ক্যাশ অন ডেলিভারি | Freya",
+    "homeDescription": "ভেরিফাইড বিক্রেতাদের কাছ থেকে ইলেকট্রনিক্স, ফ্যাশন ও গ্রোসারি কিনুন। ক্যাশ অন ডেলিভারি, ৭ দিনের রিটার্ন এবং ৬৪ জেলায় ডেলিভারি।",
+    "ogImageAlt": "ফ্রেয়া: ক্যাশ অন ডেলিভারিতে বাংলাদেশে অনলাইন শপিং",
+    "searchUrlName": "Freya Trading"
+  }
+}
+

@@ -122,6 +122,12 @@ npm run build          # next.config.ts has output: 'standalone'
 ```
 
 Zip `.next/standalone` and upload to `~/apps/frontend/releases/<date>/`, then repoint `current`.
+`npm run package:release` does the copying and zipping in `frontend/release/`. It strips local `.env*` files
+and, on a Windows or macOS build machine, swaps in the Linux x64 `sharp` binaries.
+
+If cPanel refuses the app because `node_modules` is a real folder (CloudLinux wants a symlink into its
+virtual environment), click **Run NPM Install** once to create the environment, then move the release's
+`node_modules` contents into the path that screen shows.
 
 ### cPanel → Setup Node.js App
 
@@ -210,8 +216,12 @@ Urgent jobs (OTP SMS) are sent **synchronously**, not queued, so a slow queue ne
 | `REVALIDATE_SECRET` | same as backend `FRONTEND_REVALIDATE_SECRET` |
 | `NEXT_PUBLIC_GTM_ID` | `GTM-XXXXXXX` |
 | `NEXT_PUBLIC_DEFAULT_LOCALE` | `en` |
+| `NEXT_PUBLIC_USE_MOCKS` | `true` until the Laravel API is live, then `false` |
+| `NEXT_PUBLIC_NOINDEX` | `false` in production, `true` on staging |
+| `HOSTNAME` | `0.0.0.0` (a loopback value such as `127.0.0.1` causes a redirect loop on every page) |
 
-`NEXT_PUBLIC_*` values are baked in at **build time** — rebuild after changing them.
+`NEXT_PUBLIC_*` values are baked in at **build time** — rebuild after changing them. Entering them in the
+cPanel screen has no effect on a finished build; put them in `frontend/.env.production` before `npm run build`.
 
 ---
 

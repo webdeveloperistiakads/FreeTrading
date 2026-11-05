@@ -1,0 +1,14 @@
+{
+  "comingSoon": {
+    "title": "This page is coming soon",
+    "body": "We are still building this part of Freya. The homepage is open, and everything you add to your cart stays saved on this device.",
+    "home": "Go to the homepage"
+  },
+  "boundary": {
+    "title": "This page did not load",
+    "body": "Your cart is safe. Check your connection and try again.",
+    "retry": "Try again",
+    "home": "Go to the homepage"
+  }
+}
+

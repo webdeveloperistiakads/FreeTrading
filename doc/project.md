@@ -19,7 +19,7 @@
 | Payment at launch | Cash on Delivery (COD) only |
 | Couriers | Manual entry + Steadfast, Pathao, RedX integrations |
 | Seller revenue model | Monthly subscription + per-sale commission (both admin-configurable) |
-| Status | Planning / documentation |
+| Status | Frontend homepage built on mock data; backend not started |
 | Last updated | 2026-11-04 |
 
 ---

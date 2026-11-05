@@ -1,0 +1,24 @@
+{
+  "card": {
+    "new": "নতুন",
+    "ratingLabel": "৫-এর মধ্যে {rating}, {count}টি রিভিউ",
+    "soldCount": "{count}টি বিক্রি হয়েছে",
+    "sellingFast": "দ্রুত শেষ হচ্ছে",
+    "stockCap": "{sold}/{cap}",
+    "stockLabel": "{cap}টির মধ্যে {sold}টি বিক্রি হয়েছে",
+    "delivery": "{fee} · {eta}",
+    "deliveryLabel": "ডেলিভারি {fee}, {eta}",
+    "comparePrice": "নিয়মিত দাম {price}",
+    "outOfStock": "স্টকে নেই"
+  },
+  "tier": { "official": "অফিশিয়াল", "verified": "ভেরিফাইড" },
+  "actions": {
+    "addToCart": "কার্টে যোগ করুন",
+    "addToCartNamed": "{title} কার্টে যোগ করুন",
+    "addedToast": "আপনার কার্টে যোগ হয়েছে",
+    "wishlistNamed": "{title} উইশলিস্টে রাখুন",
+    "wishlistToast": "উইশলিস্টে রাখতে লগইন করুন",
+    "login": "লগইন"
+  }
+}
+

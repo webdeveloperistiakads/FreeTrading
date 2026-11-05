@@ -17,6 +17,49 @@
 
 ---
 
+### #18 — Home tabs and extra feed pages load on demand (2026-11-04)
+**Status:** Accepted
+**Decision:** Only the first best-seller tab ships in the page. Other tabs and "Load more" fetch through
+`lib/api-client` and render with a lazily imported client `ProductCard`.
+**Why:** Hidden panels were half of the page payload, and the budget targets cheap phones.
+**Trade-offs:** The first switch to a tab needs a request, so it shows a loading state on slow networks.
+**Revisit when:** TanStack Query arrives; these calls should move into query hooks with caching.
+
+### #17 — TanStack Query not installed yet (2026-11-04)
+**Status:** Accepted, temporary
+**Decision:** `frontend.md` lists TanStack Query, but the homepage has no user data and no server mutations
+(guest cart is local), so it is not installed. React Hook Form, Zod and date-fns are also deferred.
+**Why:** About 12 KB of first-load JS with nothing to do on this page.
+**Revisit when:** The first page with server state is built.
+
+### #16 — Placeholder images are SVG, so sharp is not needed yet (2026-11-04)
+**Status:** Accepted, temporary
+**Decision:** Mock product, category and banner images are SVG, and banner text is outlined so Bengali
+conjuncts render the same on every phone. `next/image` serves SVG files without optimising them, so
+`images.unoptimized` stays off and the `sharp` decision from `server.md` §5 waits for real photos.
+**Trade-offs:** Whether `sharp` runs on the host is still untested.
+**Revisit when:** The first real product image goes live.
+
+### #15 — `next-intl` locale detection replaced by a cookie check (2026-11-04)
+**Status:** Accepted
+**Decision:** `localeDetection` is off. `middleware.ts` applies the `NEXT_LOCALE` cookie itself.
+**Why:** `lang.md` §2 rules out Accept-Language negotiation, and next-intl has no option for cookie-only.
+
+### #14 — Tailwind CSS 3.4 (2026-11-04)
+**Status:** Accepted
+**Decision:** Tailwind 3.4, not 4.
+**Why:** `folder.md` specifies `tailwind.config.ts`, which is v3's native setup; v4 would need a compatibility
+layer for it.
+**Revisit when:** The design system is stable enough to move tokens to CSS-first config.
+
+### #13 — Homepage dependencies (2026-11-04)
+**Status:** Accepted
+**Decision:** Installed from the `frontend.md` stack: `next-intl`, `next-themes`, `framer-motion`, `zustand`,
+`embla-carousel-react`, `sonner`, `lucide-react`, Tailwind, Vitest. Inter and Noto Sans Bengali files were
+copied from Fontsource, so no font package is a dependency. No dependency outside the documented stack.
+TypeScript is pinned to 5.x because Next 15 is not tested against 7.x. Embla's autoplay plugin was not added;
+a timer in `hero-slider.tsx` does the job (`rules.md` §9.2).
+
 ### #12 — Fonts: Inter + Noto Sans Bengali (2026-11-04)
 **Status:** Accepted
 **Decision:** Inter for Latin text and numbers, Noto Sans Bengali for Bangla, both self-hosted.

@@ -156,6 +156,43 @@ Product listings return `meta.facets` with counts so the filter sidebar can rend
 }
 ```
 
+### Homepage and shell resources
+
+Added for the homepage build; this file listed these endpoints without their shapes. All text is already in
+the request's locale.
+
+```json
+// GET /home → data: HomeSection[] in display order. Every section has:
+{ "id": 3, "type": "flash_sale", "title": "Flash sale", "subtitle": null, "config": { } }
+
+// Extra fields by type
+// hero:         config { autoplay_ms }, banners[]
+// banner_row:   banners[]
+// flash_sale:   config { campaign_slug, ends_at }, products[] (ProductSummary)
+// product_rail: config { layout: "rail"|"grid", source, per_page }, products[], pagination (list meta)
+// tabbed_rail:  tabs[] { key, label, category_slug, products[] }
+//               Only the first tab (category_slug null) carries products. The others load from
+//               GET /categories/{category_slug}/products?sort=best_selling&per_page=8
+// store_rail:   stores[] { slug, name, tier, logo, products_count }
+// brand_rail:   brands[] { slug, name }
+// faq:          faqs[] { id, question, answer }
+// html:         config { block: "category_shortcuts"|"seller_cta"|"seo_text" },
+//               categories[] { slug, name, icon } for category_shortcuts
+
+// Banner
+{ "id": 1, "image_path": "…", "image_mobile_path": "…", "link": "/category/kitchen", "alt": "…" }
+
+// GET /menu → data: MenuNode[]
+{ "slug": "kitchen", "name": "Kitchen", "children": [ { "slug": "kettles", "name": "Electric kettles" } ] }
+
+// GET /zones → data: Zone[]
+{ "code": "dhaka_inside", "name": "Inside Dhaka", "fee_amount": 6000, "eta_text": "1–2 days" }
+
+// GET /settings/public → data
+{ "site_name": "…", "hotline": "…", "support_email": "…",
+  "social_links": { "facebook": null, "youtube": null }, "features": { "wishlist": true, "points": true } }
+```
+
 ### ProductDetail
 
 ProductSummary plus: `images[]`, `description_html`, `specifications[] {name, value}`,
@@ -366,4 +403,5 @@ and always returns `200` quickly — processing happens in a queued job.
 
 | Date | Change |
 | --- | --- |
+| 2026-11-04 | Documented response shapes for `/home`, `/menu`, `/zones`, `/settings/public` (frontend homepage build) |
 | 2026-11-04 | v1 contract drafted |

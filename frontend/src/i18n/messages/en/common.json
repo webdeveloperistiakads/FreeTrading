@@ -1,0 +1,77 @@
+{
+  "brand": { "wordmark": "Freya" },
+  "header": {
+    "skipToContent": "Skip to main content",
+    "deliverTo": "Deliver to:",
+    "chooseZone": "Choose your delivery area",
+    "zoneHelp": "We use this to show delivery charges and times.",
+    "sell": "Sell on Freya",
+    "track": "Track order",
+    "help": "Help",
+    "searchPlaceholder": "Search products and stores",
+    "searchLabel": "Search",
+    "searchSubmit": "Search",
+    "scopeLabel": "Search in category",
+    "scopeAll": "All categories",
+    "wishlist": "Wishlist",
+    "account": "Account",
+    "cart": "Cart",
+    "cartWithCount": "Cart, {count} items",
+    "shopAllIn": "All {category}",
+    "openCategory": "Show {category} categories",
+    "categoriesLabel": "Shop by department"
+  },
+  "language": { "label": "Change language", "en": "EN", "bn": "বাংলা", "switchToEn": "Switch to English", "switchToBn": "বাংলায় দেখুন" },
+  "theme": { "label": "Change theme", "light": "Light", "dark": "Dark", "system": "System" },
+  "nav": {
+    "label": "Main",
+    "home": "Home",
+    "categories": "Categories",
+    "cart": "Cart",
+    "orders": "Orders",
+    "account": "Account"
+  },
+  "footer": {
+    "contactTitle": "Talk to us",
+    "hotline": "Hotline: {number}",
+    "email": "Email: {email}",
+    "shopTitle": "Shop",
+    "serviceTitle": "Customer service",
+    "sellTitle": "Sell",
+    "aboutTitle": "About",
+    "flashDeals": "Flash deals",
+    "allStores": "All stores",
+    "electronics": "Electronics",
+    "fashion": "Fashion",
+    "groceries": "Groceries",
+    "helpCentre": "Help centre",
+    "trackOrder": "Track order",
+    "returnsRefunds": "Returns and refunds",
+    "deliveryInfo": "Delivery information",
+    "sellOnFreya": "Sell on Freya",
+    "sellerLogin": "Seller login",
+    "aboutFreya": "About Freya",
+    "blog": "Blog",
+    "terms": "Terms",
+    "privacy": "Privacy",
+    "weAccept": "We accept Cash on Delivery",
+    "copyright": "© 2026 Freya Trading"
+  },
+  "carousel": {
+    "label": "Promotions",
+    "previous": "Previous slide",
+    "next": "Next slide",
+    "pause": "Pause slideshow",
+    "play": "Play slideshow",
+    "goTo": "Go to slide {number}",
+    "scrollBack": "Scroll back",
+    "scrollForward": "Scroll forward"
+  },
+  "seo": {
+    "homeTitle": "Online Shopping in Bangladesh – Cash on Delivery | Freya",
+    "homeDescription": "Shop electronics, fashion, groceries and more from verified sellers. Pay Cash on Delivery with 7-day returns and delivery to all 64 districts.",
+    "ogImageAlt": "Freya, online shopping in Bangladesh with Cash on Delivery",
+    "searchUrlName": "Freya Trading"
+  }
+}
+

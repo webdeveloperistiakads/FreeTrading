@@ -1,0 +1,38 @@
+{
+  "slip": {
+    "headline": "Pay nothing until your parcel arrives",
+    "advanceLabel": "Advance payment",
+    "inspect": "Open the box with the courier, then pay.",
+    "promisesLabel": "Our promises to you",
+    "cod": "Cash on Delivery: pay when it arrives",
+    "verified": "Verified sellers only",
+    "returns": "7-day returns on most items",
+    "delivery": "Delivery to all 64 districts"
+  },
+  "flash": {
+    "cta": "Shop flash deals",
+    "endsIn": "Ends in",
+    "hours": "hours",
+    "minutes": "minutes",
+    "seconds": "seconds",
+    "timerLabel": "Flash sale ends in {time}"
+  },
+  "tabs": { "label": "Best sellers by category" },
+  "stores": { "cta": "Browse all stores", "productCount": "{count} products" },
+  "feed": { "loadMore": "Load more products", "loading": "Loading", "loadFailed": "Could not load more products. Please try again.", "allShown": "You have seen every product here." },
+  "sellerCta": {
+    "title": "Sell on Freya",
+    "audience": "For shop owners, importers and brands who want orders from across Bangladesh.",
+    "benefit1": "List a product from your phone in about three minutes",
+    "benefit2": "Get paid every week for delivered orders",
+    "benefit3": "Ship with Steadfast, Pathao, RedX or your own courier",
+    "button": "Start your seller application"
+  },
+  "seo": {
+    "title": "Online shopping in Bangladesh",
+    "p1": "Freya is an online marketplace for Bangladesh where many independent stores sell in one place. You can buy mobiles, electronics, home appliances, kitchen items, fashion, beauty products, groceries and daily essentials from different sellers and check out with a single cart.",
+    "p2": "Every order is Cash on Delivery, so you pay when the parcel reaches you and can open it with the courier first. Each seller is approved by our team before their store goes live, and Official and Verified badges show who you are buying from.",
+    "p3": "We deliver to all 64 districts. Dhaka orders usually arrive in 1–2 days and orders outside Dhaka in 3–5 days. Most items can be returned within 7 days. Prices are in taka and include VAT, and the delivery charge is shown before you place your order."
+  }
+}
+

@@ -320,7 +320,8 @@ Unique `(campaign_id, variant_id)`. A variant can be in only one **running** cam
 
 ### `home_sections`
 `type` (`hero`, `banner_row`, `flash_sale`, `product_rail`, `tabbed_rail`, `store_rail`, `brand_rail`,
-`trust_strip`, `faq`, `html`) · `title` json · `subtitle` json · `config` json (source, ids, tabs, limit) ·
+`trust_strip`, `faq`, `html`; `html` with `config.block` = `category_shortcuts`, `seller_cta` or `seo_text`
+renders a built-in homepage block, so those blocks stay reorderable without new types) · `title` json · `subtitle` json · `config` json (source, ids, tabs, limit) ·
 `sort` · `is_active` · `starts_at` null · `ends_at` null.
 
 ### Other content tables

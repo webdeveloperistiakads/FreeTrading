@@ -1,0 +1,135 @@
+/* Maintained from doc/ui.md. Change values here and in ui.md together; token names never change. */
+:root {
+  color-scheme: light;
+
+  --bg: #f4f3ef;
+  --surface: #fbfaf7;
+  --surface-2: #eeece6;
+  --surface-3: #e4e1d9;
+  --border: #dad6cc;
+  --border-strong: #bdb7aa;
+  --text: #1a1d21;
+  --text-muted: #5c626b;
+  --text-subtle: #8a8f96;
+  --overlay: rgba(15, 18, 20, 0.55);
+
+  --primary: #1f4d45;
+  --primary-hover: #183d37;
+  --primary-soft: #dce7e2;
+  --on-primary: #ffffff;
+  --secondary: #3a3f4b;
+  --on-secondary: #ffffff;
+
+  --sale: #a3262e;
+  --sale-soft: #f3dedf;
+  --success: #2f6b3f;
+  --success-soft: #ddebe0;
+  --warning: #8a5a12;
+  --warning-soft: #f2e6cf;
+  --danger: #9b1c1c;
+  --danger-soft: #f4dcdc;
+  --info: #2a4e7a;
+  --rating: #9a6b12;
+  --tier-official: #2a4e7a;
+  --tier-verified: #2f6b3f;
+
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+  --shadow-1: 0 1px 2px rgba(15, 18, 20, 0.06);
+  --shadow-2: 0 6px 20px rgba(15, 18, 20, 0.1);
+
+  --fs-display: 28px;
+  --lh-display: 34px;
+  --fs-h1: 22px;
+  --lh-h1: 28px;
+  --fs-h2: 18px;
+  --lh-h2: 24px;
+  --fs-h3: 16px;
+  --lh-h3: 22px;
+  --fs-body: 15px;
+  --lh-body: 22px;
+  --fs-body-sm: 13px;
+  --lh-body-sm: 18px;
+  --fs-caption: 12px;
+  --lh-caption: 16px;
+  --fs-price-lg: 24px;
+  --lh-price-lg: 28px;
+  --fs-price: 16px;
+  --lh-price: 20px;
+
+  --font-stack: var(--font-inter), var(--font-taka), var(--font-bengali), system-ui, sans-serif;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --bg: #0f1214;
+  --surface: #171b1e;
+  --surface-2: #1f2427;
+  --surface-3: #283034;
+  --border: #2c3337;
+  --border-strong: #3e474c;
+  --text: #e8e6e1;
+  --text-muted: #9aa0a6;
+  --text-subtle: #6e757b;
+  --overlay: rgba(0, 0, 0, 0.65);
+
+  --primary: #5fa894;
+  --primary-hover: #72b7a3;
+  --primary-soft: #1c3530;
+  --on-primary: #0f1214;
+  --secondary: #b9bec6;
+  --on-secondary: #0f1214;
+
+  --sale: #e0686d;
+  --sale-soft: #3a1e21;
+  --success: #6db07e;
+  --success-soft: #1d3324;
+  --warning: #d9a548;
+  --warning-soft: #3a2e17;
+  --danger: #e35d5d;
+  --danger-soft: #3b1c1c;
+  --info: #7fa6d6;
+  --rating: #e0b04f;
+  --tier-official: #7fa6d6;
+  --tier-verified: #6db07e;
+
+  --shadow-1: none;
+  --shadow-2: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --fs-display: 40px;
+    --lh-display: 48px;
+    --fs-h1: 30px;
+    --lh-h1: 38px;
+    --fs-h2: 22px;
+    --lh-h2: 28px;
+    --fs-h3: 18px;
+    --lh-h3: 24px;
+    --fs-body: 16px;
+    --lh-body: 24px;
+    --fs-body-sm: 14px;
+    --lh-body-sm: 20px;
+    --fs-price-lg: 30px;
+    --lh-price-lg: 36px;
+  }
+}
+
+/* ui.md §3: Bangla body sizes get line height x1.15 so conjuncts are not clipped. */
+:root:lang(bn) {
+  --lh-body: 25px;
+  --lh-body-sm: 21px;
+  --lh-caption: 18px;
+}
+
+@media (min-width: 768px) {
+  :root:lang(bn) {
+    --lh-body: 28px;
+    --lh-body-sm: 23px;
+  }
+}
+

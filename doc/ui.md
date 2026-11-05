@@ -102,6 +102,8 @@ theme, ~55–65% for dark), then re-check every pair above stays ≥ 4.5.
 - Self-host both with `next/font/local` (subset Latin and Bengali separately), `display: swap`.
 - Font stack: `font-family: var(--font-inter), var(--font-bengali), system-ui, sans-serif;` — Latin glyphs
   render in Inter, Bangla glyphs fall through to Noto Sans Bengali automatically, so mixed text works.
+- `৳` (U+09F3) is in the Bengali block and missing from Inter. A 1 KB subset (`--font-taka`) sits between the
+  two families, so English pages never download the Bengali font just to draw a price.
 - Prices and counters use `font-variant-numeric: tabular-nums` so countdowns don't jitter.
 
 ### Type scale (mobile → desktop)

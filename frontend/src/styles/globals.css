@@ -1,0 +1,136 @@
+@import './tokens.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    background: var(--bg);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-stack);
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  button,
+  select {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .page-container {
+    @apply mx-auto w-full max-w-content px-3 sm:px-4 md:px-5 lg:px-6;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* The toggle shows one Bangla word on English pages; system glyphs avoid a 100 KB font download for it. */
+  :lang(en) .lang-label-bn {
+    font-family: system-ui, sans-serif;
+  }
+
+  /* The tear line on the COD slip: a dashed rule with a notch cut from each sheet edge. */
+  .slip-tear {
+    position: relative;
+    border-top: 1px dashed var(--border-strong);
+  }
+
+  .slip-tear::before,
+  .slip-tear::after {
+    content: '';
+    position: absolute;
+    top: -9px;
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-full);
+    background: var(--bg);
+  }
+
+  .slip-tear::before {
+    inset-inline-start: -10px;
+    clip-path: inset(0 0 0 50%);
+  }
+
+  .slip-tear::after {
+    inset-inline-end: -10px;
+    clip-path: inset(0 50% 0 0);
+  }
+
+  /* Rendered once per card, so it lives here to keep 60 cards' worth of utility classes out of the HTML. */
+  .card-cart-button {
+    @apply absolute bottom-1 end-1 z-10 grid size-11 place-items-center rounded bg-primary text-on-primary transition duration-fast;
+  }
+
+  .card-cart-label {
+    @apply hidden text-body-sm font-semibold;
+  }
+
+  @media (hover: hover) {
+    .card-cart-button {
+      @apply inset-x-1 flex size-auto h-10 translate-y-1 items-center justify-center gap-2 opacity-0;
+    }
+
+    .group:hover .card-cart-button,
+    .group:focus-within .card-cart-button {
+      @apply translate-y-0 opacity-100;
+    }
+
+    .card-cart-label {
+      display: inline;
+    }
+  }
+
+  /* Skips layout and paint until a section nears the viewport: the biggest saving on a cheap phone. */
+  .offscreen-section {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 420px;
+  }
+
+  .skeleton {
+    background: var(--surface-2);
+  }
+}
+
+@keyframes cart-bump {
+  50% {
+    transform: scale(1.25);
+  }
+}
+
+.cart-bump {
+  animation: cart-bump 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
