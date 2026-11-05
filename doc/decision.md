@@ -17,6 +17,18 @@
 
 ---
 
+### #22 — Vercel for previews, cPanel for production (2026-11-05)
+**Status:** Accepted. Release decisions #19–#21 remain in [decisions.md](decisions.md).
+**Decision:** Use Vercel Git previews with Root Directory `frontend`, Node 20/22, mock data and
+three noindex controls: robots.txt, inherited robots metadata and the X-Robots-Tag header.
+Keep cPanel production at `https://freyatradingbd.com` with standalone output and unoptimized images.
+One origin helper prefers NEXT_PUBLIC_SITE_URL, then the automatic VERCEL_URL, then localhost.
+Revalidation stays closed with 401 when no server secret is configured.
+**Why:** Review branches online without changing production hosting or allowing preview indexing.
+**Trade-offs:** Environment settings require separate Preview/Production scopes and fresh builds.
+There is no vercel.json, Vercel CLI requirement, new dependency or committed SWC workaround.
+**Revisit when:** Production hosting changes or real raster product imagery requires optimisation.
+
 ### #18 — Home tabs and extra feed pages load on demand (2026-11-04)
 **Status:** Accepted
 **Decision:** Only the first best-seller tab ships in the page. Other tabs and "Load more" fetch through

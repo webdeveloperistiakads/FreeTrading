@@ -18,6 +18,10 @@ function parseTags(body: unknown): string[] | null {
 }
 
 export async function POST(request: Request) {
+  if (!process.env.REVALIDATE_SECRET) {
+    return NextResponse.json({ error: { code: 'unauthenticated', message: 'Unauthenticated' } }, { status: 401 });
+  }
+
   if (!secretMatches(request.headers.get('x-revalidate-secret'))) {
     return NextResponse.json({ error: { code: 'forbidden', message: 'Forbidden' } }, { status: 403 });
   }

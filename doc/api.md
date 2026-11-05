@@ -374,6 +374,10 @@ and always returns `200` quickly — processing happens in a queued job.
 `POST https://<domain>/api/revalidate` with header `X-Revalidate-Secret` and body
 `{ "tags": ["product:812", "category:44", "home"] }`. Sent by the `RevalidateFrontend` job.
 
+If the frontend's `REVALIDATE_SECRET` is unset or empty, return **401** with `code: unauthenticated`
+and perform no revalidation. With a configured secret, missing/incorrect credentials return **403**;
+valid credentials with a bad body return **400**, and valid credentials/tags return **200**.
+
 ---
 
 ## 7. Rate limits

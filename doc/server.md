@@ -237,6 +237,71 @@ The zip excludes the unused native image packages. Revisit this before introduci
 Official references: [cPanel Node.js application setup](https://support.cpanel.net/hc/en-us/articles/1500000004602-How-to-create-a-NodeJS-application-via-CloudLinux)
 and [Next.js standalone output](https://nextjs.org/docs/app/api-reference/config/next-config-js/output).
 
+### Vercel previews
+
+Vercel is for testing this homepage; cPanel remains production at **https://freyatradingbd.com**.
+Both targets use the same committed Next.js configuration: `output: 'standalone'` and
+`images.unoptimized = true`. No `vercel.json`, deployment CLI or platform-specific build script is needed.
+
+1. Push the preview branch yourself, then import/connect the GitHub repository in Vercel.
+2. Choose the **Next.js** framework preset and set **Root Directory = `frontend`**.
+   Use `npm ci` for Install Command and `npm run build` for Build Command; leave the output directory
+   at the framework default. Select **Node.js 22.x** (the package permits `>=20 <23`).
+3. In **Project Settings > Environment Variables**, scope these values to **Preview**:
+
+   | Variable | Preview value |
+   | --- | --- |
+   | `NEXT_PUBLIC_USE_MOCKS` | `true` |
+   | `NEXT_PUBLIC_API_URL` | `https://api.freyatradingbd.com` |
+   | `NEXT_PUBLIC_DEFAULT_LOCALE` | `en` |
+   | `NEXT_PUBLIC_NOINDEX` | `true` |
+   | `REVALIDATE_SECRET` | Generate a random 40-character secret and enter it in Vercel only |
+   | `NEXT_PUBLIC_SITE_URL` | Leave unset or empty |
+
+   `frontend/.env.vercel.example` is a tracked dummy template, not an automatically loaded env file.
+   Do not commit or paste the real secret into the template. Revalidation returns **401** if the
+   server's secret is unset/empty; an incorrect supplied secret with a configured server secret
+   continues to return **403**.
+4. Pushes to non-production branches create preview deployments with a generated Vercel URL.
+   Ensure Vercel's automatic system environment variables are available. Do not add a production
+   custom domain or change the cPanel DNS. Keep the release PR unmerged until the live check.
+5. Open the preview URL and check `/`, `/bn`, the theme/language controls, cart count and a 404 link.
+   Inspect robots.txt, robots meta and the X-Robots-Tag response header as described below.
+
+For this testing-only Vercel project, if you also allow Vercel to build its Production branch,
+set `NEXT_PUBLIC_NOINDEX=true` for that **Vercel Production** environment too. Keep the mock data
+configuration there as well. cPanel's production variables remain separate and unchanged.
+
+`src/lib/site-config.ts` resolves the origin in this order: a non-empty `NEXT_PUBLIC_SITE_URL`,
+then `https://${VERCEL_URL}`, then `http://localhost:3000`. Canonical, hreflang, Open Graph,
+structured-data and sitemap URLs share the resulting `SITE_URL`. Empty values fall through.
+Keep the explicit cPanel production URL in its build environment. Public values and SEO output must
+be rebuilt after environment changes; preview origin fallback must not be tested with a leftover
+production `NEXT_PUBLIC_SITE_URL` in `.env.local`.
+
+Previews are **never indexed** when `VERCEL_ENV=preview`, even if `NEXT_PUBLIC_NOINDEX=false`.
+The explicit `NEXT_PUBLIC_NOINDEX=true` flag applies the same policy on any host:
+
+- robots.txt disallows `/` for `User-Agent: *`.
+- Locale pages, including coming-soon pages, inherit `noindex, nofollow` metadata.
+- All matching responses get `X-Robots-Tag: noindex` through conditional Next.js headers.
+
+With both flags off on cPanel, homepage indexing remains the existing default **index, follow**,
+without an added noindex meta tag or header. The normal production robots exclusions remain intact.
+
+Local simulation: remove/temporarily clear `NEXT_PUBLIC_SITE_URL` from any local env override and
+set `VERCEL_ENV=preview`, `VERCEL_URL=test.vercel.app`, and `NEXT_PUBLIC_NOINDEX=false` before
+`npm.cmd run build`. Starting that standalone output with the same environment must produce
+preview canonicals, blocked robots, noindex/nofollow metadata and the noindex header. Then remove
+`VERCEL_ENV` and `VERCEL_URL`, set `NEXT_PUBLIC_SITE_URL=https://freyatradingbd.com` and
+`NEXT_PUBLIC_NOINDEX=false`, and rebuild for the production comparison. Copy static/public assets
+as in section 5 and never set HOSTNAME. `/api/revalidate` must return 401 with its secret unset.
+
+Builds have no tracked references to the old `.next/cache/` SWC helper or NODE_OPTIONS override.
+The local Windows sandbox may still require repairing its installed native SWC payload because its
+account cannot use SWC's secure cache. That local repair is not committed or needed by the hosted
+Linux build; the first clean Node 22 Vercel deployment remains the hosted verification step.
+
 ### Fallback if the host has NO Node.js support
 
 Pick one, in this order, and log it in `decisions.md`:

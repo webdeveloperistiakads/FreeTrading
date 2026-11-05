@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { ToasterHost } from '@/components/shared/toaster-host';
 import { isLocale } from '@/i18n/config';
-import { LOCALES, THEME_COLOR } from '@/lib/constants';
+import { IS_NOINDEX, LOCALES, THEME_COLOR } from '@/lib/constants';
 import { inter, notoBengali, taka } from '@/lib/fonts';
 import { ThemeProvider } from '@/providers/theme-provider';
 import '@/styles/globals.css';
@@ -24,6 +24,7 @@ export function generateStaticParams() {
 }
 
 export const metadata = {
+  robots: IS_NOINDEX ? { index: false, follow: false } : undefined,
   icons: { icon: '/icons/favicon.svg', apple: '/icons/icon-192.png' },
   manifest: '/manifest.webmanifest',
 };

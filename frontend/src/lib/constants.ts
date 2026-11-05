@@ -1,4 +1,5 @@
 import type { Locale, ZoneCode } from '@/types/api';
+import { getSiteUrl, isNoindex } from './site-config';
 
 export const LOCALES: readonly Locale[] = ['en', 'bn'];
 export const DEFAULT_LOCALE: Locale = 'en';
@@ -14,8 +15,8 @@ export const CART_MAX_QTY_PER_ITEM = 10;
 export const HOME_REVALIDATE_SECONDS = 300;
 export const HOME_CACHE_TAG = 'home';
 
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
-export const IS_NOINDEX = process.env.NEXT_PUBLIC_NOINDEX === 'true';
+export const SITE_URL = getSiteUrl();
+export const IS_NOINDEX = isNoindex();
 
 // Browser chrome colours cannot read CSS variables, so these two mirror --bg in tokens.css.
 export const THEME_COLOR = { light: '#f4f3ef', dark: '#0f1214' } as const;
