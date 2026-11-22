@@ -26,7 +26,7 @@ export function ProductImage({
       fit={fit}
       sizes={sizes}
       priority={priority}
-      className={cn("bg-page", className)}
+      className={cn("bg-page [&_img]:transition-transform [&_img]:duration-300 group-hover/card:[&_img]:scale-[1.04]", className)}
     />
   );
 }

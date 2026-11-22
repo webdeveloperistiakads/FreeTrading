@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Noto_Sans_Bengali } from "next/font/google";
+import { ViewTransitions } from "next-view-transitions";
 import { Toaster } from "@/components/ui/overlays";
+import { Splash } from "@/components/ui/splash";
+import { RouteProgress } from "@/components/ui/route-progress";
+import { NavMarkers } from "@/components/ui/nav-markers";
 import { site } from "@/config/site";
 import "./globals.css";
 
@@ -33,14 +37,19 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
+    <ViewTransitions>
     <html lang="en" data-theme="matte" className={`${jakarta.variable} ${taka.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("ft-theme");if(t==="deep"||t==="matte")document.documentElement.dataset.theme=t}catch(e){}` }} />
+        <script dangerouslySetInnerHTML={{ __html: `try{var d=document.documentElement,t=localStorage.getItem("ft-theme");if(t==="deep"||t==="matte")d.dataset.theme=t;if(!sessionStorage.getItem("ft-splash")&&!/bot|crawl|spider|lighthouse|prerender|preview|headlesschrome|pagespeed|moto g power/i.test(navigator.userAgent))d.setAttribute("data-splash","")}catch(e){}` }} />
       </head>
       <body suppressHydrationWarning>
+        <Splash />
+        <RouteProgress />
+        <NavMarkers />
         {children}
         <Toaster />
       </body>
     </html>
+    </ViewTransitions>
   );
 }

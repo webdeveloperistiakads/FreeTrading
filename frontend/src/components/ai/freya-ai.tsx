@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { MOCK_USER } from "@/lib/api";
 import { useAi } from "@/components/ai/ai-store";
 import { ChatTab } from "@/components/ai/chat-tab";
@@ -16,6 +17,7 @@ const tabs = [["chat", "Chat"], ["history", "History"], ["account", "Account"]] 
 export function FreyaAI() {
   const path = usePathname();
   const { open, setOpen, greetingDismissed, dismissGreeting, tab, setTab, customising, setCustomising, newChat, settings } = useAi();
+  const reduce = useReducedMotion();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   if (!mounted || path.startsWith("/checkout") || path.startsWith("/order") || path.startsWith("/lp/")) return null;
@@ -23,8 +25,17 @@ export function FreyaAI() {
 
   return (
     <div className="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-3 max-sm:bottom-20" style={{ ["--ai" as string]: settings.accent }}>
+      <AnimatePresence>
       {open && (
-        <section aria-label={settings.name} className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-surface sm:static sm:h-[600px] sm:w-[380px] sm:rounded-hero sm:shadow-float">
+        <motion.section
+          key="panel"
+          aria-label={settings.name}
+          initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1, transition: reduce ? { duration: 0.1 } : { type: "spring", stiffness: 380, damping: 28 } }}
+          exit={{ opacity: 0, scale: reduce ? 1 : 0.9, transition: { duration: 0.18 } }}
+          style={{ transformOrigin: "bottom right" }}
+          className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-surface sm:static sm:h-[600px] sm:w-[380px] sm:rounded-hero sm:shadow-float"
+        >
           <header className="bg-slate p-4 text-white">
             <div className="flex items-center gap-3">
               <span className="flex size-10 items-center justify-center rounded-full bg-white p-1"><Image src="/brand/favicon.png" alt="" width={32} height={32} /></span>
@@ -43,8 +54,9 @@ export function FreyaAI() {
             </div>
           </header>
           <div className="min-h-0 flex-1">{customising ? <CustomiseView /> : tab === "chat" ? <ChatTab /> : tab === "history" ? <HistoryTab /> : <AccountTab />}</div>
-        </section>
+        </motion.section>
       )}
+      </AnimatePresence>
 
       {!open && !greetingDismissed && (
         <div className="relative max-w-[260px] rounded-card bg-surface p-4 shadow-float">

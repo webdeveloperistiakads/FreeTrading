@@ -14,7 +14,7 @@ export default async function FlashSalePage() {
       <div className="mb-6 space-y-3">
         <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Flash sale" }]} />
         <div className="flex flex-wrap items-center gap-4">
-          <h1 className="flex items-center gap-2 text-[34px] md:text-[40px]">
+          <h1 className="title-in flex items-center gap-2 text-[34px] md:text-[40px]">
             <Lightning size={34} weight="fill" className="text-brand" aria-hidden="true" /> Flash sale
           </h1>
           <span className="text-sm text-muted">Ending in</span>

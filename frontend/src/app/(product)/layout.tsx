@@ -2,7 +2,7 @@ import { UtilityBar } from "@/components/layout/utility-bar";
 import { Header } from "@/components/layout/header";
 import { CategoryNav } from "@/components/layout/category-nav";
 import { FooterCompact } from "@/components/layout/footer";
-import { FreyaAI } from "@/components/ai/freya-ai";
+import { FreyaAILazy } from "@/components/ai/freya-ai-lazy";
 import { getCategories } from "@/lib/api";
 
 export default async function ProductLayout({ children }: { children: React.ReactNode }) {
@@ -14,7 +14,7 @@ export default async function ProductLayout({ children }: { children: React.Reac
       <CategoryNav categories={categories} />
       <main id="main" className="pb-20 sm:pb-0">{children}</main>
       <FooterCompact />
-      <FreyaAI />
+      <FreyaAILazy />
     </>
   );
 }

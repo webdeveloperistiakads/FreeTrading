@@ -10,7 +10,7 @@ function split(ms: number) {
 }
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** One digit that rolls: the old digit slides up and fades, the new one rises in. */
+/** One digit that changes softly: the old digit slides down and fades, the new one drops in (200ms). */
 function Digit({ value, animate }: { value: string; animate: boolean }) {
   return (
     <span className="relative inline-block h-[1.15em] w-[0.64em] overflow-hidden text-center">
@@ -18,10 +18,10 @@ function Digit({ value, animate }: { value: string; animate: boolean }) {
         <motion.span
           key={value}
           className="absolute inset-0 flex items-center justify-center"
-          initial={animate ? { y: "70%", opacity: 0, filter: "blur(2px)" } : false}
-          animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
-          exit={animate ? { y: "-70%", opacity: 0, filter: "blur(2px)" } : undefined}
-          transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+          initial={animate ? { y: "-70%", opacity: 0 } : false}
+          animate={{ y: 0, opacity: 1 }}
+          exit={animate ? { y: "70%", opacity: 0 } : undefined}
+          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
         >
           {value}
         </motion.span>

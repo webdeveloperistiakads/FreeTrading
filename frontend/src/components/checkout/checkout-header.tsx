@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "next-view-transitions";
 import { Logo } from "@/components/ui/logo";
 import { Check, LockSimple } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";

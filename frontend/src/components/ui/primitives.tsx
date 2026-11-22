@@ -1,5 +1,6 @@
 "use client";
 
+import { motion, useReducedMotion } from "framer-motion";
 import { Check, Minus, Plus } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import type { OrderEvent } from "@/types";
@@ -142,25 +143,44 @@ export function OrderTimeline({
   events: OrderEvent[];
   orientation?: "vertical" | "horizontal";
 }) {
+  const reduce = useReducedMotion();
   const currentIdx = events.findIndex((e) => !e.at);
   const horizontal = orientation === "horizontal";
+  // Completed steps fill in one after another, 120ms apart: the line grows, then the dot pops.
+  const step = 0.12;
+  const base = 0.25;
+  const line = (i: number, done: boolean, vertical: boolean) => (
+    <span className={cn("relative overflow-hidden bg-line", vertical ? "mt-1 w-0.5 flex-1" : "ml-1 h-0.5 flex-1")}>
+      {done && (
+        <motion.span
+          className={cn("absolute inset-0 bg-brand", vertical ? "origin-top" : "origin-left")}
+          initial={reduce ? false : vertical ? { scaleY: 0 } : { scaleX: 0 }}
+          animate={vertical ? { scaleY: 1 } : { scaleX: 1 }}
+          transition={{ duration: 0.2, delay: base + i * step, ease: "easeOut" }}
+        />
+      )}
+    </span>
+  );
   return (
     <ol className={cn(horizontal ? "grid gap-2" : "flex flex-col gap-0")} style={horizontal ? { gridTemplateColumns: `repeat(${events.length}, minmax(0, 1fr))` } : undefined}>
       {events.map((e, i) => {
         const done = !!e.at;
         const current = i === currentIdx;
         const dot = (
-          <span
+          <motion.span
             className={cn(
               "flex size-6 shrink-0 items-center justify-center rounded-full border-2",
               done && "border-brand bg-brand text-white",
               current && "border-brand bg-surface ring-4 ring-brand/20",
               !done && !current && "border-line bg-surface",
             )}
+            initial={reduce || (!done && !current) ? false : { scale: 0.6 }}
+            animate={{ scale: 1 }}
+            transition={{ type: "spring", stiffness: 500, damping: 18, delay: base + i * step }}
           >
             {done && <Check size={14} weight="bold" />}
             {current && <span className="size-2 rounded-full bg-brand" />}
-          </span>
+          </motion.span>
         );
         const text = (
           <span className={cn("block", horizontal && "mt-2")}>
@@ -168,13 +188,14 @@ export function OrderTimeline({
             <span className="block text-xs text-muted">{e.at ? formatDateTime(e.at) : current ? "Next" : "Pending"}</span>
           </span>
         );
+        const last = i === events.length - 1;
         return (
           <li key={e.key} aria-current={current ? "step" : undefined} className={cn(horizontal ? "relative" : "flex gap-3 pb-5 last:pb-0")}>
             {horizontal ? (
               <>
                 <span className="flex items-center">
                   {dot}
-                  {i < events.length - 1 && <span className={cn("ml-1 h-0.5 flex-1", done ? "bg-brand" : "bg-line")} />}
+                  {!last && line(i, done, false)}
                 </span>
                 {text}
               </>
@@ -182,7 +203,7 @@ export function OrderTimeline({
               <>
                 <span className="flex flex-col items-center">
                   {dot}
-                  {i < events.length - 1 && <span className={cn("mt-1 w-0.5 flex-1", done ? "bg-brand" : "bg-line")} />}
+                  {!last && line(i, done, true)}
                 </span>
                 {text}
               </>
@@ -196,7 +217,7 @@ export function OrderTimeline({
 
 /* ---------- Skeleton ---------- */
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded-lg bg-black/8", className)} aria-hidden="true" />;
+  return <div className={cn("skeleton rounded-lg bg-line", className)} aria-hidden="true" />;
 }
 
 export function ProductCardSkeleton() {

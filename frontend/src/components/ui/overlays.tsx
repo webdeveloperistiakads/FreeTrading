@@ -6,7 +6,7 @@ import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { CaretDown, Check, WarningCircle, X } from "@/components/ui/icons";
 import { create } from "zustand";
 import { useEffect } from "react";
-import Link from "next/link";
+import { Link } from "next-view-transitions";
 import { cn } from "@/lib/utils";
 
 /* ---------- Drawer (side) and Modal (centre) share Radix Dialog ---------- */
@@ -22,12 +22,12 @@ export function Drawer({ open, onOpenChange, title, children, side = "right" }: 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-overlay/50" />
+        <Dialog.Overlay className="anim-overlay fixed inset-0 z-50 bg-overlay/50" />
         <Dialog.Content
           aria-describedby={undefined}
           className={cn(
             "fixed z-50 flex flex-col bg-surface shadow-float",
-            side === "right" ? "inset-y-0 right-0 w-full max-w-[420px]" : "inset-x-0 bottom-0 max-h-[85vh] rounded-t-hero",
+            side === "right" ? "anim-drawer inset-y-0 right-0 w-full max-w-[420px]" : "anim-sheet inset-x-0 bottom-0 max-h-[85vh] rounded-t-hero",
           )}
         >
           <div className="flex items-center justify-between border-b border-line px-5 py-4">
@@ -47,10 +47,10 @@ export function Modal({ open, onOpenChange, title, children }: OverlayProps) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-overlay/50" />
+        <Dialog.Overlay className="anim-overlay fixed inset-0 z-50 bg-overlay/50" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-32px)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-hero bg-surface p-6 shadow-float"
+          className="anim-modal fixed left-1/2 top-1/2 z-50 w-[calc(100%-32px)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-hero bg-surface p-6 shadow-float"
         >
           <div className="mb-3 flex items-start justify-between gap-4">
             <Dialog.Title className="font-display text-xl font-extrabold">{title}</Dialog.Title>

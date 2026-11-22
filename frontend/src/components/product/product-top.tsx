@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link } from "next-view-transitions";
+import { useTransitionRouter } from "next-view-transitions";
+import { flyToCart } from "@/lib/motion";
 import { useEffect, useMemo, useState } from "react";
 import { discountPercent } from "@/lib/format";
 import { getDistricts } from "@/lib/api";
@@ -40,6 +41,8 @@ function Gallery({ product, variantImage }: { product: Product; variantImage?: s
     <div className="space-y-3">
       <div
         className="relative aspect-square overflow-hidden rounded-card border border-line bg-surface"
+        data-fly-source
+        style={{ viewTransitionName: `product-${product.slug}`, viewTransitionClass: "product-img" } as React.CSSProperties}
         onMouseMove={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
           setZoom({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 });
@@ -123,7 +126,7 @@ function Sidebar({ product, seller }: { product: Product; seller: Seller }) {
     </li>
   );
   return (
-    <aside className="space-y-4" aria-label="Delivery and seller">
+    <aside className="pdp-side space-y-4" aria-label="Delivery and seller">
       <div className="rounded-card border border-line bg-surface p-5">
         <div className="eyebrow text-muted">Deliver to</div>
         <div className="mt-1 flex items-center justify-between gap-3">
@@ -162,7 +165,8 @@ function Sidebar({ product, seller }: { product: Product; seller: Seller }) {
 
 /* ------------------------------------ Main ------------------------------------ */
 export function ProductTop({ product, seller, flashEndsAt }: { product: Product; seller: Seller; flashEndsAt: string }) {
-  const router = useRouter();
+  const router = useTransitionRouter();
+  const [busy, setBusy] = useState<"cart" | "buy" | null>(null);
   const add = useCart((s) => s.add);
   const setCartOpen = useCart((s) => s.setOpen);
   const push = useToast((s) => s.push);
@@ -174,13 +178,30 @@ export function ProductTop({ product, seller, flashEndsAt }: { product: Product;
   const save = product.oldPrice ? product.oldPrice - product.price : 0;
 
   const addToCart = () => add({ productId: product.id, variantId, qty }, limit);
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  // The mock request takes a moment, so the button shows the loader and keeps its width.
+  const onAdd = async () => {
+    setBusy("cart");
+    await wait(250);
+    flyToCart(document.querySelector("[data-fly-source]"));
+    addToCart();
+    setCartOpen(true);
+    push("Added to cart");
+    setBusy(null);
+  };
+  const onBuy = async () => {
+    setBusy("buy");
+    await wait(250);
+    addToCart();
+    router.push("/checkout");
+  };
 
   return (
     <>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)_320px]">
         <Gallery product={product} variantImage={variant?.image} />
 
-        <section className="space-y-4" aria-label="Product details">
+        <section className="pdp-info space-y-4" aria-label="Product details">
           <div>
             <Link href={`/s/${seller.slug}`} className="flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-ink">
               {seller.name} · <span className="flex items-center gap-1 text-success"><SealCheck size={16} weight="fill" aria-hidden="true" />Verified seller</span>
@@ -241,8 +262,8 @@ export function ProductTop({ product, seller, flashEndsAt }: { product: Product;
           </div>
 
           <div className="hidden gap-3 sm:grid sm:grid-cols-2">
-            <Button variant="outline" size="lg" onClick={() => { addToCart(); setCartOpen(true); push("Added to cart"); }}>Add to cart</Button>
-            <Button size="lg" onClick={() => { addToCart(); router.push("/checkout"); }} className="flex-col gap-0 py-1 leading-tight">
+            <Button variant="outline" size="lg" loading={busy === "cart"} disabled={busy !== null} onClick={onAdd}>Add to cart</Button>
+            <Button size="lg" loading={busy === "buy"} disabled={busy !== null} onClick={onBuy} className="flex-col gap-0 py-1 leading-tight">
               <span>Buy now</span><span className="text-[11px] font-medium opacity-90">Pay cash on delivery</span>
             </Button>
           </div>
@@ -259,8 +280,8 @@ export function ProductTop({ product, seller, flashEndsAt }: { product: Product;
       {/* Mobile sticky bar */}
       <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-line bg-surface p-3 shadow-float sm:hidden">
         <div className="mr-1"><Money amount={product.price} className="block text-lg font-extrabold" /><span className="text-[11px] text-muted">Cash on delivery</span></div>
-        <Button variant="outline" className="flex-1" onClick={() => { addToCart(); setCartOpen(true); push("Added to cart"); }}>Add to cart</Button>
-        <Button className="flex-1" onClick={() => { addToCart(); router.push("/checkout"); }}>Buy now</Button>
+        <Button variant="outline" className="flex-1" loading={busy === "cart"} disabled={busy !== null} onClick={onAdd}>Add to cart</Button>
+        <Button className="flex-1" loading={busy === "buy"} disabled={busy !== null} onClick={onBuy}>Buy now</Button>
       </div>
     </>
   );

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "next-view-transitions";
 import { getCategories } from "@/lib/api";
 import { CategoryPhoto } from "@/components/ui/category-photo";
 import { Breadcrumb } from "@/components/ui/overlays";
@@ -12,7 +12,7 @@ export default async function CategoriesPage() {
     <div className="container-page py-6">
       <div className="mb-6 space-y-2">
         <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Categories" }]} />
-        <h1 className="text-[34px] md:text-[40px]">All categories</h1>
+        <h1 className="title-in text-[34px] md:text-[40px]">All categories</h1>
       </div>
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {categories.map((c) => (

@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { getProducts, type ProductQuery } from "@/lib/api";
 import { ProductCard } from "@/components/product/product-card";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { Reveal } from "@/components/ui/reveal";
+import { motion, useReducedMotion } from "framer-motion";
 import { Drawer } from "@/components/ui/overlays";
 import { EmptyState, ProductCardSkeleton } from "@/components/ui/primitives";
 import { CaretLeft, CaretRight, SlidersHorizontal } from "@/components/ui/icons";
@@ -48,6 +50,9 @@ export function Listing({ base, sellers, categories, lockSeller }: Props) {
   const [data, setData] = useState<{ items: Awaited<ReturnType<typeof getProducts>>["items"]; total: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [sheet, setSheet] = useState(false);
+  const [fresh, setFresh] = useState(true); // true until the first list has been shown; later changes crossfade instead of staggering
+  const reduce = useReducedMotion();
+  const gridKey = `${sort}|${page}|${priceIdx}|${minRating}|${returnDays}|${seller}|${freeDelivery}`;
 
   const range = priceRanges[priceIdx] ?? priceRanges[0];
 
@@ -68,6 +73,7 @@ export function Listing({ base, sellers, categories, lockSeller }: Props) {
     });
     setData({ items: res.items, total: res.total });
     setLoading(false);
+    setTimeout(() => setFresh(false), 600);
   }, [base, seller, freeDelivery, range.min, range.max, minRating, returnDays, sort, page]);
 
   useEffect(() => {
@@ -159,9 +165,19 @@ export function Listing({ base, sellers, categories, lockSeller }: Props) {
         {loading && !data ? (
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">{Array.from({ length: 10 }, (_, i) => <ProductCardSkeleton key={i} />)}</div>
         ) : data && data.items.length > 0 ? (
-          <div className={`grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5 ${loading ? "opacity-60" : ""}`}>
-            {data.items.map((p) => <ProductCard key={p.id} product={p} seller={sellers.find((s) => s.slug === p.sellerSlug)} />)}
-          </div>
+          <motion.div
+            key={gridKey}
+            initial={reduce || fresh ? false : { opacity: 0 }}
+            animate={{ opacity: loading ? 0.6 : 1 }}
+            transition={{ duration: 0.2 }}
+            className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5"
+          >
+            {data.items.map((p, i) => (
+              <Reveal key={p.id} index={i} stagger={0.03} max={12} y={14} disabled={!fresh} className="h-full">
+                <ProductCard product={p} seller={sellers.find((s) => s.slug === p.sellerSlug)} />
+              </Reveal>
+            ))}
+          </motion.div>
         ) : (
           <EmptyState
             title="No products match"
@@ -197,7 +213,7 @@ export function PageHead({ title, crumbs, sub }: { title: string; crumbs: React.
   return (
     <div className="mb-6 space-y-2">
       {crumbs}
-      <h1 className="text-[34px] md:text-[40px]">{title}</h1>
+      <h1 className="title-in text-[34px] md:text-[40px]">{title}</h1>
       {sub && <p className="text-muted">{sub}</p>}
     </div>
   );

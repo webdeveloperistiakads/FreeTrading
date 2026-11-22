@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "next-view-transitions";
 import { ArrowRight, Check, FeatureIcon, Lightning, Money, Package, SealCheck, Storefront, Truck, type Icon } from "@/components/ui/icons";
 import { CategoryPhoto } from "@/components/ui/category-photo";
 import { getHomeData, getSellers } from "@/lib/api";
@@ -10,6 +10,7 @@ import { TrustStrip } from "@/components/layout/trust-strip";
 import { ProductCard } from "@/components/product/product-card";
 import { Countdown } from "@/components/ui/countdown";
 import { FloatCard } from "@/components/ui/float-card";
+import { Reveal } from "@/components/ui/reveal";
 import { ButtonLink } from "@/components/ui/button";
 import { MoneyPlaceholder } from "@/components/ui/money";
 
@@ -76,17 +77,19 @@ export default async function HomePage() {
       </div>
 
       {/* b. Trust strip */}
-      <TrustStrip />
+      <Reveal><TrustStrip /></Reveal>
 
       {/* c. Shop by category */}
+      <Reveal>
       <section aria-labelledby="shop-by-category" className="space-y-4">
         <div className="flex items-end justify-between">
           <h2 id="shop-by-category" className="text-[28px]">{t.sections.shopByCategory}</h2>
           <Link href="/categories" className="text-sm font-semibold text-brand hover:underline">{t.sections.allCategoriesLink} →</Link>
         </div>
         <ul className="grid grid-cols-3 gap-3 md:grid-cols-4 lg:grid-cols-8">
-          {home.categories.map((c) => (
+          {home.categories.map((c, i) => (
             <li key={c.slug}>
+              <Reveal index={i} y={10}>
               <FloatCard seed={c.slug} tilt={8}>
               <Link href={`/c/${c.slug}`} className="flex flex-col items-center gap-2 rounded-card p-2 text-center hover:bg-surface">
                 <CategoryPhoto category={c} className="size-16" />
@@ -94,12 +97,15 @@ export default async function HomePage() {
                 <span className="text-[11px] text-muted">{c.productCount} products</span>
               </Link>
               </FloatCard>
+              </Reveal>
             </li>
           ))}
         </ul>
       </section>
+      </Reveal>
 
       {/* d. Flash sale band */}
+      <Reveal>
       <section aria-labelledby="flash-sale" className="rounded-hero bg-black/5 p-5 md:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
@@ -110,13 +116,15 @@ export default async function HomePage() {
           <ButtonLink href="/flash-sale" variant="outline" size="sm">{t.sections.seeAllDeals}</ButtonLink>
         </div>
         <div className="no-scrollbar -mx-1 flex gap-3 overflow-x-auto px-1 pb-1 lg:grid lg:grid-cols-6 lg:overflow-visible">
-          {home.flashProducts.map((p) => (
-            <div key={p.id} className="w-44 shrink-0 lg:w-auto"><ProductCard product={p} variant="flash" seller={sellers.find((s) => s.slug === p.sellerSlug)} /></div>
+          {home.flashProducts.map((p, i) => (
+            <Reveal key={p.id} index={i} y={10} className="w-44 shrink-0 lg:w-auto"><ProductCard product={p} variant="flash" seller={sellers.find((s) => s.slug === p.sellerSlug)} /></Reveal>
           ))}
         </div>
       </section>
+      </Reveal>
 
       {/* e. Promo pair */}
+      <Reveal>
       <div className="grid gap-4 md:grid-cols-2">
         <FloatCard seed="promo-1111" className="h-full" tilt={3}>
         <div className="relative flex h-full min-h-[210px] flex-col justify-between gap-4 overflow-hidden rounded-hero bg-gradient-to-br from-slate-deep to-slate p-8 text-white shadow-[0_18px_40px_-20px_rgb(21_24_29/0.6)] lg:block">
@@ -139,11 +147,13 @@ export default async function HomePage() {
         </div>
         </FloatCard>
       </div>
+      </Reveal>
 
       {/* f. Best sellers */}
-      <BestSellers sellers={sellers} />
+      <Reveal><BestSellers sellers={sellers} /></Reveal>
 
       {/* g. Seller banner */}
+      <Reveal>
       <section aria-labelledby="seller-center" className="rounded-hero bg-slate p-6 text-white md:p-10">
         <div className="grid gap-6 lg:grid-cols-[1.2fr_2fr]">
           <div>
@@ -173,6 +183,7 @@ export default async function HomePage() {
           </ol>
         </div>
       </section>
+      </Reveal>
     </div>
   );
 }

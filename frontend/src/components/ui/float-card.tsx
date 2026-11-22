@@ -1,72 +1,48 @@
 "use client";
 
-import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion";
 import { useRef } from "react";
 import { cn } from "@/lib/utils";
 
-/** Small stable number from a string, so every card floats on its own rhythm without hydration mismatches. */
-function hash(seed: string): number {
-  let h = 0;
-  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
-  return h;
-}
-
 /**
- * Premium 3D hover: the card lifts and tilts toward the pointer with a soft spring. It stays still otherwise. Respects "reduce motion". Wrap browsing cards only
- * (product cards, tiles, promos), never forms or checkout panels.
+ * Premium 3D hover: the card lifts 4px and tilts toward the pointer. It stays still otherwise.
+ * Pure CSS transform (see .float-card in globals.css) driven by two CSS variables, so a page with dozens of cards
+ * costs no animation-library work on load. Touch devices and "reduce motion" get no tilt.
+ * Wrap browsing cards only (product cards, tiles, promos), never forms or checkout panels.
  */
 export function FloatCard({
   children,
-  seed = "card",
   className,
   tilt = 6,
-  float = false,
 }: {
   children: React.ReactNode;
+  /** Kept so existing call sites stay valid: cards no longer need a per-card seed. */
   seed?: string;
   className?: string;
   /** Max tilt in degrees on hover. */
   tilt?: number;
-  /** Idle up-and-down drift. Off by default: cards only move when you hover them. */
-  float?: boolean;
 }) {
-  const reduce = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
-  const px = useMotionValue(0.5);
-  const py = useMotionValue(0.5);
-  const sx = useSpring(px, { stiffness: 220, damping: 22 });
-  const sy = useSpring(py, { stiffness: 220, damping: 22 });
-  const rotateY = useTransform(sx, [0, 1], [-tilt, tilt]);
-  const rotateX = useTransform(sy, [0, 1], [tilt, -tilt]);
 
-  const h = hash(seed);
-  const duration = 5 + (h % 25) / 10; // 5.0s to 7.4s
-  const delay = -((h >> 3) % 50) / 10; // negative delay = already mid-float on first paint
-  const amplitude = 4 + (h % 3); // 4 to 6px
-
-  if (reduce) return <div className={className}>{children}</div>;
+  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse") return;
+    const el = ref.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width;
+    const py = (e.clientY - r.top) / r.height;
+    el.style.setProperty("--rx", `${((0.5 - py) * tilt * 2).toFixed(2)}deg`);
+    el.style.setProperty("--ry", `${((px - 0.5) * tilt * 2).toFixed(2)}deg`);
+  };
+  const onLeave = () => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.setProperty("--rx", "0deg");
+    el.style.setProperty("--ry", "0deg");
+  };
 
   return (
-    <motion.div
-      ref={ref}
-      className={cn("[transform-style:preserve-3d]", className)}
-      style={{ rotateX, rotateY, transformPerspective: 900 }}
-      animate={float ? { y: [0, -amplitude, 0] } : undefined}
-      transition={{ duration, delay, repeat: Infinity, ease: "easeInOut" }}
-      whileHover={{ scale: 1.025, transition: { duration: 0.25 } }}
-      onPointerMove={(e) => {
-        if (e.pointerType !== "mouse") return;
-        const r = ref.current?.getBoundingClientRect();
-        if (!r) return;
-        px.set((e.clientX - r.left) / r.width);
-        py.set((e.clientY - r.top) / r.height);
-      }}
-      onPointerLeave={() => {
-        px.set(0.5);
-        py.set(0.5);
-      }}
-    >
+    <div ref={ref} className={cn("float-card", className)} onPointerMove={onMove} onPointerLeave={onLeave}>
       {children}
-    </motion.div>
+    </div>
   );
 }

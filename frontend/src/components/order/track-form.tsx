@@ -46,7 +46,7 @@ export function TrackForm({ initialId = "" }: { initialId?: string }) {
           <input {...register("orderId")} placeholder="FT-261109-0042" className={`${input} ${errors.orderId ? "border-danger" : "border-line"}`} />
           {errors.orderId && <span role="alert" className="mt-1 block text-xs font-normal text-danger">{errors.orderId.message}</span>}
         </label>
-        <Button type="submit" size="lg" disabled={loading}>{loading ? "Checking…" : "Track order"}</Button>
+        <Button type="submit" size="lg" loading={loading} className="min-w-[140px]">Track order</Button>
       </form>
       {loading && <Skeleton className="h-56" />}
       {notFound && (

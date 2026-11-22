@@ -40,10 +40,10 @@ export function SearchBar({ categories }: { categories: Category[] }) {
   };
 
   return (
-    <form onSubmit={submit} role="search" className="relative flex h-11 w-full overflow-visible rounded-control border border-line bg-surface">
-      <label className="relative hidden items-center border-r border-line pl-3 pr-2 md:flex">
+    <form onSubmit={submit} role="search" className="search-bar relative flex h-11 w-full overflow-visible rounded-control border border-line bg-surface">
+      <label className="relative hidden items-center border-r border-line pl-2.5 pr-1.5 md:flex">
         <span className="sr-only">Category</span>
-        <select value={cat} onChange={(e) => setCat(e.target.value)} className="appearance-none bg-transparent pr-5 text-[13px] font-medium outline-none">
+        <select value={cat} onChange={(e) => setCat(e.target.value)} className="appearance-none bg-transparent pr-4 text-[13px] font-medium outline-none">
           <option value="">{t.header.allCategories}</option>
           {categories.map((c) => (
             <option key={c.slug} value={c.slug}>{c.name}</option>
@@ -65,9 +65,9 @@ export function SearchBar({ categories }: { categories: Category[] }) {
         aria-controls={listId}
         aria-expanded={open && results.length > 0}
         autoComplete="off"
-        className="min-w-0 flex-1 bg-transparent px-3 text-sm outline-none"
+        className="w-full min-w-0 flex-1 bg-transparent px-2.5 text-[13px]"
       />
-      <button type="submit" className="m-1 flex items-center gap-1.5 rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover">
+      <button type="submit" className="m-1 flex items-center gap-1.5 rounded-lg bg-brand px-2.5 text-sm font-semibold text-white hover:bg-brand-hover">
         <MagnifyingGlass size={18} aria-hidden="true" />
         <span className="hidden sm:inline">{t.header.searchButton}</span>
         <span className="sr-only sm:hidden">{t.header.searchButton}</span>

@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "next-view-transitions";
+import { motion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
 import { getMyOrders, getProductsByIds } from "@/lib/api";
 import { formatDate } from "@/lib/format";
@@ -68,7 +69,7 @@ export function OrdersView() {
       </div>
 
       {active && (
-        <section aria-label={`Order ${active.id}`} className="overflow-hidden rounded-card border border-line bg-surface">
+        <motion.section key={active.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} aria-label={`Order ${active.id}`} className="overflow-hidden rounded-card border border-line bg-surface">
           <header className="flex flex-wrap items-center justify-between gap-3 bg-slate p-5 text-white">
             <div>
               <div className="font-bold">{active.id} · {active.title.length > 40 ? `${active.title.slice(0, 40)}…` : active.title}</div>
@@ -90,7 +91,7 @@ export function OrdersView() {
             </div>
             {!canCancel(active) && !cancelled.includes(active.id) && <p className="text-xs text-muted">Orders cannot be cancelled once they are with the courier.</p>}
           </div>
-        </section>
+        </motion.section>
       )}
 
       <section aria-labelledby="all-orders" className="space-y-4">

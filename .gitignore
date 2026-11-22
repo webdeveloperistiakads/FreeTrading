@@ -20,3 +20,4 @@ npm-cache/
 # verification builds (scripts/check-routes.mjs, scripts/screenshots.mjs)
 .next-check/
 /frontend/screenshots/
+/.perf/

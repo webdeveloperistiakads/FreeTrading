@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import { motion } from "framer-motion";
+import { Link } from "next-view-transitions";
 import { useEffect, useRef, useState } from "react";
 import { askAssistant, getProductsByIds, MOCK_USER } from "@/lib/api";
 import { useCart, useLocation } from "@/lib/stores";
@@ -86,14 +87,14 @@ function Cards({ ids, compare, accent }: { ids: string[]; compare?: boolean; acc
 function Bubble({ m, accent, size }: { m: AiMessage; accent: string; size: keyof typeof sizeClass }) {
   const mine = m.role === "user";
   return (
-    <div className={cn("flex", mine ? "justify-end" : "justify-start")}>
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2, ease: "easeOut" }} className={cn("flex", mine ? "justify-end" : "justify-start")}>
       <div className={cn("max-w-[88%] space-y-2 rounded-2xl px-3.5 py-2.5", sizeClass[size], mine ? "text-white" : "bg-page text-ink")} style={mine ? { background: accent } : undefined}>
         {m.image && <Image unoptimized src={m.image} alt="Your photo" width={240} height={160} className="h-auto max-h-40 w-auto rounded-lg" />}
         {m.text && <p><TakaText>{m.text}</TakaText></p>}
         {m.reply?.productIds && m.reply.productIds.length > 0 && <Cards ids={m.reply.productIds} compare={m.reply.compare} accent={accent} />}
         {m.reply?.orderId && <OrderCard id={m.reply.orderId} />}
       </div>
-    </div>
+    </motion.div>
   );
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -33,6 +33,12 @@ export function LandingView({ page, product, endsAt }: { page: LandingPage; prod
   const [video, setVideo] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [done, setDone] = useState<Order[] | null>(null);
+  const [scrolled, setScrolled] = useState(false); // the Order now pulse stops once the visitor scrolls
+  useEffect(() => {
+    const onScroll = () => setScrolled(true);
+    window.addEventListener("scroll", onScroll, { once: true, passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   const { register, handleSubmit, formState: { errors } } = useForm<Values>({ resolver: zodResolver(schema) });
 
   const delivery = area === "dhaka" ? site.deliveryFee.dhaka : site.deliveryFee.outside;
@@ -71,11 +77,11 @@ export function LandingView({ page, product, endsAt }: { page: LandingPage; prod
     <>
       <section className="bg-slate text-white">
         <div className="mx-auto grid max-w-5xl items-center gap-8 px-4 py-10 md:grid-cols-2 md:py-14">
-          <div className="relative mx-auto w-full max-w-sm">
+          <div className="hero-rise relative mx-auto w-full max-w-sm">
             <Photo src={page.heroImage} alt={product.title} label={product.title} priority sizes="400px" className="aspect-square rounded-hero" />
             <span className="absolute left-3 top-3 rounded-full bg-brand px-3 py-1 text-sm font-bold">{off}% off</span>
           </div>
-          <div>
+          <div className="hero-rise" style={{ animationDelay: "80ms" }}>
             <h1 className="text-[34px] md:text-[44px]">{page.headline} <span className="text-brand">— {page.accent}</span></h1>
             <p className="mt-3 text-white/80">{page.subcopy}</p>
             <div className="mt-5 flex items-baseline gap-3">
@@ -83,7 +89,7 @@ export function LandingView({ page, product, endsAt }: { page: LandingPage; prod
               {product.oldPrice && <Money amount={product.oldPrice} className="text-lg text-white/60 line-through" />}
             </div>
             <p className="mt-4 flex flex-wrap items-center gap-2 text-sm font-semibold">Offer ends in <Countdown endsAt={endsAt} size="sm" surface="onBrand" /></p>
-            <a href="#order" className="mt-6 inline-flex h-14 w-full items-center justify-center gap-2 rounded-control bg-brand text-lg font-bold text-white hover:bg-brand-hover md:w-auto md:px-10">Order now <ArrowRight size={22} aria-hidden="true" /></a>
+            <a href="#order" className={`mt-6 inline-flex h-14 w-full items-center justify-center gap-2 rounded-control bg-brand text-lg font-bold text-white hover:bg-brand-hover md:w-auto md:px-10 ${scrolled ? "" : "attention-pulse"}`}>Order now <ArrowRight size={22} aria-hidden="true" /></a>
           </div>
         </div>
       </section>
@@ -151,7 +157,7 @@ export function LandingView({ page, product, endsAt }: { page: LandingPage; prod
               <div className="flex justify-between"><dt className="text-muted">Delivery charge</dt><dd><Money amount={delivery} /></dd></div>
               <div className="flex justify-between border-t border-line pt-2 text-base font-bold"><dt>Total (pay on delivery)</dt><dd><Money amount={total} className="text-brand" /></dd></div>
             </dl>
-            <Button type="submit" size="lg" className="h-14 w-full text-lg" disabled={placing}>{placing ? "Confirming…" : "Confirm order"}</Button>
+            <Button type="submit" size="lg" className="h-14 w-full text-lg" loading={placing}>Confirm order</Button>
             <p className="text-center text-[13px] text-muted">We&apos;ll confirm your order by phone or OTP. It&apos;s handed to the courier within 48 hours.</p>
           </form>
         </section>

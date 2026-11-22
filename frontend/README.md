@@ -20,6 +20,11 @@ NEXT_DIST_DIR=.next-check node scripts/check-routes.mjs    # every route must re
 NEXT_DIST_DIR=.next-check node scripts/screenshots.mjs     # 1440px and 390px screenshots into /screenshots
 ```
 
+```bash
+node scripts/verify-motion.mjs http://localhost:3200       # 31 checks on the animations + video and screenshots in /screenshots/animations
+node scripts/measure-theme-switch.mjs http://localhost:3200 # frame times while switching theme (smoothness)
+```
+
 Do not run `next build` while `npm run dev` is running without `NEXT_DIST_DIR`: both write to `.next` and corrupt each other.
 
 ## Folders
@@ -46,6 +51,10 @@ Do not run `next build` while `npm run dev` is running without `NEXT_DIST_DIR`: 
 - **Products, sellers, categories:** `mock/products.ts`, `mock/sellers.json`, `mock/categories.json`.
 - **Prices:** always render with `<Money amount={...} />` so the ৳ uses the right font.
 - **Landing pages:** add an entry to `landingPages` in `mock/content.ts`.
+
+## Motion
+
+Only `transform` and `opacity` are animated, and `prefers-reduced-motion` turns movement off. Page transitions use the View Transitions API through `next-view-transitions` (rules in `src/app/globals.css`, page types in `src/components/ui/nav-markers.tsx`). The first-visit splash is skipped for bots and automated tools. There is deliberately no `app/loading.tsx`: a root loading boundary makes missing pages return HTTP 200 instead of 404, so loading screens live in per-section `loading.tsx` files.
 
 ## Photos (development only)
 

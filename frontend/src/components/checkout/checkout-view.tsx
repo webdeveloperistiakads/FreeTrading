@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useTransitionRouter } from "next-view-transitions";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -39,7 +39,7 @@ function Field({ label, error, children }: { label: string; error?: string; chil
 }
 
 export function CheckoutView() {
-  const router = useRouter();
+  const router = useTransitionRouter();
   const { lines, ready } = useCartLines();
   const clear = useCart((s) => s.clear);
   const loc = useLocation();
@@ -113,7 +113,7 @@ export function CheckoutView() {
       <h2 className="text-[20px]">Order summary</h2>
       <div className="flex gap-2">
         <input value={voucherInput} onChange={(e) => setVoucherInput(e.target.value)} placeholder="Voucher code" aria-label="Voucher code" className={`${input} border-line`} />
-        <Button type="button" variant="outline" onClick={onApply} disabled={checking}>{checking ? "…" : "Apply"}</Button>
+        <Button type="button" variant="outline" onClick={onApply} loading={checking} className="min-w-[84px]">Apply</Button>
       </div>
       {voucherMsg && <p role="status" className={`flex items-center gap-1.5 text-[13px] font-medium ${voucherMsg.ok ? "text-success" : "text-danger"}`}>{voucherMsg.ok ? <Check size={14} weight="bold" aria-hidden="true" /> : <WarningCircle size={14} weight="bold" aria-hidden="true" />}{voucherMsg.text}</p>}
       <dl className="space-y-2 text-sm">
@@ -125,7 +125,7 @@ export function CheckoutView() {
         <div className="eyebrow text-muted">Pay on delivery</div>
         <Money amount={sum.total} className="text-[34px] font-extrabold" />
       </div>
-      <Button type="submit" form="checkout-form" size="lg" className="hidden w-full lg:inline-flex" disabled={placing}>{placing ? "Placing order…" : "Place order"}</Button>
+      <Button type="submit" form="checkout-form" size="lg" className="hidden w-full lg:inline-flex" loading={placing}>Place order</Button>
       <p className="text-[13px] text-muted">We confirm cash-on-delivery orders with an SMS code or a call before they ship.</p>
       <ul className="space-y-3 rounded-card bg-page p-4 text-[13px]">
         <li className="flex items-center gap-3"><FeatureIcon icon={SealCheck} size={22} className="size-9 rounded-lg" /> {parcels.length > 1 ? "All sellers are" : "The seller is"} KYC-verified</li>
@@ -172,12 +172,12 @@ export function CheckoutView() {
         </section>
       </div>
 
-      <div className="lg:sticky lg:top-4">{summary}</div>
+      <div className="order-summary-still lg:sticky lg:top-4">{summary}</div>
 
       {/* Mobile sticky bar */}
       <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t border-line bg-surface p-3 shadow-float lg:hidden">
         <div><div className="text-[11px] text-muted">Pay on delivery</div><Money amount={sum.total} className="text-xl font-extrabold" /></div>
-        <Button type="submit" size="lg" disabled={placing}>{placing ? "Placing…" : "Place order"}</Button>
+        <Button type="submit" size="lg" loading={placing} className="min-w-[130px]">Place order</Button>
       </div>
     </form>
   );

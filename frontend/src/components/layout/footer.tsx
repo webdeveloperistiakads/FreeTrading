@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "next-view-transitions";
 import { Logo } from "@/components/ui/logo";
 import { t } from "@/lib/messages";
 import { placeholders, site } from "@/config/site";
@@ -52,7 +52,7 @@ export function Footer() {
             <h2 className="mb-3 font-sans text-[13px] font-bold uppercase tracking-wider text-white">{col.title}</h2>
             <ul className="space-y-2 text-sm">
               {col.links.map(([label, href]) => (
-                <li key={label}><Link href={href} className="hover:text-white hover:underline">{label}</Link></li>
+                <li key={label}><Link href={href} className="link-slide link-slide hover:text-white">{label}</Link></li>
               ))}
             </ul>
           </nav>
@@ -91,10 +91,10 @@ export function FooterCompact() {
       <div className="container-page flex flex-wrap items-center justify-between gap-3">
         <span>© 2026 {site.name} · DBID: {placeholders.dbid}</span>
         <nav aria-label="Legal" className="flex flex-wrap gap-4">
-          <Link href="/terms" className="hover:text-white">Terms</Link>
-          <Link href="/privacy" className="hover:text-white">Privacy</Link>
-          <Link href="/refund-policy" className="hover:text-white">Refund policy</Link>
-          <Link href="/contact" className="hover:text-white">{t.footer.ccms}</Link>
+          <Link href="/terms" className="link-slide hover:text-white">Terms</Link>
+          <Link href="/privacy" className="link-slide hover:text-white">Privacy</Link>
+          <Link href="/refund-policy" className="link-slide hover:text-white">Refund policy</Link>
+          <Link href="/contact" className="link-slide hover:text-white">{t.footer.ccms}</Link>
         </nav>
       </div>
     </footer>

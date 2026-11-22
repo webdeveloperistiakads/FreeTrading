@@ -13,18 +13,26 @@ const options: { value: Theme; label: string; Icon: typeof Sun }[] = [
   { value: "matte", label: "Matte", Icon: Sun },
 ];
 
-type ViewTransitionDoc = Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } };
+type ViewTransitionDoc = Document & {
+  startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> };
+};
+
+const POINTS = 72;
+const FRAMES = 60;
+const DURATION = 1100;
 
 /**
- * Builds the keyframes of a watery liquid spreading out from (x, y).
- * Each frame is a polygon whose radius wobbles with a few travelling waves; the wobble is large at the start
- * (splashy fingers) and settles as the liquid fills the screen. All frames have the same number of points,
- * so the browser interpolates smoothly between them.
+ * Keyframes of a watery liquid spreading out from (x, y).
+ * Each frame is a polygon whose radius wobbles with a few travelling waves: big, splashy fingers at the start,
+ * settling as the liquid fills the screen. Every frame has the same number of points so the browser
+ * interpolates smoothly. Cached per origin and viewport, so repeat switches cost nothing to prepare.
  */
+const cache = new Map<string, string[]>();
 function liquidFrames(x: number, y: number, w: number, h: number): string[] {
+  const key = `${Math.round(x)}|${Math.round(y)}|${w}|${h}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
   const maxDist = Math.hypot(Math.max(x, w - x), Math.max(y, h - y));
-  const POINTS = 120;
-  const FRAMES = 90;
   const frames: string[] = [];
   for (let f = 0; f <= FRAMES; f++) {
     const t = f / FRAMES;
@@ -40,55 +48,99 @@ function liquidFrames(x: number, y: number, w: number, h: number): string[] {
         0.2 * Math.sin(8 * a + 10 * t + 2.1) +
         0.12 * Math.sin(13 * a - 12 * t);
       const r = radius * (1 + amp * wobble);
-      pts.push(`${(x + r * Math.cos(a)).toFixed(1)}px ${(y + r * Math.sin(a)).toFixed(1)}px`);
+      pts.push(`${(x + r * Math.cos(a)).toFixed(0)}px ${(y + r * Math.sin(a)).toFixed(0)}px`);
     }
     frames.push(`polygon(${pts.join(",")})`);
   }
+  cache.set(key, frames);
   return frames;
 }
 
 /**
  * Sliding two-way switch. Switching theme plays a liquid animation: the new theme spreads over the page like
  * a watery blob from the clicked option (white liquid for Matte, deep charcoal liquid for Deep).
- * Falls back to an instant change if the browser lacks View Transitions or "reduce motion" is on.
+ *
+ * Smoothness notes:
+ *  - the frames are prepared before the click is handled (on hover/focus), so the click itself does almost no work;
+ *  - while the liquid plays, html[data-theme-switching] switches off every other CSS transition and lets the page
+ *    snapshot include <main>, so each frame goes to the animation;
+ *  - React state (the sliding thumb) is updated only once the animation has started, not in the same frame as the
+ *    page snapshot.
+ * Falls back to an instant change if View Transitions are missing or "reduce motion" is on.
  */
 export function ThemeToggle() {
   const reduce = useReducedMotion();
   const [theme, setTheme] = useState<Theme>("matte");
   const refs = useRef<Partial<Record<Theme, HTMLButtonElement | null>>>({});
+  const run = useRef(0);
 
   useEffect(() => {
     try {
       const saved = localStorage.getItem("ft-theme");
       if (saved === "matte" || saved === "deep") setTheme(saved);
-      else setTheme((document.documentElement.dataset.theme as Theme) === "deep" ? "deep" : "matte");
+      else setTheme(document.documentElement.dataset.theme === "deep" ? "deep" : "matte");
     } catch {}
   }, []);
 
-  const apply = useCallback((next: Theme) => {
-    document.documentElement.dataset.theme = next;
-    setTheme(next);
+  const persist = useCallback((next: Theme) => {
     try {
       localStorage.setItem("ft-theme", next);
     } catch {}
   }, []);
 
+  const origin = (next: Theme) => {
+    const rect = refs.current[next]?.getBoundingClientRect();
+    return { x: rect ? rect.left + rect.width / 2 : window.innerWidth / 2, y: rect ? rect.top + rect.height / 2 : 0 };
+  };
+
+  // Warm up while the pointer is still travelling to the button: build the keyframes, and (once) run an invisible
+  // no-op view transition so the browser has already set up its snapshot machinery when the real click arrives.
+  const warmed = useRef(false);
+  const prepare = (next: Theme) => {
+    if (next === theme || reduce) return;
+    const { x, y } = origin(next);
+    liquidFrames(x, y, window.innerWidth, window.innerHeight);
+    const doc = document as ViewTransitionDoc;
+    if (!warmed.current && doc.startViewTransition) {
+      warmed.current = true;
+      doc.startViewTransition(() => {});
+    }
+  };
+
   const choose = (next: Theme) => {
     if (next === theme) return;
+    const root = document.documentElement;
     const doc = document as ViewTransitionDoc;
-    if (reduce || !doc.startViewTransition) return apply(next);
+    if (reduce || !doc.startViewTransition) {
+      root.dataset.theme = next;
+      setTheme(next);
+      persist(next);
+      return;
+    }
 
-    const rect = refs.current[next]?.getBoundingClientRect();
-    const x = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
-    const y = rect ? rect.top + rect.height / 2 : 0;
+    const { x, y } = origin(next);
     const frames = liquidFrames(x, y, window.innerWidth, window.innerHeight);
+    const id = ++run.current;
 
-    const transition = doc.startViewTransition(() => apply(next));
-    void transition.ready.then(() => {
-      document.documentElement.animate(
-        { clipPath: frames },
-        { duration: 1300, easing: "linear", pseudoElement: "::view-transition-new(root)" },
-      );
+    root.setAttribute("data-theme-switching", "");
+    // The callback only flips the attribute: the cheapest possible work inside the capture step.
+    const transition = doc.startViewTransition(() => {
+      root.dataset.theme = next;
+    });
+
+    transition.ready
+      .then(() => {
+        root.animate({ clipPath: frames }, { duration: DURATION, easing: "linear", pseudoElement: "::view-transition-new(root)" });
+        setTheme(next);
+        persist(next);
+      })
+      .catch(() => {
+        root.dataset.theme = next;
+        setTheme(next);
+        persist(next);
+      });
+    void transition.finished.finally(() => {
+      if (run.current === id) root.removeAttribute("data-theme-switching");
     });
   };
 
@@ -110,6 +162,8 @@ export function ThemeToggle() {
             role="radio"
             aria-checked={active}
             onClick={() => choose(value)}
+            onPointerEnter={() => prepare(value)}
+            onFocus={() => prepare(value)}
             className={cn(
               "relative z-10 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors duration-300",
               active ? "text-white" : "text-muted hover:text-ink",

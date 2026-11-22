@@ -207,3 +207,535 @@ html {
   z-index: 2;
 }
 
+
+/* Search bar: one joined piece. The input itself never gets a ring or border; the whole bar gets a soft shadow instead. */
+.search-bar {
+  transition: box-shadow 150ms ease;
+}
+.search-bar:focus-within {
+  box-shadow: 0 4px 16px rgba(21, 24, 29, 0.08);
+}
+:root[data-theme="deep"] .search-bar:focus-within {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+.search-bar input,
+.search-bar input:focus,
+.search-bar input:focus-visible,
+.search-bar select,
+.search-bar select:focus,
+.search-bar select:focus-visible {
+  outline: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* ======================================================================
+   Motion. Rules: only transform and opacity are animated, nothing shifts layout,
+   nothing blocks input, and prefers-reduced-motion turns movement off.
+   ====================================================================== */
+
+/* ---- Logo loader ---- */
+@keyframes logo-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes logo-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+@keyframes fade-in {
+  to {
+    opacity: 1;
+  }
+}
+.logo-loader-arc {
+  transform-origin: 50px 50px;
+  animation: logo-spin 0.9s linear infinite;
+}
+.logo-loader-mark {
+  animation: logo-breathe 1.6s ease-in-out infinite;
+}
+.logo-loader-text {
+  opacity: 0;
+  animation: fade-in 0.3s ease 0.6s forwards;
+}
+/* Shown only if loading takes longer than 250ms, so fast pages never flash a spinner. */
+.delayed-show {
+  opacity: 0;
+  animation: fade-in 0.2s ease 0.25s forwards;
+}
+
+/* ---- First-visit splash (markup is in layout.tsx, switched on by an inline script) ---- */
+#ft-splash {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  background: var(--surface);
+  opacity: 1;
+  transition:
+    opacity 300ms ease,
+    transform 300ms ease;
+}
+html[data-splash] #ft-splash {
+  display: flex;
+}
+html[data-splash-out] #ft-splash {
+  opacity: 0;
+  transform: scale(1.04);
+  pointer-events: none;
+}
+
+/* ---- Route progress bar ---- */
+.route-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 101;
+  height: 2px;
+  pointer-events: none;
+  background: var(--brand);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  opacity: 0;
+}
+
+/* ---- Skeleton shimmer (1.4s left to right, transform only) ---- */
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+.skeleton {
+  position: relative;
+  overflow: hidden;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  animation: shimmer 1.4s linear infinite;
+}
+:root[data-theme="deep"] .skeleton::after {
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.07), transparent);
+}
+
+/* ---- Page transitions (View Transitions API through next-view-transitions) ----
+   Only main animates. The header, nav and footer stay put because they are not part of main. */
+main {
+  view-transition-name: main;
+}
+/* While the theme switch plays, main must be part of the page snapshot so the liquid covers it too. */
+html[data-theme-switching] main {
+  view-transition-name: none;
+}
+::view-transition-group(main) {
+  animation: none;
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes vt-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+@keyframes vt-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+}
+@keyframes vt-out-left {
+  to {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+@keyframes vt-out-right {
+  to {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+::view-transition-old(main) {
+  animation: vt-out 160ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(main) {
+  animation: vt-rise-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+/* Calm reading pages: fade only. */
+html[data-nav-to="static"]::view-transition-old(main) {
+  animation: vt-fade-out 120ms ease-in both;
+}
+html[data-nav-to="static"]::view-transition-new(main) {
+  animation: vt-fade-in 250ms ease-out both;
+}
+/* Ad landing pages: speed first, no page transition. */
+html[data-nav-to="landing"]::view-transition-old(main),
+html[data-nav-to="landing"]::view-transition-new(main) {
+  animation: none;
+}
+/* Product, listings and account pages: soft fade (their content animates itself). */
+html[data-nav-to="product"]::view-transition-new(main),
+html[data-nav-to="listing"]::view-transition-new(main),
+html[data-nav-to="account"]::view-transition-new(main) {
+  animation: vt-fade-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+/* Checkout flow is direction-aware: forward slides in from the right, back from the left. */
+html[data-nav-to="checkout"][data-nav-dir="forward"]::view-transition-old(main) {
+  animation: vt-out-left 160ms ease-in both;
+}
+html[data-nav-to="checkout"][data-nav-dir="forward"]::view-transition-new(main) {
+  animation: vt-in-right 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+html[data-nav-to="checkout"][data-nav-dir="back"]::view-transition-old(main) {
+  animation: vt-out-right 160ms ease-in both;
+}
+html[data-nav-to="checkout"][data-nav-dir="back"]::view-transition-new(main) {
+  animation: vt-in-left 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+/* The order summary card stays still while the rest slides. */
+.order-summary-still {
+  view-transition-name: order-summary;
+}
+::view-transition-group(order-summary),
+::view-transition-old(order-summary),
+::view-transition-new(order-summary) {
+  animation: none;
+}
+/* Shared element: the clicked product photo grows into the gallery image (and back). */
+::view-transition-group(*.product-img) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+::view-transition-old(*.product-img),
+::view-transition-new(*.product-img) {
+  height: 100%;
+  object-fit: cover;
+}
+::view-transition-image-pair(*.product-img) {
+  isolation: auto;
+}
+
+/* ---- Product page columns ---- */
+@keyframes slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+.pdp-info {
+  animation: slide-in-right 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.pdp-side {
+  animation: slide-in-right 360ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
+}
+
+/* ---- Drawer and modal (Radix keeps them mounted for the exit animation) ---- */
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes overlay-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes drawer-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.96);
+  }
+}
+@keyframes modal-out {
+  to {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.96);
+  }
+}
+.anim-overlay[data-state="open"] {
+  animation: overlay-in 250ms ease both;
+}
+.anim-overlay[data-state="closed"] {
+  animation: overlay-out 180ms ease both;
+}
+.anim-drawer[data-state="open"] {
+  animation: drawer-in 340ms cubic-bezier(0.34, 1.25, 0.64, 1) both; /* soft spring: slight overshoot */
+}
+.anim-drawer[data-state="closed"] {
+  animation: drawer-out 200ms ease-in both;
+}
+.anim-sheet[data-state="open"] {
+  animation: sheet-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.anim-sheet[data-state="closed"] {
+  animation: sheet-out 200ms ease-in both;
+}
+.anim-modal[data-state="open"] {
+  animation: modal-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.anim-modal[data-state="closed"] {
+  animation: modal-out 160ms ease-in both;
+}
+
+/* ---- Micro-interactions ---- */
+@keyframes badge-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.badge-pop {
+  animation: badge-pop 300ms ease-out;
+}
+@keyframes heart-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.heart-pop {
+  animation: heart-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+/* Footer links: underline slides in from the left. */
+.link-slide {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size 250ms ease;
+}
+.link-slide:hover,
+.link-slide:focus-visible {
+  background-size: 100% 1px;
+}
+/* Friendly wobble for the logo on 404 and Coming soon, then the text rises. */
+@keyframes logo-wobble {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  20% {
+    transform: rotate(-9deg);
+  }
+  45% {
+    transform: rotate(7deg);
+  }
+  70% {
+    transform: rotate(-4deg);
+  }
+}
+@keyframes text-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.logo-wobble {
+  animation: logo-wobble 700ms ease-in-out 1;
+  transform-origin: 50% 80%;
+}
+.text-rise {
+  animation: text-rise 400ms cubic-bezier(0.22, 1, 0.36, 1) 300ms both;
+}
+/* Landing page: gentle attention pulse on Order now every 4 seconds. */
+@keyframes attention {
+  0%,
+  8%,
+  100% {
+    transform: scale(1);
+  }
+  4% {
+    transform: scale(1.045);
+  }
+}
+.attention-pulse {
+  animation: attention 4s ease-in-out infinite;
+}
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.hero-rise {
+  animation: hero-rise 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+/* Success check mark draws itself. */
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.draw-check {
+  stroke-dasharray: 60;
+  stroke-dashoffset: 60;
+  animation: draw 500ms ease-out 150ms forwards;
+}
+@keyframes card-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+.card-scale-in {
+  animation: card-scale-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ---- Reduced motion: no movement anywhere, content is simply there. ---- */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  .logo-loader-arc,
+  .logo-loader-mark,
+  .skeleton::after,
+  .pdp-info,
+  .pdp-side,
+  .logo-wobble,
+  .text-rise,
+  .attention-pulse,
+  .hero-rise,
+  .card-scale-in,
+  .badge-pop,
+  .heart-pop {
+    animation: none !important;
+  }
+  .draw-check {
+    animation: none !important;
+    stroke-dashoffset: 0;
+  }
+  .anim-overlay,
+  .anim-drawer,
+  .anim-sheet,
+  .anim-modal {
+    animation-duration: 1ms !important;
+  }
+  .delayed-show,
+  .logo-loader-text {
+    animation-duration: 1ms !important;
+  }
+  #ft-splash {
+    transition: opacity 100ms ease;
+    transform: none !important;
+  }
+}
+
+/* Page titles on list pages fade in first, then the cards stagger in. */
+@keyframes title-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.title-in {
+  animation: title-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .title-in {
+    animation: none !important;
+  }
+}
+
+/* FloatCard: 3D lift and tilt on hover. Pure CSS transform; JS only sets --rx / --ry. */
+.float-card {
+  transform-style: preserve-3d;
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: auto;
+}
+@media (hover: hover) and (pointer: fine) {
+  .float-card:hover {
+    transform: perspective(900px) translateY(-4px) scale(1.025) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition-duration: 140ms; /* follows the pointer closely while hovering, eases back on leave */
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .float-card,
+  .float-card:hover {
+    transform: none;
+    transition: none;
+  }
+}
+
+/* FloatCard: 3D lift and tilt on hover. Pure CSS transform; JS only sets --rx / --ry. */
+.float-card {
+  transform-style: preserve-3d;
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .float-card:hover {
+    transform: perspective(900px) translateY(-4px) scale(1.025) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition-duration: 140ms; /* follows the pointer closely while hovering, eases back on leave */
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .float-card,
+  .float-card:hover {
+    transform: none;
+    transition: none;
+  }
+}

@@ -1,9 +1,10 @@
-import Link from "next/link";
+import { Link } from "next-view-transitions";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
+import { LogoLoader } from "@/components/ui/logo-loader";
 
 export const buttonStyles = cva(
-  "inline-flex items-center justify-center gap-2 rounded-control font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+  "relative inline-flex items-center justify-center gap-2 rounded-control font-semibold transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100",
   {
     variants: {
       variant: {
@@ -25,9 +26,24 @@ export function Button({
   variant,
   size,
   className,
+  loading = false,
+  disabled,
+  children,
   ...rest
-}: Props & React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button className={cn(buttonStyles({ variant, size }), className)} {...rest} />;
+}: Props & { loading?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  // While loading the label stays in place (invisible) so the button keeps exactly the same width.
+  return (
+    <button className={cn(buttonStyles({ variant, size }), className)} disabled={disabled || loading} aria-busy={loading || undefined} {...rest}>
+      {loading ? (
+        <>
+          <span className="invisible inline-flex items-center justify-center gap-2">{children}</span>
+          <span className="absolute inset-0 flex items-center justify-center"><LogoLoader size="sm" tone="current" /></span>
+        </>
+      ) : (
+        children
+      )}
+    </button>
+  );
 }
 
 export function ButtonLink({

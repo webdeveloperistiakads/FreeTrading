@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "next-view-transitions";
 import { usePathname } from "next/navigation";
 import { MOCK_USER } from "@/lib/api";
 import { useEffect, useState } from "react";
@@ -8,14 +8,22 @@ import { Heart, MagnifyingGlass, ShoppingCartSimple, UserCircle } from "@/compon
 import { Logo } from "@/components/ui/logo";
 import { SearchBar } from "@/components/layout/search-bar";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { MiniCart } from "@/components/layout/mini-cart";
+import dynamic from "next/dynamic";
 import { useCart, useWishlist } from "@/lib/stores";
 import { t } from "@/lib/messages";
 import type { Category } from "@/types";
 
+// The cart drawer (and its dialog code) loads the first time the cart is opened, not with every page.
+const MiniCart = dynamic(() => import("@/components/layout/mini-cart").then((m) => m.MiniCart), { ssr: false });
+
 export function Header({ categories }: { categories: Category[] }) {
   const cartCount = useCart((s) => s.items.reduce((n, i) => n + i.qty, 0));
   const setOpen = useCart((s) => s.setOpen);
+  const cartOpen = useCart((s) => s.open);
+  const [cartLoaded, setCartLoaded] = useState(false);
+  useEffect(() => {
+    if (cartOpen) setCartLoaded(true);
+  }, [cartOpen]);
   const wishCount = useWishlist((s) => s.ids.length);
   const onAccount = usePathname().startsWith("/account");
   const [mounted, setMounted] = useState(false);
@@ -24,7 +32,7 @@ export function Header({ categories }: { categories: Category[] }) {
 
   return (
     <header className="border-b border-line bg-surface">
-      <div className="container-page flex h-[72px] items-center gap-3 md:gap-6">
+      <div className="container-page flex h-[72px] items-center gap-3 md:gap-3">
         {searchOpen ? (
           <div className="flex flex-1 items-center gap-2 md:hidden">
             <SearchBar categories={categories} />
@@ -38,7 +46,7 @@ export function Header({ categories }: { categories: Category[] }) {
         <div className="hidden flex-1 md:block">
           <SearchBar categories={categories} />
         </div>
-        <div className={searchOpen ? "hidden" : "ml-auto flex items-center gap-2 md:ml-0 md:gap-4"}>
+        <div className={searchOpen ? "hidden" : "ml-auto flex items-center gap-2 md:ml-0 md:gap-3"}>
           <button type="button" aria-label="Search" onClick={() => setSearchOpen(true)} className="rounded-lg p-2 hover:bg-black/5 md:hidden">
             <MagnifyingGlass size={20} />
           </button>
@@ -58,14 +66,14 @@ export function Header({ categories }: { categories: Category[] }) {
             <Heart size={20} />
             {mounted && wishCount > 0 && <span className="absolute right-0 top-0 flex size-4 items-center justify-center rounded-full bg-brand text-[10px] font-bold text-white">{wishCount}</span>}
           </Link>
-          <button type="button" onClick={() => setOpen(true)} className="flex h-10 items-center gap-2 rounded-control bg-strong px-3 text-sm font-semibold text-white hover:bg-slate-deep md:px-4" aria-label={`${t.header.cart}${mounted ? `, ${cartCount} items` : ""}`}>
+          <button type="button" data-cart-button onClick={() => setOpen(true)} className="flex h-10 items-center gap-2 rounded-control bg-strong px-3 text-sm font-semibold text-white hover:bg-slate-deep md:px-4" aria-label={`${t.header.cart}${mounted ? `, ${cartCount} items` : ""}`}>
             <ShoppingCartSimple size={20} aria-hidden="true" />
             <span className="hidden sm:inline">{t.header.cart}</span>
-            {mounted && cartCount > 0 && <span className="flex size-5 items-center justify-center rounded-full bg-brand text-[11px] font-bold">{cartCount}</span>}
+            {mounted && cartCount > 0 && <span key={cartCount} className="badge-pop flex size-5 items-center justify-center rounded-full bg-brand text-[11px] font-bold">{cartCount}</span>}
           </button>
         </div>
       </div>
-      <MiniCart />
+      {cartLoaded && <MiniCart />}
     </header>
   );
 }

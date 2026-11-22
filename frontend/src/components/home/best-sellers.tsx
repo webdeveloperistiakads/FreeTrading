@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { getProducts } from "@/lib/api";
 import { ProductCard } from "@/components/product/product-card";
 import { Button } from "@/components/ui/button";
+import { Reveal } from "@/components/ui/reveal";
 import { ProductCardSkeleton, SegmentedControl } from "@/components/ui/primitives";
 import { t } from "@/lib/messages";
 import type { Product, Seller } from "@/types";
@@ -47,7 +48,7 @@ export function BestSellers({ sellers }: { sellers: Seller[] }) {
         <SegmentedControl label="Filter best sellers" options={filters.map((f) => f.label)} value={label} onChange={setLabel} />
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5" aria-live="polite">
-        {items.map((p) => <ProductCard key={p.id} product={p} seller={sellerBy(p.sellerSlug)} />)}
+        {items.map((p, i) => <Reveal key={p.id} index={i % 10} y={10} className="h-full"><ProductCard product={p} seller={sellerBy(p.sellerSlug)} /></Reveal>)}
         {loading && Array.from({ length: items.length ? 5 : 10 }, (_, i) => <ProductCardSkeleton key={`s${i}`} />)}
       </div>
       {!loading && items.length === 0 && <p className="text-muted">No products in this category yet.</p>}

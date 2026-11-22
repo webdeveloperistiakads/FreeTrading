@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "next-view-transitions";
+import { useLayoutEffect, useRef } from "react";
 import { Heart, Star } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import { discountPercent } from "@/lib/format";
@@ -17,6 +18,49 @@ interface Props {
   product: Product;
   seller?: Seller;
   variant?: "default" | "flash" | "mini";
+}
+
+/**
+ * Shared-element transition: the photo the visitor clicks is tagged with the name product-<slug>, and the gallery image on the
+ * product page carries the same name, so the browser morphs one into the other (and back on Back).
+ * The tag is added only to the clicked card, because two elements may never share a view-transition-name at once.
+ */
+let claimed: string | null = null;
+const tag = (el: HTMLElement, slug: string) => {
+  el.style.setProperty("view-transition-name", `product-${slug}`);
+  el.style.setProperty("view-transition-class", "product-img");
+};
+const untag = (el: HTMLElement) => {
+  el.style.removeProperty("view-transition-name");
+  el.style.removeProperty("view-transition-class");
+};
+function useSharedImage(slug: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    let last: string | null = null;
+    try {
+      last = sessionStorage.getItem("ft-vt-last");
+    } catch {}
+    const el = ref.current;
+    if (!el || last !== slug || claimed === slug) return;
+    claimed = slug; // coming back to a list: the card we left from takes the name so the photo morphs home
+    tag(el, slug);
+    const id = setTimeout(() => {
+      untag(el);
+      claimed = null;
+      try {
+        sessionStorage.removeItem("ft-vt-last");
+      } catch {}
+    }, 1200);
+    return () => clearTimeout(id);
+  }, [slug]);
+  const onClick = () => {
+    if (ref.current) tag(ref.current, slug);
+    try {
+      sessionStorage.setItem("ft-vt-last", slug);
+    } catch {}
+  };
+  return { ref, onClick };
 }
 
 function Price({ product, big }: { product: Product; big?: boolean }) {
@@ -46,7 +90,7 @@ function WishlistButton({ product }: { product: Product }) {
       }}
       className="absolute right-2.5 top-2.5 flex size-8 items-center justify-center rounded-full bg-surface/90 hover:bg-surface"
     >
-      <Heart size={18} weight={on ? "fill" : "regular"} className={on ? "text-brand" : "text-ink"} />
+      <Heart key={String(on)} size={18} weight={on ? "fill" : "regular"} className={cn(on ? "heart-pop text-brand" : "text-ink")} />
     </button>
   );
 }
@@ -54,12 +98,13 @@ function WishlistButton({ product }: { product: Product }) {
 export function ProductCard({ product, seller, variant = "default" }: Props) {
   const href = `/p/${product.slug}`;
   const off = discountPercent(product.price, product.oldPrice);
+  const shared = useSharedImage(product.slug);
 
   if (variant === "mini") {
     return (
       <FloatCard seed={product.id} className="h-full" tilt={4}>
-        <Link href={href} className="block h-full overflow-hidden rounded-card border border-line bg-surface shadow-[0_10px_24px_-16px_rgb(21_24_29/0.35)]">
-        <ProductImage product={product} className="aspect-square" />
+        <Link href={href} onClick={shared.onClick} className="group/card block h-full overflow-hidden rounded-card border border-line bg-surface shadow-[0_10px_24px_-16px_rgb(21_24_29/0.35)]">
+        <div ref={shared.ref}><ProductImage product={product} className="aspect-square" /></div>
         <div className="space-y-1 p-3">
           <h3 className="line-clamp-2">{product.title}</h3>
           <Money amount={product.price} className="block font-bold" />
@@ -74,8 +119,8 @@ export function ProductCard({ product, seller, variant = "default" }: Props) {
   return (
     <FloatCard seed={product.id} className="h-full" tilt={4}>
     <div className="relative h-full overflow-hidden rounded-card border border-line bg-surface shadow-[0_10px_24px_-16px_rgb(21_24_29/0.35)]">
-      <Link href={href} className="block">
-        <div className="relative">
+      <Link href={href} onClick={shared.onClick} className="group/card block">
+        <div ref={shared.ref} className="relative">
           <ProductImage product={product} className={flash ? "aspect-[4/3]" : "aspect-square"} />
           {off > 0 && (
             <span className="absolute left-2.5 top-2.5 rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-white">-{off}%</span>
