@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check } from "@/components/ui/icons";
+import { CaretLeft, CaretRight, Check } from "@/components/ui/icons";
 import { ButtonLink } from "@/components/ui/button";
 import { StatusChip } from "@/components/ui/primitives";
 import { Money } from "@/components/ui/money";
 import { Photo } from "@/components/ui/photo";
 import { cn } from "@/lib/utils";
 import type { Banner } from "@/types";
+import { LiquidButton } from "@/components/ui/LiquidButton";
 
 const steps = [
   { label: "Confirmed by phone", at: "9 Nov, 10:12", done: true },
@@ -93,17 +94,29 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
         </div>
         <div className="hidden md:block"><TrackerCard /></div>
       </div>
-      <div className="relative mt-6 flex gap-2" role="tablist" aria-label="Choose slide">
-        {banners.map((x, n) => (
-          <button
-            key={x.id}
-            role="tab"
-            aria-selected={n === i}
-            aria-label={`Slide ${n + 1}`}
-            onClick={() => setI(n)}
-            className={cn("h-2 rounded-full transition-all", n === i ? "w-6 bg-brand" : "w-2 bg-white/40")}
-          />
-        ))}
+      <div className="relative mt-6 flex items-center justify-between gap-3">
+        <div className="flex gap-2" role="tablist" aria-label="Choose slide">
+          {banners.map((x, n) => (
+            <LiquidButton
+              key={x.id}
+              variant="icon"
+              size="none"
+              role="tab"
+              aria-selected={n === i}
+              aria-label={`Slide ${n + 1}`}
+              onClick={() => setI(n)}
+              className={cn("h-2 border-0 p-0 [--water:#fff]", n === i ? "w-6 [--base:var(--brand)]" : "w-2 [--base:rgb(255_255_255/0.4)]")}
+            />
+          ))}
+        </div>
+        <div className="flex gap-2">
+          <LiquidButton variant="icon" size="none" aria-label="Previous slide" onClick={() => setI((n) => (n - 1 + banners.length) % banners.length)} className="size-9 [--base:rgb(255_255_255/0.12)] [--edge:rgb(255_255_255/0.3)] [--text:#fff]">
+            <CaretLeft size={18} weight="bold" aria-hidden="true" />
+          </LiquidButton>
+          <LiquidButton variant="icon" size="none" aria-label="Next slide" onClick={() => setI((n) => (n + 1) % banners.length)} className="size-9 [--base:rgb(255_255_255/0.12)] [--edge:rgb(255_255_255/0.3)] [--text:#fff]">
+            <CaretRight size={18} weight="bold" aria-hidden="true" />
+          </LiquidButton>
+        </div>
       </div>
     </section>
   );

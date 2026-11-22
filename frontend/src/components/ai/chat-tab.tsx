@@ -5,15 +5,16 @@ import { motion } from "framer-motion";
 import { Link } from "next-view-transitions";
 import { useEffect, useRef, useState } from "react";
 import { askAssistant, getProductsByIds, MOCK_USER } from "@/lib/api";
-import { useCart, useLocation } from "@/lib/stores";
+import { useLocation } from "@/lib/stores";
 import { Money, TakaText } from "@/components/ui/money";
 import { Photo } from "@/components/ui/photo";
 import { Camera, GalleryIcon, PaperPlaneTilt } from "@/components/ui/icons";
-import { useToast } from "@/components/ui/overlays";
 import { useAi, type AiMessage } from "@/components/ai/ai-store";
 import { cn } from "@/lib/utils";
 import type { Order, Product } from "@/types";
 import { trackOrder } from "@/lib/api";
+import { LiquidButton } from "@/components/ui/LiquidButton";
+import { addToCartWithFeedback } from "@/lib/cart-actions";
 
 const sizeClass = { Small: "text-[13px]", Medium: "text-sm", Large: "text-base" } as const;
 
@@ -55,8 +56,6 @@ function OrderCard({ id }: { id: string }) {
 function Cards({ ids, compare, accent }: { ids: string[]; compare?: boolean; accent: string }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [showCompare, setShowCompare] = useState(false);
-  const add = useCart((s) => s.add);
-  const push = useToast((s) => s.push);
   useEffect(() => {
     void getProductsByIds(ids).then(setProducts);
   }, [ids]);
@@ -69,14 +68,14 @@ function Cards({ ids, compare, accent }: { ids: string[]; compare?: boolean; acc
             <a href={`/p/${p.slug}`} className="line-clamp-2 text-xs font-semibold hover:underline">{p.title}</a>
             <div className="mt-0.5 flex items-center justify-between gap-2">
               <Money amount={p.price} className="text-sm font-bold" />
-              <button type="button" onClick={() => { add({ productId: p.id, qty: 1 }); push("Added to cart"); }} className="rounded-md px-2.5 py-1 text-xs font-semibold text-white" style={{ background: accent }}>Add to cart</button>
+              <LiquidButton type="button" variant="primary" size="none" onClick={() => addToCartWithFeedback(p)} className="rounded-md px-2.5 py-1 text-xs" style={{ background: accent }}>Add to cart</LiquidButton>
             </div>
           </div>
         </div>
       ))}
       {compare && products.length > 1 && (
         <>
-          <button type="button" onClick={() => setShowCompare((s) => !s)} className="rounded-full border border-line bg-surface px-3 py-1 text-xs font-semibold">{showCompare ? "Hide comparison" : "Show comparison"}</button>
+          <LiquidButton type="button" variant="soft" size="none" onClick={() => setShowCompare((s) => !s)} className="rounded-full px-3 py-1 text-xs">{showCompare ? "Hide comparison" : "Show comparison"}</LiquidButton>
           {showCompare && <Compare products={products} />}
         </>
       )}
@@ -146,7 +145,7 @@ export function ChatTab() {
         {messages.length === 0 && (
           <div className="flex flex-wrap gap-2">
             {chips.map((c) => (
-              <button key={c} type="button" onClick={() => void send(c === "Try with a sample photo" ? "Find earbuds" : c === "Show last time's earbuds again" ? "Show earbuds" : c, c === "Try with a sample photo" ? "/images/landing/earbuds-hero.jpg" : undefined)} className="rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-semibold hover:border-ink">{c}</button>
+              <LiquidButton key={c} type="button" variant="soft" size="none" onClick={() => void send(c === "Try with a sample photo" ? "Find earbuds" : c === "Show last time's earbuds again" ? "Show earbuds" : c, c === "Try with a sample photo" ? "/images/landing/earbuds-hero.jpg" : undefined)} className="rounded-full px-3 py-1.5 text-xs">{c}</LiquidButton>
             ))}
           </div>
         )}
@@ -158,10 +157,10 @@ export function ChatTab() {
         <form onSubmit={(e) => { e.preventDefault(); void send(text); }} className="flex items-center gap-2">
           <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={onFile} />
           <input ref={galRef} type="file" accept="image/*" hidden onChange={onFile} />
-          <button type="button" onClick={() => camRef.current?.click()} aria-label="Take a photo" className="flex size-10 shrink-0 items-center justify-center rounded-full text-white" style={{ background: settings.accent }}><Camera size={20} aria-hidden="true" /></button>
-          <button type="button" onClick={() => galRef.current?.click()} aria-label="Choose from gallery" className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line"><GalleryIcon size={20} aria-hidden="true" /></button>
+          <LiquidButton type="button" variant="icon" onClick={() => camRef.current?.click()} aria-label="Take a photo" className="shrink-0 [--text:#fff]" style={{ background: settings.accent }}><Camera size={20} aria-hidden="true" /></LiquidButton>
+          <LiquidButton type="button" variant="icon" onClick={() => galRef.current?.click()} aria-label="Choose from gallery" className="shrink-0"><GalleryIcon size={20} aria-hidden="true" /></LiquidButton>
           <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Type what you're looking for…" aria-label="Message" className="min-w-0 flex-1 rounded-full border border-line bg-surface px-4 py-2.5 text-sm" />
-          <button type="submit" aria-label="Send" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-strong text-white"><PaperPlaneTilt size={20} weight="fill" aria-hidden="true" /></button>
+          <LiquidButton type="submit" variant="icon" aria-label="Send" className="shrink-0 [--base:var(--strong)] [--text:#fff]"><PaperPlaneTilt size={20} weight="fill" aria-hidden="true" /></LiquidButton>
         </form>
         <p className="mt-2 text-center text-[11px] text-muted">AI can make mistakes. Check price and stock on the product page.</p>
       </div>

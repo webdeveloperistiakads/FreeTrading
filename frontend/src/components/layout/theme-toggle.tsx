@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Moon, Sun } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
+import { LiquidButton } from "@/components/ui/LiquidButton";
 
 type Theme = "deep" | "matte";
 
@@ -153,20 +154,23 @@ export function ThemeToggle() {
       {options.map(({ value, label, Icon }) => {
         const active = theme === value;
         return (
-          <button
+          <LiquidButton
             key={value}
             ref={(el) => {
               refs.current[value] = el;
             }}
             type="button"
+            variant="soft"
+            bare
+            size="none"
             role="radio"
             aria-checked={active}
             onClick={() => choose(value)}
             onPointerEnter={() => prepare(value)}
             onFocus={() => prepare(value)}
             className={cn(
-              "relative z-10 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors duration-300",
-              active ? "text-white" : "text-muted hover:text-ink",
+              "relative z-10 gap-1.5 rounded-full px-3 py-1.5 text-xs",
+              active ? "[--text:#fff] [--water:var(--brand)] [--on-water:#fff]" : "[--text:var(--muted)]",
             )}
           >
             {active && (
@@ -186,7 +190,7 @@ export function ThemeToggle() {
               <Icon size={16} weight={active ? "fill" : "regular"} className={active ? "text-brand" : undefined} aria-hidden="true" />
             </motion.span>
             {label}
-          </button>
+          </LiquidButton>
         );
       })}
     </div>

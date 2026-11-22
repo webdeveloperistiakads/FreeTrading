@@ -5,6 +5,7 @@ import { Check, Minus, Plus } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import type { OrderEvent } from "@/types";
 import { formatDateTime } from "@/lib/format";
+import { LiquidButton } from "@/components/ui/LiquidButton";
 
 /* ---------- StatusChip: icon + text, never colour alone ---------- */
 const chipTone = {
@@ -45,16 +46,16 @@ export function QuantityStepper({
   max?: number;
   label?: string;
 }) {
-  const btn = "flex size-9 items-center justify-center rounded-lg hover:bg-black/5 disabled:opacity-40";
+  const btn = "size-9 rounded-lg p-0 disabled:opacity-40";
   return (
     <div role="group" aria-label={label} className="inline-flex items-center rounded-control border border-line bg-surface p-0.5">
-      <button type="button" className={btn} onClick={() => onChange(value - 1)} disabled={value <= min} aria-label="Decrease quantity">
+      <LiquidButton type="button" variant="soft" bare size="none" className={btn} onClick={() => onChange(value - 1)} disabled={value <= min} aria-label="Decrease quantity">
         <Minus size={18} />
-      </button>
+      </LiquidButton>
       <output className="w-9 text-center text-sm font-semibold tabular-nums" aria-live="polite">{value}</output>
-      <button type="button" className={btn} onClick={() => onChange(value + 1)} disabled={value >= max} aria-label="Increase quantity">
+      <LiquidButton type="button" variant="soft" bare size="none" className={btn} onClick={() => onChange(value + 1)} disabled={value >= max} aria-label="Increase quantity">
         <Plus size={18} />
-      </button>
+      </LiquidButton>
     </div>
   );
 }
@@ -76,15 +77,17 @@ export function RadioCard({
   badge?: string;
 }) {
   return (
-    <button
+    <LiquidButton
       type="button"
+      variant="soft"
+      size="none"
       role="radio"
       aria-checked={!!selected}
       disabled={disabled}
       onClick={onSelect}
       className={cn(
-        "flex w-full items-start gap-3 rounded-card border p-4 text-left transition-colors",
-        selected ? "border-brand bg-brand-soft" : "border-line bg-surface hover:border-ink/30",
+        "w-full items-start justify-start gap-3 rounded-card p-4 text-left font-normal",
+        selected ? "border-brand bg-brand-soft" : "border-line bg-surface",
         disabled && "cursor-not-allowed border-dashed bg-transparent opacity-70",
       )}
     >
@@ -98,7 +101,7 @@ export function RadioCard({
         </span>
         {description && <span className="mt-0.5 block text-[13px] text-muted">{description}</span>}
       </span>
-    </button>
+    </LiquidButton>
   );
 }
 
@@ -117,19 +120,18 @@ export function SegmentedControl<T extends string>({
   return (
     <div role="radiogroup" aria-label={label} className="inline-flex flex-wrap gap-1.5">
       {options.map((o) => (
-        <button
+        <LiquidButton
           key={o}
           type="button"
+          variant={o === value ? "dark" : "soft"}
+          size="none"
           role="radio"
           aria-checked={o === value}
           onClick={() => onChange(o)}
-          className={cn(
-            "rounded-full border px-4 py-1.5 text-[13px] font-semibold transition-colors",
-            o === value ? "border-ink bg-strong text-white" : "border-line bg-surface text-ink hover:border-ink/40",
-          )}
+          className="rounded-full px-4 py-1.5 text-[13px]"
         >
           {o}
-        </button>
+        </LiquidButton>
       ))}
     </div>
   );

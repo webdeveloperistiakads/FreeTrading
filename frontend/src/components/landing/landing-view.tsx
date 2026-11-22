@@ -16,6 +16,7 @@ import { Accordion, Modal } from "@/components/ui/overlays";
 import { QuantityStepper, RadioCard } from "@/components/ui/primitives";
 import { ArrowRight, Check, FeatureIcon, Money as MoneyIcon, Play, SealCheck, ArrowCounterClockwise, Star, Lightning, ShieldCheck, Truck, Phone, CheckCircle } from "@/components/ui/icons";
 import type { LandingPage, Order, Product } from "@/types";
+import { LiquidButton } from "@/components/ui/LiquidButton";
 
 const schema = z.object({
   name: z.string().trim().min(2, "Enter your name"),
@@ -89,7 +90,9 @@ export function LandingView({ page, product, endsAt }: { page: LandingPage; prod
               {product.oldPrice && <Money amount={product.oldPrice} className="text-lg text-white/60 line-through" />}
             </div>
             <p className="mt-4 flex flex-wrap items-center gap-2 text-sm font-semibold">Offer ends in <Countdown endsAt={endsAt} size="sm" surface="onBrand" /></p>
-            <a href="#order" className={`mt-6 inline-flex h-14 w-full items-center justify-center gap-2 rounded-control bg-brand text-lg font-bold text-white hover:bg-brand-hover md:w-auto md:px-10 ${scrolled ? "" : "attention-pulse"}`}>Order now <ArrowRight size={22} aria-hidden="true" /></a>
+            <LiquidButton asChild variant="primary" size="none" className={`mt-6 h-14 w-full gap-2 text-lg font-bold md:w-auto md:px-10 ${scrolled ? "" : "attention-pulse"}`}>
+              <a href="#order">Order now <ArrowRight size={22} aria-hidden="true" /></a>
+            </LiquidButton>
           </div>
         </div>
       </section>
@@ -115,10 +118,10 @@ export function LandingView({ page, product, endsAt }: { page: LandingPage; prod
 
         <section aria-labelledby="video" className="space-y-4">
           <h2 id="video" className="text-[28px]">Watch it in 30 seconds</h2>
-          <button type="button" onClick={() => setVideo(true)} aria-label="Play video" className="relative block w-full overflow-hidden rounded-hero">
+          <LiquidButton type="button" variant="icon" bare size="none" onClick={() => setVideo(true)} aria-label="Play video" className="relative block w-full overflow-hidden rounded-hero border-0 p-0">
             <Photo src={page.posterImage} alt="" label="Video" sizes="900px" className="aspect-video" />
             <span className="absolute inset-0 flex items-center justify-center bg-overlay/35"><span className="flex size-20 items-center justify-center rounded-full bg-brand text-white"><Play size={34} weight="fill" aria-hidden="true" /></span></span>
-          </button>
+          </LiquidButton>
           <Modal open={video} onOpenChange={setVideo} title="Product video"><Photo src={page.posterImage} alt="" label="Video" className="aspect-video rounded-card" /><p className="mt-3 text-sm text-muted">The product video will be added here.</p></Modal>
         </section>
 

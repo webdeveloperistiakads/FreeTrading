@@ -8,6 +8,7 @@ import { etaRange, maxQty, type Parcel } from "@/lib/pricing";
 import { fmt, t } from "@/lib/messages";
 import { useCart } from "@/lib/stores";
 import type { Seller } from "@/types";
+import { LiquidButton } from "@/components/ui/LiquidButton";
 
 export function ParcelList({ parcels, sellers, district }: { parcels: Parcel[]; sellers: Seller[]; district: string }) {
   const { setQty, remove } = useCart();
@@ -33,7 +34,7 @@ export function ParcelList({ parcels, sellers, district }: { parcels: Parcel[]; 
                     <Money amount={product.price * item.qty} className="font-bold" />
                   </div>
                 </div>
-                <button type="button" onClick={() => remove(item.productId)} aria-label={`Remove ${product.title}`} className="self-start rounded-lg p-1.5 text-muted hover:bg-black/5"><Trash size={20} /></button>
+                <LiquidButton type="button" variant="icon" bare size="none" onClick={() => remove(item.productId)} aria-label={`Remove ${product.title}`} className="size-9 self-start [--text:var(--muted)]"><Trash size={20} /></LiquidButton>
               </li>
             ))}
           </ul>

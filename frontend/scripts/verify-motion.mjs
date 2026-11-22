@@ -127,15 +127,8 @@ check("Cart badge pops", await page.evaluate(() => !!document.querySelector("[da
 await page.keyboard.press("Escape");
 await wait(300);
 
-// ---- Cart drawer slide-in
-await page.locator("[data-cart-button]").click();
-await wait(120);
-const drawerAnimating = await page.evaluate(() => document.getAnimations().some((a) => a.animationName === "drawer-in"));
-check("Cart drawer slides in (spring) with a fading backdrop", drawerAnimating);
-await wait(450);
-await shot("09-cart-drawer");
-await page.keyboard.press("Escape");
-await wait(300);
+// ---- The Cart button is a link to the /cart page now (the drawer is gone; see scripts/verify-cart.mjs)
+check("Header Cart button links to /cart", (await page.locator("a[data-cart-button]").getAttribute("href")) === "/cart");
 
 // ---- Checkout -> order placed: check mark draws, confetti once
 await page.goto(BASE + "/checkout", { waitUntil: "networkidle" });
@@ -183,7 +176,8 @@ await r.goto(BASE + "/", { waitUntil: "networkidle" });
 await wait(800);
 await r.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
 await wait(500);
-const hidden = await r.evaluate(() => [...document.querySelectorAll(".opacity-0")].length);
+// only real page content: the AI widget has parts that are meant to be invisible (puff ring, tooltips, paper overlay)
+const hidden = await r.evaluate(() => [...document.querySelectorAll(".opacity-0")].filter((e) => !e.closest("[role=dialog]") && !e.hasAttribute("role") && e.getAttribute("aria-hidden") !== "true").length);
 check("Reduced motion: every section is visible (nothing stuck invisible)", hidden === 0, `${hidden} hidden`);
 const running = await r.evaluate(() => document.getAnimations().filter((a) => a.playState === "running" && !String(a.animationName || "").startsWith("shimmer")).length);
 check("Reduced motion: no animations running", running <= 1, `${running} running`);

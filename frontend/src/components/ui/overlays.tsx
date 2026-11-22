@@ -8,6 +8,7 @@ import { create } from "zustand";
 import { useEffect } from "react";
 import { Link } from "next-view-transitions";
 import { cn } from "@/lib/utils";
+import { LiquidButton } from "@/components/ui/LiquidButton";
 
 /* ---------- Drawer (side) and Modal (centre) share Radix Dialog ---------- */
 interface OverlayProps {
@@ -32,9 +33,9 @@ export function Drawer({ open, onOpenChange, title, children, side = "right" }: 
         >
           <div className="flex items-center justify-between border-b border-line px-5 py-4">
             <Dialog.Title className="font-display text-lg font-extrabold">{title}</Dialog.Title>
-            <Dialog.Close className="rounded-lg p-1.5 hover:bg-black/5" aria-label="Close">
+            <Dialog.Close asChild><LiquidButton variant="icon" bare size="none" className="size-9" aria-label="Close">
               <X size={18} />
-            </Dialog.Close>
+            </LiquidButton></Dialog.Close>
           </div>
           <div className="flex-1 overflow-y-auto">{children}</div>
         </Dialog.Content>
@@ -54,9 +55,9 @@ export function Modal({ open, onOpenChange, title, children }: OverlayProps) {
         >
           <div className="mb-3 flex items-start justify-between gap-4">
             <Dialog.Title className="font-display text-xl font-extrabold">{title}</Dialog.Title>
-            <Dialog.Close className="rounded-lg p-1.5 hover:bg-black/5" aria-label="Close">
+            <Dialog.Close asChild><LiquidButton variant="icon" bare size="none" className="size-9" aria-label="Close">
               <X size={18} />
-            </Dialog.Close>
+            </LiquidButton></Dialog.Close>
           </div>
           {children}
         </Dialog.Content>
@@ -72,9 +73,11 @@ export function Accordion({ items }: { items: { q: string; a: React.ReactNode }[
       {items.map((it, i) => (
         <AccordionPrimitive.Item key={it.q} value={`i${i}`}>
           <AccordionPrimitive.Header>
-            <AccordionPrimitive.Trigger className="group flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold">
-              {it.q}
-              <CaretDown size={18} className="shrink-0 transition-transform group-data-[state=open]:rotate-180" />
+            <AccordionPrimitive.Trigger asChild>
+              <LiquidButton variant="soft" bare size="none" className="group w-full justify-between gap-4 rounded-none px-5 py-4 text-left text-sm">
+                {it.q}
+                <CaretDown size={18} className="shrink-0 transition-transform group-data-[state=open]:rotate-180" />
+              </LiquidButton>
             </AccordionPrimitive.Trigger>
           </AccordionPrimitive.Header>
           <AccordionPrimitive.Content className="px-5 pb-4 text-sm text-muted">{it.a}</AccordionPrimitive.Content>
@@ -90,12 +93,15 @@ export function Tabs({ tabs, defaultValue }: { tabs: { value: string; label: str
     <TabsPrimitive.Root defaultValue={defaultValue ?? tabs[0]?.value}>
       <TabsPrimitive.List className="no-scrollbar flex gap-6 overflow-x-auto border-b border-line">
         {tabs.map((t) => (
-          <TabsPrimitive.Trigger
-            key={t.value}
-            value={t.value}
-            className="-mb-px whitespace-nowrap border-b-2 border-transparent py-3 text-sm font-semibold text-muted data-[state=active]:border-brand data-[state=active]:text-ink"
-          >
-            {t.label}
+          <TabsPrimitive.Trigger key={t.value} value={t.value} asChild>
+            <LiquidButton
+              variant="soft"
+              bare
+              size="none"
+              className="-mb-px whitespace-nowrap rounded-none border-b-2 border-transparent px-2 py-3 text-sm [--text:var(--muted)] data-[state=active]:border-brand data-[state=active]:[--text:var(--ink)]"
+            >
+              {t.label}
+            </LiquidButton>
           </TabsPrimitive.Trigger>
         ))}
       </TabsPrimitive.List>
@@ -109,26 +115,78 @@ export function Tabs({ tabs, defaultValue }: { tabs: { value: string; label: str
 }
 
 /* ---------- Toast ---------- */
+export interface RichToast {
+  title: string;
+  body?: string;
+  image?: string;
+  /** milliseconds; default 5000 */
+  duration?: number;
+  actions?: { label: string; href?: string; onClick?: () => void; primary?: boolean }[];
+}
 interface ToastState {
   items: { id: number; message: string; tone: "success" | "error" }[];
+  rich: (RichToast & { id: number })[];
   push: (message: string, tone?: "success" | "error") => void;
+  pushRich: (toast: RichToast) => number;
   dismiss: (id: number) => void;
 }
 let toastId = 0;
 export const useToast = create<ToastState>((set) => ({
   items: [],
+  rich: [],
   push: (message, tone = "success") => {
     const id = ++toastId;
     set((s) => ({ items: [...s.items, { id, message, tone }] }));
     setTimeout(() => set((s) => ({ items: s.items.filter((t) => t.id !== id) })), 3500);
   },
-  dismiss: (id) => set((s) => ({ items: s.items.filter((t) => t.id !== id) })),
+  pushRich: (toast) => {
+    const id = ++toastId;
+    set((s) => ({ rich: [...s.rich.slice(-2), { ...toast, id }] }));
+    setTimeout(() => set((s) => ({ rich: s.rich.filter((t) => t.id !== id) })), toast.duration ?? 5000);
+    return id;
+  },
+  dismiss: (id) => set((s) => ({ items: s.items.filter((t) => t.id !== id), rich: s.rich.filter((t) => t.id !== id) })),
 }));
 
 export function Toaster() {
   const items = useToast((s) => s.items);
+  const rich = useToast((s) => s.rich);
+  const dismiss = useToast((s) => s.dismiss);
   return (
-    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex flex-col items-center gap-2 px-4">
+    <>
+      <div role="status" aria-live="polite" className="pointer-events-none fixed right-4 top-4 z-[70] flex w-[min(360px,calc(100vw-2rem))] flex-col gap-2">
+        {rich.map((t) => (
+          <div key={t.id} data-rich-toast className="toast-in pointer-events-auto flex items-center gap-3 rounded-card border border-line bg-surface p-3 shadow-float">
+            {t.image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={t.image} alt="" className="size-12 shrink-0 rounded-lg bg-page object-cover" />
+            ) : (
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand"><Check size={22} weight="bold" aria-hidden="true" /></span>
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-1.5 text-sm font-bold"><Check size={14} weight="bold" className="text-success" aria-hidden="true" />{t.title}</p>
+              {t.body && <p className="line-clamp-1 text-xs text-muted">{t.body}</p>}
+              {t.actions && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {t.actions.map((a) =>
+                    a.href ? (
+                      <LiquidButton key={a.label} asChild variant={a.primary ? "primary" : "soft"} size="none" className="h-8 px-3 text-xs">
+                        <Link href={a.href} onClick={() => dismiss(t.id)}>{a.label}</Link>
+                      </LiquidButton>
+                    ) : (
+                      <LiquidButton key={a.label} type="button" variant={a.primary ? "primary" : "soft"} size="none" className="h-8 px-3 text-xs" onClick={() => { a.onClick?.(); dismiss(t.id); }}>
+                        {a.label}
+                      </LiquidButton>
+                    ),
+                  )}
+                </div>
+              )}
+            </div>
+            <LiquidButton type="button" variant="icon" bare size="none" aria-label="Dismiss" onClick={() => dismiss(t.id)} className="size-7 self-start [--text:var(--muted)]"><X size={14} /></LiquidButton>
+          </div>
+        ))}
+      </div>
+      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex flex-col items-center gap-2 px-4">
       {items.map((t) => (
         <div
           key={t.id}
@@ -142,6 +200,7 @@ export function Toaster() {
         </div>
       ))}
     </div>
+    </>
   );
 }
 

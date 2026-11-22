@@ -1,16 +1,18 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CaretDown, MagnifyingGlass } from "@/components/ui/icons";
+import { CaretDown, MagnifyingGlass, X } from "@/components/ui/icons";
 import { searchProducts } from "@/lib/api";
 import { Money } from "@/components/ui/money";
 import { t } from "@/lib/messages";
 import type { Category, Product } from "@/types";
+import { LiquidButton } from "@/components/ui/LiquidButton";
 
 export function SearchBar({ categories }: { categories: Category[] }) {
   const router = useRouter();
   const listId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("");
   const [open, setOpen] = useState(false);
@@ -52,6 +54,7 @@ export function SearchBar({ categories }: { categories: Category[] }) {
         <CaretDown size={14} className="pointer-events-none absolute right-2 text-muted" aria-hidden="true" />
       </label>
       <input
+        ref={inputRef}
         value={q}
         onChange={(e) => {
           setQ(e.target.value);
@@ -67,11 +70,16 @@ export function SearchBar({ categories }: { categories: Category[] }) {
         autoComplete="off"
         className="w-full min-w-0 flex-1 bg-transparent px-2.5 text-[13px]"
       />
-      <button type="submit" className="m-1 flex items-center gap-1.5 rounded-lg bg-brand px-2.5 text-sm font-semibold text-white hover:bg-brand-hover">
+      {q && (
+        <LiquidButton type="button" variant="icon" bare aria-label="Clear search" onClick={() => { setQ(""); inputRef.current?.focus(); }} className="my-auto size-8 shrink-0">
+          <X size={16} weight="bold" aria-hidden="true" />
+        </LiquidButton>
+      )}
+      <LiquidButton type="submit" variant="primary" size="none" className="m-1 gap-1.5 rounded-lg px-2.5 text-sm">
         <MagnifyingGlass size={18} aria-hidden="true" />
         <span className="hidden sm:inline">{t.header.searchButton}</span>
         <span className="sr-only sm:hidden">{t.header.searchButton}</span>
-      </button>
+      </LiquidButton>
       {open && results.length > 0 && (
         <ul id={listId} className="absolute left-0 right-0 top-12 z-40 overflow-hidden rounded-card border border-line bg-surface shadow-float">
           {results.map((p) => (

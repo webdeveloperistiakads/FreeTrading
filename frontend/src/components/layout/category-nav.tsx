@@ -10,6 +10,7 @@ import { useEscape } from "@/components/ui/overlays";
 import { t } from "@/lib/messages";
 import { cn } from "@/lib/utils";
 import type { Category } from "@/types";
+import { LiquidButton } from "@/components/ui/LiquidButton";
 
 const ALL = "all";
 const item =
@@ -76,8 +77,11 @@ export function CategoryNav({ categories }: { categories: Category[] }) {
             if (!rowRef.current?.contains(e.relatedTarget as Node | null)) setHover(null);
           }}
         >
-          <button
+          <LiquidButton
             type="button"
+            variant="dark"
+            bare
+            size="none"
             data-key={ALL}
             aria-expanded={menuOpen}
             aria-controls="mega-menu"
@@ -88,12 +92,12 @@ export function CategoryNav({ categories }: { categories: Category[] }) {
             }}
             onMouseEnter={() => setHover(ALL)}
             onFocus={() => setHover(ALL)}
-            className={cn(item, text(ALL))}
+            className={cn(item, "[--text:var(--ink)] transition-none", target === ALL && "[--text:#fff]")}
           >
             {pill(ALL)}
             <List size={18} aria-hidden="true" />
             {t.nav.all}
-          </button>
+          </LiquidButton>
           <nav aria-label="Categories" className="flex items-center gap-1">
             {nav.map((c) => (
               <Link

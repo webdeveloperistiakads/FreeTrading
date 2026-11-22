@@ -2,10 +2,10 @@
 
 import { Link } from "next-view-transitions";
 import { useTransitionRouter } from "next-view-transitions";
-import { flyToCart } from "@/lib/motion";
+import { addToCartWithFeedback } from "@/lib/cart-actions";
+import { LocationPicker } from "@/components/ui/location-picker";
 import { useEffect, useMemo, useState } from "react";
 import { discountPercent } from "@/lib/format";
-import { getDistricts } from "@/lib/api";
 import { deliveryFee, etaLabel, maxQty, stockPercent } from "@/lib/pricing";
 import { fmt, t } from "@/lib/messages";
 import { placeholders, site } from "@/config/site";
@@ -14,11 +14,12 @@ import { Money, MoneyText } from "@/components/ui/money";
 import { Photo } from "@/components/ui/photo";
 import { Countdown } from "@/components/ui/countdown";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { Modal, useToast } from "@/components/ui/overlays";
+import { Modal } from "@/components/ui/overlays";
 import { QuantityStepper, StatusChip } from "@/components/ui/primitives";
 import { ArrowCounterClockwise, FeatureIcon, Lightning, MapPin, Money as MoneyIcon, Play, SealCheck, ShieldCheck, Star, Truck } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
-import type { District, Product, Seller } from "@/types";
+import type { Product, Seller } from "@/types";
+import { LiquidButton } from "@/components/ui/LiquidButton";
 
 /* ---------------------------------- Gallery ---------------------------------- */
 function Gallery({ product, variantImage }: { product: Product; variantImage?: string }) {
@@ -61,16 +62,16 @@ function Gallery({ product, variantImage }: { product: Product; variantImage?: s
       <ul className="flex gap-2 overflow-x-auto no-scrollbar" aria-label="Product photos">
         {images.slice(0, 4).map((src, i) => (
           <li key={src}>
-            <button type="button" onClick={() => setActive(i)} aria-label={`Show photo ${i + 1}`} aria-current={i === active} className={cn("block size-16 overflow-hidden rounded-lg border-2 md:size-[72px]", i === active ? "border-brand" : "border-line")}>
+            <LiquidButton type="button" variant="soft" bare size="none" onClick={() => setActive(i)} aria-label={`Show photo ${i + 1}`} aria-current={i === active} className={cn("block size-16 overflow-hidden rounded-lg border-2 p-0 md:size-[72px]", i === active ? "border-brand" : "border-line")}>
               <Photo src={src} alt="" label="" sizes="72px" className="size-full" />
-            </button>
+            </LiquidButton>
           </li>
         ))}
         <li>
-          <button type="button" onClick={() => setVideo(true)} aria-label="Play product video" className="relative block size-16 overflow-hidden rounded-lg border-2 border-line md:size-[72px]">
+          <LiquidButton type="button" variant="soft" bare size="none" onClick={() => setVideo(true)} aria-label="Play product video" className="relative block size-16 overflow-hidden rounded-lg border-2 border-line p-0 md:size-[72px]">
             <Photo src={images[1] ?? images[0]} alt="" label="" sizes="72px" className="size-full" />
             <span className="absolute inset-0 flex items-center justify-center bg-overlay/45 text-white"><Play size={22} weight="fill" aria-hidden="true" /></span>
-          </button>
+          </LiquidButton>
         </li>
       </ul>
       <Modal open={video} onOpenChange={setVideo} title="Product video">
@@ -78,37 +79,6 @@ function Gallery({ product, variantImage }: { product: Product; variantImage?: s
         <p className="mt-3 text-sm text-muted">The product video will be added here.</p>
       </Modal>
     </div>
-  );
-}
-
-/* ----------------------------- Delivery location ----------------------------- */
-function LocationPicker({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
-  const loc = useLocation();
-  const [list, setList] = useState<District[]>([]);
-  const [d, setD] = useState(loc.district);
-  const [a, setA] = useState(loc.area);
-  useEffect(() => {
-    void getDistricts().then(setList);
-  }, []);
-  const areas = list.find((x) => x.name === d)?.areas ?? [];
-  const field = "w-full rounded-control border border-line bg-surface px-3 py-2.5 text-sm";
-  return (
-    <Modal open={open} onOpenChange={onOpenChange} title="Deliver to">
-      <div className="space-y-3">
-        <label className="block text-sm font-medium">District
-          <select className={cn(field, "mt-1")} value={d} onChange={(e) => { setD(e.target.value); setA(list.find((x) => x.name === e.target.value)?.areas[0] ?? ""); }}>
-            {list.map((x) => <option key={x.name}>{x.name}</option>)}
-          </select>
-        </label>
-        <label className="block text-sm font-medium">Area
-          <select className={cn(field, "mt-1")} value={a} onChange={(e) => setA(e.target.value)}>
-            {areas.map((x) => <option key={x}>{x}</option>)}
-          </select>
-        </label>
-        <p className="text-sm text-muted">Delivery <MoneyText template="{fee}" money={{ fee: deliveryFee(d) }} /> · {etaLabel(d)}</p>
-        <Button className="w-full" onClick={() => { loc.set(d, a || areas[0] || ""); onOpenChange(false); }}>Save location</Button>
-      </div>
-    </Modal>
   );
 }
 
@@ -131,7 +101,7 @@ function Sidebar({ product, seller }: { product: Product; seller: Seller }) {
         <div className="eyebrow text-muted">Deliver to</div>
         <div className="mt-1 flex items-center justify-between gap-3">
           <span className="flex items-center gap-1.5 font-semibold"><MapPin size={20} weight="duotone" className="text-brand" aria-hidden="true" />{district} · {area}</span>
-          <button type="button" onClick={() => setOpen(true)} className="text-sm font-semibold text-brand hover:underline">Change</button>
+          <LiquidButton type="button" variant="soft" bare size="none" onClick={() => setOpen(true)} className="h-8 px-3 text-sm [--text:var(--brand)]">Change</LiquidButton>
         </div>
         <ul className="mt-5 space-y-4">
           <Row icon={Truck} title="Standard delivery">
@@ -168,8 +138,6 @@ export function ProductTop({ product, seller, flashEndsAt }: { product: Product;
   const router = useTransitionRouter();
   const [busy, setBusy] = useState<"cart" | "buy" | null>(null);
   const add = useCart((s) => s.add);
-  const setCartOpen = useCart((s) => s.setOpen);
-  const push = useToast((s) => s.push);
   const [variantId, setVariantId] = useState(product.variants?.[0]?.id);
   const variant = product.variants?.find((v) => v.id === variantId);
   const limit = maxQty(product);
@@ -183,10 +151,7 @@ export function ProductTop({ product, seller, flashEndsAt }: { product: Product;
   const onAdd = async () => {
     setBusy("cart");
     await wait(250);
-    flyToCart(document.querySelector("[data-fly-source]"));
-    addToCart();
-    setCartOpen(true);
-    push("Added to cart");
+    addToCartWithFeedback(product, { variantId, qty, source: document.querySelector("[data-fly-source]") });
     setBusy(null);
   };
   const onBuy = async () => {
@@ -244,10 +209,10 @@ export function ProductTop({ product, seller, flashEndsAt }: { product: Product;
               <p className="text-sm font-semibold">Colour: <span className="font-normal text-muted">{variant?.label}</span></p>
               <div role="radiogroup" aria-label="Colour" className="mt-2 flex flex-wrap gap-2">
                 {product.variants.map((v) => (
-                  <button key={v.id} type="button" role="radio" aria-checked={v.id === variantId} onClick={() => setVariantId(v.id)} className={cn("flex items-center gap-2 rounded-control border px-3 py-2 text-sm font-medium", v.id === variantId ? "border-brand bg-brand-soft" : "border-line bg-surface")}>
+                  <LiquidButton key={v.id} type="button" variant="soft" size="none" role="radio" aria-checked={v.id === variantId} onClick={() => setVariantId(v.id)} className={cn("gap-2 px-3 py-2 text-sm font-medium", v.id === variantId ? "border-brand bg-brand-soft" : "border-line bg-surface")}>
                     <span className="size-4 rounded-full border border-black/15" style={{ background: v.swatch }} aria-hidden="true" />
                     {v.label}
-                  </button>
+                  </LiquidButton>
                 ))}
               </div>
             </div>

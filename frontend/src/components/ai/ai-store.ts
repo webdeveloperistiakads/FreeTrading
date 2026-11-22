@@ -59,7 +59,6 @@ export const seedMemories = [
 ];
 
 interface AiState {
-  open: boolean;
   greetingDismissed: boolean;
   tab: "chat" | "history" | "account";
   customising: boolean;
@@ -67,7 +66,6 @@ interface AiState {
   messages: AiMessage[];
   history: Conversation[];
   memories: typeof seedMemories;
-  setOpen: (o: boolean) => void;
   dismissGreeting: () => void;
   setTab: (t: AiState["tab"]) => void;
   setCustomising: (c: boolean) => void;
@@ -82,7 +80,6 @@ interface AiState {
 export const useAi = create<AiState>()(
   persist(
     (set, get) => ({
-      open: false,
       greetingDismissed: false,
       tab: "chat",
       customising: false,
@@ -90,7 +87,6 @@ export const useAi = create<AiState>()(
       messages: [],
       history: seedHistory,
       memories: seedMemories,
-      setOpen: (open) => set({ open }),
       dismissGreeting: () => set({ greetingDismissed: true }),
       setTab: (tab) => set({ tab, customising: false }),
       setCustomising: (customising) => set({ customising }),

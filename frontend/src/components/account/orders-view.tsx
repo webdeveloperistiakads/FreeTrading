@@ -15,6 +15,7 @@ import { ProductImage } from "@/components/ui/product-image";
 import { statusLabel, statusTone } from "@/components/order/order-card";
 import { cn } from "@/lib/utils";
 import type { Order, Product } from "@/types";
+import { LiquidButton } from "@/components/ui/LiquidButton";
 
 const tabs = ["All", "To receive", "Delivered", "Returns"] as const;
 type Tab = (typeof tabs)[number];
@@ -105,7 +106,7 @@ export function OrdersView() {
               const p = thumb(o);
               return (
                 <li key={o.id}>
-                  <button type="button" onClick={() => { setActiveId(o.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-current={o.id === activeId} className={cn("flex w-full items-center gap-4 p-4 text-left hover:bg-page", o.id === activeId && "bg-brand-soft")}>
+                  <LiquidButton type="button" variant="soft" size="none" onClick={() => { setActiveId(o.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-current={o.id === activeId} className={cn("w-full justify-start gap-4 rounded-none border-0 p-4 text-left font-normal", o.id === activeId && "bg-brand-soft")}>
                     {p ? <ProductImage product={p} className="size-14 shrink-0 rounded-lg" sizes="56px" /> : <span className="size-14 shrink-0 rounded-lg bg-page" />}
                     <span className="min-w-0 flex-1">
                       <span className="line-clamp-1 text-[15px] font-semibold">{o.title}</span>
@@ -113,7 +114,7 @@ export function OrdersView() {
                     </span>
                     <StatusChip tone={cancelled.includes(o.id) ? "neutral" : statusTone[o.status]}>{cancelled.includes(o.id) ? "Cancelled" : statusLabel[o.status]}</StatusChip>
                     <Money amount={o.codAmount} className="hidden w-20 text-right font-bold sm:block" />
-                  </button>
+                  </LiquidButton>
                 </li>
               );
             })}

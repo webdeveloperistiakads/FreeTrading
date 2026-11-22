@@ -3,15 +3,13 @@
  * UI chrome (header, buttons, inputs, nav): weight "regular", 20px.
  * Feature tiles: <FeatureIcon> = duotone, brand orange, inside a soft rounded-square tile.
  */
-import type { Icon } from "@phosphor-icons/react"; // type only, erased at build (the runtime entry uses React context)
+import type { Icon, IconProps } from "@phosphor-icons/react";
+import { ArrowRight as PhArrowRight, CaretLeft as PhCaretLeft, CaretRight as PhCaretRight } from "@phosphor-icons/react/ssr"; // type only, erased at build (the runtime entry uses React context)
 import { cn } from "@/lib/utils";
 
 export {
   ArrowCounterClockwise,
-  ArrowRight,
   CaretDown,
-  CaretLeft,
-  CaretRight,
   Camera,
   ChatCircleDots,
   Check,
@@ -22,6 +20,7 @@ export {
   List,
   LockSimple,
   MagnifyingGlass,
+  NotePencil,
   Moon,
   MapPin,
   Minus,
@@ -51,6 +50,14 @@ export {
 } from "@phosphor-icons/react/ssr";
 
 export type { Icon };
+
+/**
+ * Arrows carry the "lq-arrow" class: inside a LiquidButton they nudge 4px in their direction on hover (see globals.css).
+ * Outside a button they behave like any other icon.
+ */
+export const ArrowRight = (props: IconProps) => <PhArrowRight {...props} className={cn("lq-arrow", props.className)} />;
+export const CaretRight = (props: IconProps) => <PhCaretRight {...props} className={cn("lq-arrow", props.className)} />;
+export const CaretLeft = (props: IconProps) => <PhCaretLeft {...props} className={cn("lq-arrow-left", props.className)} />;
 
 /** Duotone icon in a soft rounded-square tile (44px, radius 12px). */
 export function FeatureIcon({ icon: IconComp, size = 26, className }: { icon: Icon; size?: number; className?: string }) {

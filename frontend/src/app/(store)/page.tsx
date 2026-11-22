@@ -13,6 +13,7 @@ import { FloatCard } from "@/components/ui/float-card";
 import { Reveal } from "@/components/ui/reveal";
 import { ButtonLink } from "@/components/ui/button";
 import { MoneyPlaceholder } from "@/components/ui/money";
+import { LiquidButton } from "@/components/ui/LiquidButton";
 
 const sellerStepIcons: Icon[] = [SealCheck, Package, Truck, Money];
 
@@ -40,10 +41,12 @@ export default async function HomePage() {
                 </span>
               </div>
               <div className="relative my-5"><Countdown endsAt={home.flashSale.endsAt} size="lg" surface="onBrand" labels /></div>
-              <div className="relative flex items-center justify-between rounded-full bg-white/15 px-4 py-2.5 text-sm font-semibold backdrop-blur transition-colors group-hover:bg-white/25">
-                <span>Up to {home.flashSale.upToPercent}% off · limited stock</span>
-                <ArrowRight size={18} className="transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
-              </div>
+              <LiquidButton asChild variant="light-on-orange" size="none" className="relative w-full justify-between rounded-full px-4 py-2.5 text-sm backdrop-blur">
+                <span>
+                  <span>Up to {home.flashSale.upToPercent}% off · limited stock</span>
+                  <ArrowRight size={18} aria-hidden="true" />
+                </span>
+              </LiquidButton>
             </Link>
           </FloatCard>
 
@@ -67,10 +70,12 @@ export default async function HomePage() {
                   </li>
                 ))}
               </ul>
-              <span className="relative mt-auto flex items-center justify-between rounded-full bg-brand px-4 py-2.5 text-sm font-semibold text-white transition-colors group-hover:bg-brand-hover">
-                {t.hero.sellersCta}
-                <ArrowRight size={18} className="transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />
-              </span>
+              <LiquidButton asChild variant="primary" size="none" className="relative mt-auto w-full justify-between rounded-full px-4 py-2.5 text-sm">
+                <span>
+                  {t.hero.sellersCta}
+                  <ArrowRight size={18} aria-hidden="true" />
+                </span>
+              </LiquidButton>
             </Link>
           </FloatCard>
         </div>

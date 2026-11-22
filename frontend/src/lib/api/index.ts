@@ -109,6 +109,16 @@ export async function getProductsByIds(ids: string[]): Promise<Product[]> {
   return ids.map((id) => allProducts.find((p) => p.id === id)).filter((p): p is Product => Boolean(p));
 }
 
+/** "You may also like" under the cart: same categories as what is in the cart first, then the best sellers. */
+export async function getCartRecommendations(cartProductIds: string[], limit = 8): Promise<Product[]> {
+  await delay(100);
+  const inCart = new Set(cartProductIds);
+  const cats = new Set(allProducts.filter((p) => inCart.has(p.id)).map((p) => p.categorySlug));
+  const pool = allProducts.filter((p) => !inCart.has(p.id) && p.images && p.images.length > 0);
+  const byRelevance = (p: Product) => (cats.has(p.categorySlug) ? 1 : 0);
+  return [...pool].sort((a, b) => byRelevance(b) - byRelevance(a) || b.reviewCount - a.reviewCount).slice(0, limit);
+}
+
 export async function getHomeData(): Promise<HomeData> {
   await delay();
   const flashProducts = allProducts.filter((p) => p.flash).slice(0, 6);

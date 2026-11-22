@@ -13,6 +13,7 @@ import { FloatCard } from "@/components/ui/float-card";
 import { useWishlist } from "@/lib/stores";
 import { useToast } from "@/components/ui/overlays";
 import type { Product, Seller } from "@/types";
+import { LiquidButton } from "@/components/ui/LiquidButton";
 
 interface Props {
   product: Product;
@@ -79,8 +80,10 @@ function WishlistButton({ product }: { product: Product }) {
   const toggle = useWishlist((s) => s.toggle);
   const push = useToast((s) => s.push);
   return (
-    <button
+    <LiquidButton
       type="button"
+      variant="icon"
+      size="none"
       aria-pressed={on}
       aria-label={on ? "Remove from wishlist" : "Add to wishlist"}
       onClick={(e) => {
@@ -88,10 +91,10 @@ function WishlistButton({ product }: { product: Product }) {
         toggle(product.id);
         push(on ? "Removed from wishlist" : "Saved to wishlist");
       }}
-      className="absolute right-2.5 top-2.5 flex size-8 items-center justify-center rounded-full bg-surface/90 hover:bg-surface"
+      className={cn("absolute right-2.5 top-2.5 size-8 bg-surface/90", on && "[--text:var(--brand)]")}
     >
-      <Heart key={String(on)} size={18} weight={on ? "fill" : "regular"} className={cn(on ? "heart-pop text-brand" : "text-ink")} />
-    </button>
+      <Heart key={String(on)} size={18} weight={on ? "fill" : "regular"} className={cn(on && "heart-pop")} />
+    </LiquidButton>
   );
 }
 

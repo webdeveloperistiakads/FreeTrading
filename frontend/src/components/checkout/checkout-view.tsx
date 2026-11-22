@@ -40,8 +40,13 @@ function Field({ label, error, children }: { label: string; error?: string; chil
 
 export function CheckoutView() {
   const router = useTransitionRouter();
-  const { lines, ready } = useCartLines();
-  const clear = useCart((s) => s.clear);
+  const { lines: allLines, ready } = useCartLines();
+  const unselected = useCart((s) => s.unselected);
+  const cartVoucher = useCart((s) => s.voucher);
+  const removeMany = useCart((s) => s.removeMany);
+  const setCartVoucher = useCart((s) => s.setVoucher);
+  // Only the items ticked in the cart are checked out.
+  const lines = useMemo(() => allLines.filter((l) => !unselected.includes(l.item.productId)), [allLines, unselected]);
   const loc = useLocation();
   const push = useToast((s) => s.push);
   const [districts, setDistricts] = useState<District[]>([]);
@@ -70,6 +75,15 @@ export function CheckoutView() {
     }
   }, [mounted, loc.district, loc.area, setValue]);
 
+  // A voucher applied in the cart carries over.
+  useEffect(() => {
+    if (!ready || !cartVoucher || voucher) return;
+    void applyVoucher(cartVoucher, lines.reduce((n, l) => n + l.product.price * l.item.qty, 0)).then((res) => {
+      if (res.ok) setVoucher(res.voucher);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, cartVoucher]);
+
   const district = watch("district");
   const areas = districts.find((d) => d.name === district)?.areas ?? [];
   const parcels = useMemo(() => splitParcels(lines, district || "Dhaka"), [lines, district]);
@@ -95,7 +109,8 @@ export function CheckoutView() {
   const onSubmit = handleSubmit(async (v) => {
     setPlacing(true);
     const orders = await placeOrder({ ...v, lines: lines.map((l) => l.item), voucherCode: voucher?.code });
-    clear();
+    removeMany(lines.map((l) => l.item.productId));
+    setCartVoucher(null);
     router.push(`/order/success?o=${orders.map((o) => o.id).join(",")}`);
   });
 

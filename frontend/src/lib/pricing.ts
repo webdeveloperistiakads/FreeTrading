@@ -1,5 +1,5 @@
 /** Pure business rules: delivery fees, parcels, vouchers, flash-sale math. Unit-tested in tests/pricing.test.ts. */
-import { FREE_DELIVERY_THRESHOLD, site } from "@/config/site";
+import { FREE_DELIVERY_AT, FREE_DELIVERY_THRESHOLD, site } from "@/config/site";
 import type { CartItem, Product, Voucher } from "@/types";
 
 export const isDhakaCity = (district: string) => district.trim().toLowerCase() === "dhaka";
@@ -83,6 +83,8 @@ export function totals(parcels: Parcel[], voucher?: Voucher): Totals {
   let discount = 0;
   if (voucher?.kind === "flat") discount = Math.min(voucher.amount ?? 0, items);
   if (voucher?.kind === "free-delivery") discount = delivery;
+  // Reaching the free-delivery target waives the fee, on top of a flat voucher.
+  else if (items >= FREE_DELIVERY_AT && delivery > 0) discount += delivery;
   return { items, delivery, discount, total: items + delivery - discount, parcels: parcels.length };
 }
 

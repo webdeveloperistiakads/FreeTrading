@@ -9,6 +9,7 @@ import { TakaText } from "@/components/ui/money";
 import { ChatCircleDots, MagnifyingGlass, Trash, X } from "@/components/ui/icons";
 import { accents, useAi, type Conversation } from "@/components/ai/ai-store";
 import { cn } from "@/lib/utils";
+import { LiquidButton } from "@/components/ui/LiquidButton";
 
 function group(c: Conversation): string {
   const age = (Date.now() - new Date(c.at).getTime()) / 86400000;
@@ -37,7 +38,7 @@ export function HistoryTab() {
           <MagnifyingGlass size={18} aria-hidden="true" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search old chats" aria-label="Search old chats" className="min-w-0 flex-1 bg-transparent outline-none" />
         </label>
-        <button type="button" onClick={newChat} className="w-full rounded-control py-2.5 text-sm font-semibold text-white" style={{ background: settings.accent }}>+ Start a new chat</button>
+        <LiquidButton type="button" variant="primary" size="none" onClick={newChat} className="w-full py-2.5 text-sm" style={{ background: settings.accent }}>+ Start a new chat</LiquidButton>
       </div>
       <div className="flex-1 space-y-4 overflow-y-auto p-4">
         {groups.length === 0 && <p className="text-sm text-muted">No chats yet.</p>}
@@ -47,14 +48,14 @@ export function HistoryTab() {
             <ul className="space-y-2">
               {list.map((c) => (
                 <li key={c.id}>
-                  <button type="button" onClick={() => openConversation(c.id)} className="flex w-full gap-3 rounded-card border border-line p-3 text-left hover:bg-page">
+                  <LiquidButton type="button" variant="soft" size="none" onClick={() => openConversation(c.id)} className="w-full justify-start gap-3 rounded-card p-3 text-left font-normal">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand"><ChatCircleDots size={20} weight="duotone" aria-hidden="true" /></span>
                     <span className="min-w-0 flex-1">
                       <span className="flex justify-between gap-2"><span className="line-clamp-1 text-sm font-semibold">{c.title}</span><span className="shrink-0 text-xs text-muted">{when(c)}</span></span>
                       <span className="line-clamp-1 text-xs text-muted">{c.preview}</span>
                       {c.tags && <span className="mt-1 flex gap-1">{c.tags.map((t) => <span key={t} className="rounded-full bg-page px-2 py-0.5 text-[10px] font-medium text-muted">{t}</span>)}</span>}
                     </span>
-                  </button>
+                  </LiquidButton>
                 </li>
               ))}
             </ul>
@@ -63,7 +64,7 @@ export function HistoryTab() {
       </div>
       <div className="flex items-center justify-between border-t border-line px-4 py-3 text-xs text-muted">
         <span>Chats are saved for 90 days</span>
-        <button type="button" onClick={() => setConfirm(true)} className="flex items-center gap-1 font-semibold text-danger"><Trash size={16} aria-hidden="true" /> Delete all</button>
+        <LiquidButton type="button" variant="soft" bare size="none" onClick={() => setConfirm(true)} className="h-8 gap-1 px-2 [--text:var(--danger)]"><Trash size={16} aria-hidden="true" /> Delete all</LiquidButton>
       </div>
       <Modal open={confirm} onOpenChange={setConfirm} title="Delete all chats?">
         <p className="text-sm text-muted">This removes every saved chat on this device. It cannot be undone.</p>
@@ -83,7 +84,7 @@ export function AccountTab() {
       <div className="flex items-center gap-3 rounded-card border border-line p-3">
         <span className="flex size-12 items-center justify-center rounded-full bg-strong font-display font-extrabold text-white">{MOCK_USER.initials}</span>
         <div className="flex-1"><div className="font-semibold">{MOCK_USER.name}</div><div className="text-xs text-muted">{MOCK_USER.phone.replace(/\d{3}$/, "").replace(/(\+880 \d{4} )\d{3}/, "$1••• ")}678</div><div className="text-xs font-semibold text-success">Phone verified</div></div>
-        <Link href="/account/profile" className="rounded-control border border-line px-3 py-1.5 text-xs font-semibold">Profile</Link>
+        <LiquidButton asChild variant="soft" size="none" className="px-3 py-1.5 text-xs"><Link href="/account/profile">Profile</Link></LiquidButton>
       </div>
       <section>
         <div className="flex items-center justify-between">
@@ -96,7 +97,7 @@ export function AccountTab() {
           {memories.map((m) => (
             <li key={m.id} className="flex items-center justify-between gap-2 rounded-lg bg-page px-3 py-2 text-sm">
               <span><span className="block text-xs text-muted">{m.label}</span><TakaText>{m.value}</TakaText></span>
-              <button type="button" onClick={() => removeMemory(m.id)} aria-label={`Forget ${m.label}`} className="rounded p-1 text-muted hover:bg-black/5"><X size={16} /></button>
+              <LiquidButton type="button" variant="icon" bare size="none" onClick={() => removeMemory(m.id)} aria-label={`Forget ${m.label}`} className="size-7 [--text:var(--muted)]"><X size={16} /></LiquidButton>
             </li>
           ))}
         </ul>
@@ -115,7 +116,7 @@ export function CustomiseView() {
     <div className="h-full space-y-5 overflow-y-auto p-4">
       <div className="flex items-start justify-between">
         <div><h3 className="text-[17px]">Make it yours</h3><p className="text-xs text-muted">Changes show instantly</p></div>
-        <button type="button" onClick={() => setCustomising(false)} className="text-sm font-semibold text-brand">Done</button>
+        <LiquidButton type="button" variant="soft" bare size="none" onClick={() => setCustomising(false)} className="h-8 px-3 text-sm [--text:var(--brand)]">Done</LiquidButton>
       </div>
       <label className="block text-sm font-medium">Assistant name
         <input value={settings.name} maxLength={20} onChange={(e) => updateSettings({ name: e.target.value })} className="mt-1 w-full rounded-control border border-line px-3 py-2.5 text-sm" />
@@ -134,7 +135,7 @@ export function CustomiseView() {
           <legend className="mb-2 text-sm font-medium">{label}</legend>
           <div role="radiogroup" className="flex gap-2">
             {options.map((o) => (
-              <button key={o} type="button" role="radio" aria-checked={settings[key] === o} onClick={() => updateSettings({ [key]: o } as never)} className={cn("rounded-full border px-4 py-1.5 text-sm font-semibold", settings[key] === o ? "border-ink bg-strong text-white" : "border-line")}>{o}</button>
+              <LiquidButton key={o} type="button" variant={settings[key] === o ? "dark" : "soft"} size="none" role="radio" aria-checked={settings[key] === o} onClick={() => updateSettings({ [key]: o } as never)} className="rounded-full px-4 py-1.5 text-sm">{o}</LiquidButton>
             ))}
           </div>
         </fieldset>
