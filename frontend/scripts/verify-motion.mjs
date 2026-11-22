@@ -26,27 +26,26 @@ await ctx.addInitScript(() => localStorage.setItem("ft-ai", JSON.stringify({ sta
 const page = await ctx.newPage();
 const shot = (name) => page.screenshot({ path: `${OUT}/${name}.png` });
 
-// ---- 3a. First-visit splash
+// ---- 3a. First-visit splash: the logo-to-truck loader (details: scripts/verify-truck.mjs)
 await page.goto(BASE + "/", { waitUntil: "commit" });
-const splashSeenAt = [];
 const t0 = Date.now();
 let sawFlex = false;
 let hiddenAt = null;
-for (let i = 0; i < 120; i++) {
-  const d = await page.evaluate(() => (document.getElementById("ft-splash") ? getComputedStyle(document.getElementById("ft-splash")).display : "none")).catch(() => "none");
-  if (d === "flex" && !sawFlex) { sawFlex = true; splashSeenAt.push(Date.now() - t0); await shot("01-splash"); }
+for (let i = 0; i < 160; i++) {
+  const d = await page.evaluate(() => (document.getElementById("ft-truck") ? getComputedStyle(document.getElementById("ft-truck")).display : "none")).catch(() => "none");
+  if (d === "flex" && !sawFlex) { sawFlex = true; await shot("01-splash"); }
   if (sawFlex && d === "none") { hiddenAt = Date.now() - t0; break; }
   await wait(25);
 }
-check("Splash shows on the first visit", sawFlex);
-check("Splash stays between 400ms and ~1.5s (incl. 300ms fade)", hiddenAt !== null && hiddenAt >= 380 && hiddenAt <= 1700, `visible about ${hiddenAt}ms`);
+check("Truck splash shows on the first visit", sawFlex);
+check("Truck splash ends within 2.5s (+ load time)", hiddenAt !== null && hiddenAt <= 3600, `visible about ${hiddenAt}ms`);
 await page.waitForLoadState("networkidle");
-check("Splash flag stored for the session", (await page.evaluate(() => sessionStorage.getItem("ft-splash"))) === "1");
+check("Splash flag stored for the session", (await page.evaluate(() => sessionStorage.getItem("ft-truck"))) === "1");
 await page.goto(BASE + "/about", { waitUntil: "commit" });
 await wait(200);
-check("Splash does NOT show again in the same session", (await page.evaluate(() => document.documentElement.hasAttribute("data-splash"))) === false);
+check("Splash does NOT show on other pages", (await page.evaluate(() => document.documentElement.hasAttribute("data-truck"))) === false);
 await page.goto(BASE + "/", { waitUntil: "networkidle" });
-await wait(800);
+await wait(1500);
 
 // ---- 1. Search box: no coloured border/ring on focus
 const input = page.getByLabel("Search products");

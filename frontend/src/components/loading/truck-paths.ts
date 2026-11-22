@@ -1,0 +1,7 @@
+/** Path data shared by the SVG markup and the timeline (viewBox 480 x 240). */
+export const BOX_PILL = "M182 98H390A22 22 0 0 1 390 142H182A22 22 0 0 1 182 98Z";
+export const BOX_FINAL = "M108 62H318A12 12 0 0 1 330 74V154A12 12 0 0 1 318 166H108A12 12 0 0 1 96 154V74A12 12 0 0 1 108 62Z";
+export const CAB_START = "M330 98H331V122V166H330Z";
+export const CAB_FINAL = "M330 96H374L398 122V166H330Z";
+export const DISC = "M-34 0A34 34 0 1 1 34 0A34 34 0 1 1 -34 0Z";
+export const TYRE = "M-22 0A22 22 0 1 1 22 0A22 22 0 1 1 -22 0Z";

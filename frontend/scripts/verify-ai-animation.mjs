@@ -59,6 +59,7 @@ async function newPage(opts = {}) {
   await ctx.addInitScript(() => localStorage.setItem("ft-ai", JSON.stringify({ state: { greetingDismissed: true }, version: 0 })));
   const page = await ctx.newPage();
   await page.goto(BASE + "/", { waitUntil: "networkidle" });
+await page.waitForFunction(() => !document.documentElement.hasAttribute("data-truck"), null, { timeout: 8000 }).catch(() => {}); // the home-page truck splash plays on a first visit
   await page.waitForSelector('button[aria-label="Open Freya AI"]', { timeout: 15000 });
   await wait(500);
   return { ctx, page };
@@ -86,6 +87,7 @@ const mainCtx = await browser.newContext({ viewport: { width: 1440, height: 900 
 await mainCtx.addInitScript(() => localStorage.setItem("ft-ai", JSON.stringify({ state: { greetingDismissed: true }, version: 0 })));
 const page = await mainCtx.newPage();
 await page.goto(BASE + "/", { waitUntil: "networkidle" });
+await page.waitForFunction(() => !document.documentElement.hasAttribute("data-truck"), null, { timeout: 8000 }).catch(() => {}); // the home-page truck splash plays on a first visit
 await page.waitForSelector('button[aria-label="Open Freya AI"]', { timeout: 15000 });
 await wait(600);
 
@@ -154,7 +156,7 @@ check("Header: icon buttons for Customise and New chat (no text buttons)", heade
 check("Header: clearly visible X close button", header.labels.includes("Close chat") && header.closeSize[0] >= 32);
 await page.hover('[aria-label="Customise"]');
 await wait(250);
-check("Header: tooltip shows on hover", (await page.evaluate(() => Number(getComputedStyle(document.querySelector('[role="tooltip"]')).opacity))) > 0.9);
+check("Header: tooltip shows on hover", (await page.evaluate(() => Number(getComputedStyle(document.querySelector('[role="dialog"] [role="tooltip"]')).opacity))) > 0.9);
 await page.mouse.move(700, 120);
 
 // focus trap

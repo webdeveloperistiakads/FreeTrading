@@ -23,13 +23,15 @@ export default async function HomePage() {
   return (
     <div className="container-page space-y-10 py-6">
       {/* a. Hero grid */}
-      <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-        <HeroCarousel banners={home.banners} />
-        <div className="grid gap-4">
-          <FloatCard seed="flash-card" className="h-full">
+      <div className="home-hero grid gap-4 lg:h-[580px] lg:grid-cols-[2fr_1fr] xl:h-[640px]">
+        <div className="h-[560px] md:h-[540px] lg:h-full">
+          <HeroCarousel banners={home.banners} />
+        </div>
+        <div className="grid gap-4 md:grid-cols-2 lg:h-full lg:grid-cols-1 lg:grid-rows-[300px_minmax(0,1fr)]">
+          <FloatCard seed="flash-card" className="h-[300px] lg:h-full">
             <Link
               href="/flash-sale"
-              className="group relative flex h-full min-h-[290px] flex-col justify-between overflow-hidden rounded-hero bg-gradient-to-br from-brand via-brand to-brand-hover p-6 text-white shadow-[0_18px_40px_-18px_var(--brand)]"
+              className="group relative flex h-full flex-col justify-between overflow-hidden rounded-hero bg-gradient-to-br from-brand via-brand to-brand-hover p-6 text-white shadow-[0_18px_40px_-18px_var(--brand)]"
             >
               <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 size-44 rounded-full bg-white/15 blur-2xl" />
               <span aria-hidden="true" className="pointer-events-none absolute -bottom-16 -left-10 size-48 rounded-full bg-black/10 blur-2xl" />
@@ -50,10 +52,10 @@ export default async function HomePage() {
             </Link>
           </FloatCard>
 
-          <FloatCard seed="seller-card" className="h-full">
+          <FloatCard seed="seller-card" className="h-[324px] md:h-[300px] lg:h-full">
             <Link
               href="/coming-soon"
-              className="group relative flex h-full min-h-[290px] flex-col gap-5 overflow-hidden rounded-hero border border-line bg-gradient-to-br from-surface via-surface to-brand-soft p-6 shadow-[0_14px_34px_-20px_rgb(21_24_29/0.35)]"
+              className="group relative flex h-full flex-col justify-between gap-3 overflow-hidden rounded-hero border border-line bg-gradient-to-br from-surface via-surface to-brand-soft p-6 shadow-[0_14px_34px_-20px_rgb(21_24_29/0.35)]"
             >
               <span aria-hidden="true" className="pointer-events-none absolute -right-12 -top-12 size-40 rounded-full bg-brand/10" />
               <span aria-hidden="true" className="pointer-events-none absolute -right-4 top-14 size-16 rounded-full border border-dashed border-brand/30" />
@@ -61,8 +63,8 @@ export default async function HomePage() {
                 <FeatureIcon icon={Storefront} />
                 <span className="eyebrow text-brand">{t.hero.sellersEyebrow}</span>
               </div>
-              <p className="relative font-display text-[22px] font-extrabold leading-snug tracking-[-0.01em]">{t.hero.sellersCopy}</p>
-              <ul className="relative space-y-2 text-[13px] text-muted">
+              <p className="relative line-clamp-3 font-display text-[22px] font-extrabold leading-snug tracking-[-0.01em]">{t.hero.sellersCopy}</p>
+              <ul className="relative space-y-2 text-[13px] text-muted lg:max-xl:hidden">
                 {["Register with KYC", "Book the courier in one click", "Get paid after delivery"].map((perk) => (
                   <li key={perk} className="flex items-center gap-2">
                     <span className="flex size-5 items-center justify-center rounded-full bg-success-soft text-success"><Check size={12} weight="bold" aria-hidden="true" /></span>

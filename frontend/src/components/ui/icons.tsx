@@ -9,6 +9,8 @@ import { cn } from "@/lib/utils";
 
 export {
   ArrowCounterClockwise,
+  ArrowUp,
+  EnvelopeSimple,
   CaretDown,
   Camera,
   ChatCircleDots,

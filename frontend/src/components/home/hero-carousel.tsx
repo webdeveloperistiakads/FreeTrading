@@ -19,10 +19,11 @@ const steps = [
 ];
 
 function TrackerCard() {
+  // Fixed size and fixed spot: it is the same on every slide and never pushes the text.
   return (
-    <div className="relative mx-auto w-full max-w-[300px]">
-      <div className="absolute inset-0 translate-x-3 translate-y-3 rotate-2 rounded-card bg-brand" aria-hidden="true" />
-      <div className="relative rounded-card bg-surface p-4 text-ink shadow-float">
+    <div className="pointer-events-none absolute right-6 top-1/2 z-10 hidden h-[300px] w-[300px] -translate-y-1/2 md:block lg:right-8 lg:w-[240px] xl:right-10 xl:w-[280px]" aria-hidden="true">
+      <div className="absolute inset-0 translate-x-3 translate-y-3 rotate-2 rounded-card bg-brand" />
+      <div className="relative flex h-full flex-col justify-between rounded-card bg-surface p-4 text-ink shadow-float">
         <div className="flex items-start justify-between gap-2">
           <div>
             <div className="text-[11px] text-muted">Order FT-261109-0042</div>
@@ -30,18 +31,18 @@ function TrackerCard() {
           </div>
           <StatusChip tone="brand">via Pathao</StatusChip>
         </div>
-        <ol className="mt-3 space-y-2.5">
+        <ol className="space-y-2.5">
           {steps.map((s) => (
             <li key={s.label} className="flex items-center gap-2.5 text-xs">
-              <span className={cn("flex size-4 items-center justify-center rounded-full border-2", s.done ? "border-brand bg-brand text-white" : s.current ? "border-brand ring-2 ring-brand/25" : "border-line")}>
+              <span className={cn("flex size-4 shrink-0 items-center justify-center rounded-full border-2", s.done ? "border-brand bg-brand text-white" : s.current ? "border-brand ring-2 ring-brand/25" : "border-line")}>
                 {s.done && <Check size={10} weight="bold" />}
               </span>
-              <span className={cn("flex-1 font-medium", !s.done && !s.current && "text-muted")}>{s.label}</span>
-              <span className="text-muted">{s.at}</span>
+              <span className={cn("flex-1 truncate font-medium", !s.done && !s.current && "text-muted")}>{s.label}</span>
+              <span className="text-muted lg:max-xl:hidden">{s.at}</span>
             </li>
           ))}
         </ol>
-        <div className="mt-3 flex items-center justify-between rounded-lg bg-brand-soft px-3 py-2 text-xs">
+        <div className="flex items-center justify-between rounded-lg bg-brand-soft px-3 py-2 text-xs">
           <span className="text-muted">Pay the rider in cash</span>
           <Money amount={1350} className="font-bold text-brand" />
         </div>
@@ -50,18 +51,24 @@ function TrackerCard() {
   );
 }
 
+const SLIDE_MS = 5500;
+
+/**
+ * The hero frame has a FIXED size set by its parent grid row (see the home page). Every slide is stacked on top of the
+ * others (absolute, inset 0) and only fades, so no slide can change the height of the box. The photo fills the frame
+ * and its slow zoom happens inside the clipped frame.
+ */
 export function HeroCarousel({ banners }: { banners: Banner[] }) {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
-
+  const [reduced, setReduced] = useState(false);
   useEffect(() => {
-    if (paused || banners.length < 2) return;
-    const id = setInterval(() => setI((n) => (n + 1) % banners.length), 6000);
-    return () => clearInterval(id);
-  }, [paused, banners.length]);
-
-  const b = banners[i];
-  if (!b) return null;
+    setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }, []);
+  const count = banners.length;
+  const next = () => setI((n) => (n + 1) % count);
+  const prev = () => setI((n) => (n - 1 + count) % count);
+  if (count === 0) return null;
 
   return (
     <section
@@ -71,53 +78,72 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className="relative overflow-hidden rounded-hero bg-slate p-6 text-white md:p-10"
+      className="relative isolate h-full overflow-hidden rounded-[24px] bg-slate text-white"
     >
-      {b.image && (
-        <>
-          <Photo key={b.id} src={b.image} alt="" label="" sizes="900px" priority={i === 0} className="absolute inset-0 bg-transparent" />
-          <span aria-hidden="true" className="absolute inset-0 bg-overlay/70" />
-        </>
-      )}
-      <div className="relative grid items-center gap-8 md:grid-cols-[1.25fr_1fr]" role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${banners.length}`}>
-        <div>
-          <span className="inline-block rounded-full bg-white/12 px-3 py-1 text-xs font-semibold">{b.pill}</span>
-          <h1 className="mt-4">
-            <span className="block">{b.headline}</span>
-            <span className="block text-brand">{b.accent}</span>
-          </h1>
-          <p className="mt-4 max-w-md text-[15px] leading-relaxed text-white/80">{b.copy}</p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <ButtonLink href={b.primaryCta.href} size="lg">{b.primaryCta.label} →</ButtonLink>
-            {b.secondaryCta && <ButtonLink href={b.secondaryCta.href} variant="outlineLight" size="lg">{b.secondaryCta.label}</ButtonLink>}
+      {banners.map((b, n) => {
+        const active = n === i;
+        const Headline = n === 0 ? "h1" : "p";
+        return (
+          <div
+            key={b.id}
+            role="group"
+            aria-roledescription="slide"
+            aria-label={`${n + 1} of ${count}`}
+            aria-hidden={!active}
+            inert={!active}
+            data-slide={n}
+            data-active={active}
+            className={cn("absolute inset-0 transition-opacity duration-500 ease-out", active ? "z-[1] opacity-100" : "pointer-events-none opacity-0")}
+          >
+            {b.image && (
+              <>
+                <div className={cn("absolute inset-0 transition-transform duration-[6000ms] ease-out", active ? "scale-[1.06]" : "scale-100")}>
+                  <Photo src={b.image} alt="" label="" sizes="(min-width: 1024px) 66vw, 100vw" priority={n === 0} className="absolute inset-0 size-full bg-transparent" />
+                </div>
+                <span aria-hidden="true" className="absolute inset-0 bg-overlay/70" />
+              </>
+            )}
+            <div className="relative flex h-full w-full flex-col p-6 pb-[88px] md:w-[54%] md:p-12 md:pb-[88px] lg:w-[52%] lg:p-10 lg:pb-[88px] xl:w-[60%] xl:p-12 xl:pb-[88px]">
+              <span className="inline-block self-start rounded-full bg-white/12 px-3 py-1 text-xs font-semibold">{b.pill}</span>
+              <Headline className="mt-4 line-clamp-4 font-display text-[clamp(30px,2.5vw,36px)] font-extrabold leading-[1.08] tracking-[-0.02em]">
+                <span>{b.headline}</span>
+                <br />
+                <span className="text-brand">{b.accent}</span>
+              </Headline>
+              <p className="mt-4 line-clamp-3 max-w-md text-[15px] leading-relaxed text-white/80">{b.copy}</p>
+              <div className="mt-auto flex flex-wrap gap-3">
+                <ButtonLink href={b.primaryCta.href} size="lg">{b.primaryCta.label} →</ButtonLink>
+                {b.secondaryCta && <ButtonLink href={b.secondaryCta.href} variant="outlineLight" size="lg">{b.secondaryCta.label}</ButtonLink>}
+              </div>
+            </div>
           </div>
-        </div>
-        <div className="hidden md:block"><TrackerCard /></div>
+        );
+      })}
+
+      <TrackerCard />
+
+      {/* Arrows: absolute, fixed spot. No dots. */}
+      <div className="absolute bottom-8 right-6 z-20 flex gap-2 md:right-10" data-hero-arrows>
+        <LiquidButton variant="icon" size="none" aria-label="Previous slide" onClick={prev} className="size-9 [--base:rgb(255_255_255/0.12)] [--edge:rgb(255_255_255/0.3)] [--text:#fff]">
+          <CaretLeft size={18} weight="bold" aria-hidden="true" />
+        </LiquidButton>
+        <LiquidButton variant="icon" size="none" aria-label="Next slide" onClick={next} className="size-9 [--base:rgb(255_255_255/0.12)] [--edge:rgb(255_255_255/0.3)] [--text:#fff]">
+          <CaretRight size={18} weight="bold" aria-hidden="true" />
+        </LiquidButton>
       </div>
-      <div className="relative mt-6 flex items-center justify-between gap-3">
-        <div className="flex gap-2" role="tablist" aria-label="Choose slide">
-          {banners.map((x, n) => (
-            <LiquidButton
-              key={x.id}
-              variant="icon"
-              size="none"
-              role="tab"
-              aria-selected={n === i}
-              aria-label={`Slide ${n + 1}`}
-              onClick={() => setI(n)}
-              className={cn("h-2 border-0 p-0 [--water:#fff]", n === i ? "w-6 [--base:var(--brand)]" : "w-2 [--base:rgb(255_255_255/0.4)]")}
-            />
-          ))}
-        </div>
-        <div className="flex gap-2">
-          <LiquidButton variant="icon" size="none" aria-label="Previous slide" onClick={() => setI((n) => (n - 1 + banners.length) % banners.length)} className="size-9 [--base:rgb(255_255_255/0.12)] [--edge:rgb(255_255_255/0.3)] [--text:#fff]">
-            <CaretLeft size={18} weight="bold" aria-hidden="true" />
-          </LiquidButton>
-          <LiquidButton variant="icon" size="none" aria-label="Next slide" onClick={() => setI((n) => (n + 1) % banners.length)} className="size-9 [--base:rgb(255_255_255/0.12)] [--edge:rgb(255_255_255/0.3)] [--text:#fff]">
-            <CaretRight size={18} weight="bold" aria-hidden="true" />
-          </LiquidButton>
-        </div>
-      </div>
+
+      {/* 2px progress line along the bottom edge: it fills over the slide time, restarts on every slide and advances it. */}
+      {!reduced && count > 1 && (
+        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[2px]">
+          <span
+            key={i}
+            data-hero-progress
+            onAnimationEnd={next}
+            className="hero-progress block h-full origin-left bg-brand"
+            style={{ animationDuration: `${SLIDE_MS}ms`, animationPlayState: paused ? "paused" : "running" }}
+          />
+        </span>
+      )}
     </section>
   );
 }
