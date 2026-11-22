@@ -13,14 +13,20 @@ function split(ms: number) {
 }
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** Live countdown. Hours and minutes boxes are dark; the seconds box is orange. */
+/**
+ * Live countdown with three equal boxes.
+ * onLight (default): hours and minutes dark, seconds orange.
+ * onBrand: use on an orange background. All three boxes are dark so none disappears.
+ */
 export function Countdown({
   endsAt,
   size = "md",
+  surface = "onLight",
   className,
 }: {
   endsAt: string;
   size?: "sm" | "md" | "lg";
+  surface?: "onLight" | "onBrand";
   className?: string;
 }) {
   const [left, setLeft] = useState<number | null>(null);
@@ -34,17 +40,21 @@ export function Countdown({
   }, [endsAt]);
 
   const { h, m, s } = split(left ?? 0);
+  // Fixed width + height so all three boxes are identical; the colon uses the same font size as the digits.
   const box = {
-    sm: "h-7 min-w-8 px-1.5 text-[13px]",
-    md: "h-9 min-w-10 px-2 text-base",
-    lg: "h-14 min-w-16 px-3 text-3xl",
+    sm: "h-7 w-8 text-[13px]",
+    md: "h-9 w-10 text-base",
+    lg: "h-14 w-16 text-3xl",
   }[size];
+  const colonSize = { sm: "h-7 text-[13px]", md: "h-9 text-base", lg: "h-14 text-3xl" }[size];
+  const onBrand = surface === "onBrand";
+
   const cell = (v: number, tone: "dark" | "brand", label: string) => (
     <span
       className={cn(
-        "inline-flex items-center justify-center rounded-lg font-display font-extrabold tabular-nums text-white",
+        "inline-flex items-center justify-center rounded-lg font-display font-extrabold leading-none text-white [font-variant-numeric:tabular-nums]",
         box,
-        tone === "dark" ? "bg-ink" : "bg-brand",
+        tone === "dark" || onBrand ? "bg-ink" : "bg-brand",
       )}
       aria-hidden="true"
       data-unit={label}
@@ -52,12 +62,23 @@ export function Countdown({
       {left === null ? "--" : pad(v)}
     </span>
   );
-  const sep = <span className="font-bold text-muted" aria-hidden="true">:</span>;
+  const sep = (
+    <span
+      className={cn(
+        "inline-flex items-center justify-center font-display font-extrabold leading-none",
+        colonSize,
+        onBrand ? "text-white/70" : "text-muted",
+      )}
+      aria-hidden="true"
+    >
+      :
+    </span>
+  );
 
   return (
     <span
       role="timer"
-      className={cn("inline-flex items-center gap-1.5", className)}
+      className={cn("inline-flex items-center gap-1", className)}
       aria-label={left === null ? "Countdown" : `${h} hours ${m} minutes ${s} seconds left`}
     >
       {cell(h, "dark", "h")}

@@ -1,4 +1,5 @@
 import type { Product, Tint } from "@/types";
+import { photo, photos } from "./photos";
 
 type Seed = Omit<Product, "id" | "questionCount" | "createdAt" | "cod" | "returnDays" | "tint" | "icon"> &
   Partial<Pick<Product, "returnDays" | "tint" | "icon">>;
@@ -117,4 +118,43 @@ function build(): Product[] {
   return out;
 }
 
-export const products: Product[] = build();
+// Photo file names (public/images/products). Named products use short names with 3 photos each;
+// all other products use "<slug>-1.jpg". See scripts/download-images.mjs and public/images/CREDITS.md.
+const photoBase: Record<string, string> = {
+  "wireless-earbuds-active-noise-cancelling": "wireless-earbuds",
+  "smart-watch-1-85-heart-rate": "smart-watch",
+  "cotton-panjabi-embroidered-collar": "cotton-panjabi",
+  "electric-kettle-1-8l-steel": "electric-kettle",
+  "laptop-backpack-25l": "laptop-backpack",
+  "power-bank-20000-22w": "power-bank",
+  "bluetooth-speaker-20w-waterproof": "bluetooth-speaker",
+  "womens-cotton-three-piece": "three-piece",
+  "non-stick-fry-pan-set-3pc": "fry-pan-set",
+  "action-camera-4k-waterproof": "action-camera",
+  "vitamin-c-face-serum-30ml": "vitamin-c-serum",
+  "mens-leather-wallet-rfid": "leather-wallet",
+  "laptop-stand-aluminium-adjustable": "laptop-stand",
+  "cotton-bedsheet-set-king": "bedsheet-set",
+  "hair-dryer-2000w-diffuser": "hair-dryer",
+  "rice-cooker-1-8l-keep-warm": "rice-cooker",
+  "neckband-earphones": "neckband-earphones",
+  "lavalier-microphone-kit": "lavalier-mic",
+  "earbud-case-silicone": "earbud-case",
+};
+const singlePhoto = new Set(["neckband-earphones", "lavalier-microphone-kit", "earbud-case-silicone"]);
+
+function withPhotos(p: Product): Product {
+  const base = photoBase[p.slug];
+  const dir = "/images/products";
+  if (!base) return { ...p, images: photos([`${dir}/${p.slug}-1.jpg`]) };
+  const count = singlePhoto.has(p.slug) ? 1 : 3;
+  const images = photos(Array.from({ length: count }, (_, i) => `${dir}/${base}-${i + 1}.jpg`));
+  const variantImg: Record<string, string | undefined> = { "pearl-white": photo(`${dir}/${base}-white.jpg`), "ocean-blue": photo(`${dir}/${base}-blue.jpg`) };
+  return {
+    ...p,
+    images,
+    variants: p.variants?.map((v) => ({ ...v, image: variantImg[v.id] ?? images[0] })),
+  };
+}
+
+export const products: Product[] = build().map(withPhotos);

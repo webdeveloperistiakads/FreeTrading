@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Minus, Plus } from "lucide-react";
+import { Check, Minus, Plus } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import type { OrderEvent } from "@/types";
 import { formatDateTime } from "@/lib/format";
@@ -48,11 +48,11 @@ export function QuantityStepper({
   return (
     <div role="group" aria-label={label} className="inline-flex items-center rounded-control border border-line bg-surface p-0.5">
       <button type="button" className={btn} onClick={() => onChange(value - 1)} disabled={value <= min} aria-label="Decrease quantity">
-        <Minus size={16} />
+        <Minus size={18} />
       </button>
       <output className="w-9 text-center text-sm font-semibold tabular-nums" aria-live="polite">{value}</output>
       <button type="button" className={btn} onClick={() => onChange(value + 1)} disabled={value >= max} aria-label="Increase quantity">
-        <Plus size={16} />
+        <Plus size={18} />
       </button>
     </div>
   );
@@ -158,7 +158,7 @@ export function OrderTimeline({
               !done && !current && "border-line bg-surface",
             )}
           >
-            {done && <Check size={14} strokeWidth={3} />}
+            {done && <Check size={14} weight="bold" />}
             {current && <span className="size-2 rounded-full bg-brand" />}
           </span>
         );

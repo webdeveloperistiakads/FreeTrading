@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Trash2 } from "lucide-react";
+import { Trash } from "@/components/ui/icons";
 import { getProductsByIds } from "@/lib/api";
-import { formatMoney } from "@/lib/format";
+import { Money } from "@/components/ui/money";
 import { useCart } from "@/lib/stores";
 import { Drawer } from "@/components/ui/overlays";
 import { ProductImage } from "@/components/ui/product-image";
@@ -39,23 +39,23 @@ export function MiniCart() {
             {rows.map(({ item, product }) =>
               product ? (
                 <li key={item.productId} className="flex gap-3 py-4">
-                  <ProductImage product={product} className="size-16 shrink-0 rounded-lg" iconSize={24} />
+                  <ProductImage product={product} className="size-16 shrink-0 rounded-lg" />
                   <div className="flex-1 space-y-2">
                     <div className="line-clamp-2 text-sm font-semibold">{product.title}</div>
                     <div className="flex items-center justify-between">
                       <QuantityStepper value={item.qty} onChange={(n) => setQty(item.productId, n)} max={product.flash?.maxPerOrder ?? 99} />
-                      <span className="font-bold">{formatMoney(product.price * item.qty)}</span>
+                      <Money amount={product.price * item.qty} className="font-bold" />
                     </div>
                   </div>
                   <button type="button" aria-label={`Remove ${product.title}`} onClick={() => remove(item.productId)} className="self-start rounded-lg p-1.5 text-muted hover:bg-black/5">
-                    <Trash2 size={16} />
+                    <Trash size={20} />
                   </button>
                 </li>
               ) : null,
             )}
           </ul>
           <div className="space-y-3 border-t border-line p-5">
-            <div className="flex justify-between text-sm"><span className="text-muted">Items subtotal</span><span className="font-bold">{formatMoney(subtotal)}</span></div>
+            <div className="flex justify-between text-sm"><span className="text-muted">Items subtotal</span><Money amount={subtotal} className="font-bold" /></div>
             <p className="text-xs text-muted">Delivery is calculated at checkout. Pay the rider in cash.</p>
             <ButtonLink href="/checkout" onClick={() => setOpen(false)} className="w-full" size="lg">Go to checkout</ButtonLink>
           </div>

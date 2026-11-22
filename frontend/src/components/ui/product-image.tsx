@@ -1,31 +1,32 @@
-import Image from "next/image";
 import { cn } from "@/lib/utils";
-import { getIcon, tintClass } from "@/components/ui/icon-map";
+import { Photo } from "@/components/ui/photo";
 import type { Product } from "@/types";
 
-/** Real image when `images[]` exists; otherwise the design's pastel tint + thin line icon. */
+/** Real product photo in a rounded light-grey area. Falls back to a grey box with the title, never an icon. */
 export function ProductImage({
   product,
   className,
-  iconSize = 56,
-  alt,
+  index = 0,
+  fit = "cover",
+  sizes,
+  priority,
 }: {
-  product: Pick<Product, "images" | "tint" | "icon" | "title">;
+  product: Pick<Product, "images" | "title">;
   className?: string;
-  iconSize?: number;
-  alt?: string;
+  index?: number;
+  fit?: "cover" | "contain";
+  sizes?: string;
+  priority?: boolean;
 }) {
-  const Icon = getIcon(product.icon);
-  const first = product.images?.[0];
   return (
-    <div className={cn("relative flex items-center justify-center overflow-hidden", tintClass[product.tint], className)}>
-      {first ? (
-        <Image src={first} alt={alt ?? product.title} fill sizes="(max-width: 768px) 50vw, 240px" className="object-cover" />
-      ) : (
-        <span className="flex size-[62%] max-h-36 max-w-36 items-center justify-center rounded-full bg-white/55">
-          <Icon size={iconSize} strokeWidth={1.25} className="text-ink/70" aria-hidden="true" />
-        </span>
-      )}
-    </div>
+    <Photo
+      src={product.images?.[index]}
+      alt={product.title}
+      label={product.title}
+      fit={fit}
+      sizes={sizes}
+      priority={priority}
+      className={cn("bg-page", className)}
+    />
   );
 }

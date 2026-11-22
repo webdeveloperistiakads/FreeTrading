@@ -1,0 +1,154 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { MOCK_USER } from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/ui/overlays";
+import { TakaText } from "@/components/ui/money";
+import { ChatCircleDots, MagnifyingGlass, Trash, X } from "@/components/ui/icons";
+import { accents, useAi, type Conversation } from "@/components/ai/ai-store";
+import { cn } from "@/lib/utils";
+
+function group(c: Conversation): string {
+  const age = (Date.now() - new Date(c.at).getTime()) / 86400000;
+  return age < 1 ? "Today" : age < 2 ? "Yesterday" : age < 7 ? "This week" : "Earlier";
+}
+const when = (c: Conversation) => {
+  const d = new Date(c.at);
+  const g = group(c);
+  return g === "Today" || g === "Yesterday"
+    ? new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", hour: "2-digit", minute: "2-digit", hour12: false }).format(d)
+    : new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "short" }).format(d);
+};
+
+export function HistoryTab() {
+  const { history, newChat, openConversation, deleteAll, settings } = useAi();
+  const [q, setQ] = useState("");
+  const [confirm, setConfirm] = useState(false);
+  const groups = useMemo(() => {
+    const filtered = history.filter((c) => !q || c.title.toLowerCase().includes(q.toLowerCase()) || c.preview.toLowerCase().includes(q.toLowerCase()));
+    return ["Today", "Yesterday", "This week", "Earlier"].map((g) => [g, filtered.filter((c) => group(c) === g)] as const).filter(([, l]) => l.length);
+  }, [history, q]);
+  return (
+    <div className="flex h-full flex-col">
+      <div className="space-y-3 border-b border-line p-4">
+        <label className="flex items-center gap-2 rounded-full border border-line px-3 py-2 text-sm">
+          <MagnifyingGlass size={18} aria-hidden="true" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search old chats" aria-label="Search old chats" className="min-w-0 flex-1 bg-transparent outline-none" />
+        </label>
+        <button type="button" onClick={newChat} className="w-full rounded-control py-2.5 text-sm font-semibold text-white" style={{ background: settings.accent }}>+ Start a new chat</button>
+      </div>
+      <div className="flex-1 space-y-4 overflow-y-auto p-4">
+        {groups.length === 0 && <p className="text-sm text-muted">No chats yet.</p>}
+        {groups.map(([g, list]) => (
+          <section key={g} aria-label={g}>
+            <h3 className="eyebrow mb-2 text-muted">{g}</h3>
+            <ul className="space-y-2">
+              {list.map((c) => (
+                <li key={c.id}>
+                  <button type="button" onClick={() => openConversation(c.id)} className="flex w-full gap-3 rounded-card border border-line p-3 text-left hover:bg-page">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand"><ChatCircleDots size={20} weight="duotone" aria-hidden="true" /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex justify-between gap-2"><span className="line-clamp-1 text-sm font-semibold">{c.title}</span><span className="shrink-0 text-xs text-muted">{when(c)}</span></span>
+                      <span className="line-clamp-1 text-xs text-muted">{c.preview}</span>
+                      {c.tags && <span className="mt-1 flex gap-1">{c.tags.map((t) => <span key={t} className="rounded-full bg-page px-2 py-0.5 text-[10px] font-medium text-muted">{t}</span>)}</span>}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+      <div className="flex items-center justify-between border-t border-line px-4 py-3 text-xs text-muted">
+        <span>Chats are saved for 90 days</span>
+        <button type="button" onClick={() => setConfirm(true)} className="flex items-center gap-1 font-semibold text-danger"><Trash size={16} aria-hidden="true" /> Delete all</button>
+      </div>
+      <Modal open={confirm} onOpenChange={setConfirm} title="Delete all chats?">
+        <p className="text-sm text-muted">This removes every saved chat on this device. It cannot be undone.</p>
+        <div className="mt-5 flex justify-end gap-3">
+          <Button variant="outline" onClick={() => setConfirm(false)}>Keep chats</Button>
+          <Button variant="dark" onClick={() => { deleteAll(); setConfirm(false); }}>Delete all</Button>
+        </div>
+      </Modal>
+    </div>
+  );
+}
+
+export function AccountTab() {
+  const { memories, removeMemory, settings, updateSettings } = useAi();
+  return (
+    <div className="h-full space-y-5 overflow-y-auto p-4">
+      <div className="flex items-center gap-3 rounded-card border border-line p-3">
+        <span className="flex size-12 items-center justify-center rounded-full bg-ink font-display font-extrabold text-white">{MOCK_USER.initials}</span>
+        <div className="flex-1"><div className="font-semibold">{MOCK_USER.name}</div><div className="text-xs text-muted">{MOCK_USER.phone.replace(/\d{3}$/, "").replace(/(\+880 \d{4} )\d{3}/, "$1••• ")}678</div><div className="text-xs font-semibold text-success">Phone verified</div></div>
+        <Link href="/account/profile" className="rounded-control border border-line px-3 py-1.5 text-xs font-semibold">Profile</Link>
+      </div>
+      <section>
+        <div className="flex items-center justify-between">
+          <div><h3>What the AI remembers</h3><p className="text-xs text-muted">Used to give you better suggestions</p></div>
+          <button type="button" role="switch" aria-checked={settings.memoryOn} aria-label="Use memory" onClick={() => updateSettings({ memoryOn: !settings.memoryOn })} className={cn("relative h-6 w-11 rounded-full transition-colors", settings.memoryOn ? "bg-brand" : "bg-black/20")}>
+            <span className={cn("absolute top-0.5 size-5 rounded-full bg-white transition-all", settings.memoryOn ? "left-[22px]" : "left-0.5")} />
+          </button>
+        </div>
+        <ul className={cn("mt-3 space-y-2", !settings.memoryOn && "opacity-50")}>
+          {memories.map((m) => (
+            <li key={m.id} className="flex items-center justify-between gap-2 rounded-lg bg-page px-3 py-2 text-sm">
+              <span><span className="block text-xs text-muted">{m.label}</span><TakaText>{m.value}</TakaText></span>
+              <button type="button" onClick={() => removeMemory(m.id)} aria-label={`Forget ${m.label}`} className="rounded p-1 text-muted hover:bg-black/5"><X size={16} /></button>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section>
+        <div className="flex items-center justify-between"><h3>Recent orders</h3><Link href="/account/orders" className="text-xs font-semibold text-brand">See all</Link></div>
+        <p className="mt-2 text-sm text-muted">FT-261109-0042 · out for delivery with Pathao</p>
+      </section>
+    </div>
+  );
+}
+
+export function CustomiseView() {
+  const { settings, updateSettings, setCustomising } = useAi();
+  return (
+    <div className="h-full space-y-5 overflow-y-auto p-4">
+      <div className="flex items-start justify-between">
+        <div><h3 className="text-[17px]">Make it yours</h3><p className="text-xs text-muted">Changes show instantly</p></div>
+        <button type="button" onClick={() => setCustomising(false)} className="text-sm font-semibold text-brand">Done</button>
+      </div>
+      <label className="block text-sm font-medium">Assistant name
+        <input value={settings.name} maxLength={20} onChange={(e) => updateSettings({ name: e.target.value })} className="mt-1 w-full rounded-control border border-line px-3 py-2.5 text-sm" />
+        <span className="text-xs font-normal text-muted">e.g. &apos;My shopping buddy&apos;. Up to 20 characters.</span>
+      </label>
+      <fieldset>
+        <legend className="mb-2 text-sm font-medium">Chat colour</legend>
+        <div className="flex gap-2">
+          {accents.map((a) => (
+            <button key={a.value} type="button" aria-label={a.label} aria-pressed={settings.accent === a.value} onClick={() => updateSettings({ accent: a.value })} className={cn("size-9 rounded-full border-2", settings.accent === a.value ? "border-ink" : "border-transparent")} style={{ background: a.value }} />
+          ))}
+        </div>
+      </fieldset>
+      {([["Text size", "textSize", ["Small", "Medium", "Large"]], ["Answer style", "style", ["Short", "Detailed"]]] as const).map(([label, key, options]) => (
+        <fieldset key={key}>
+          <legend className="mb-2 text-sm font-medium">{label}</legend>
+          <div role="radiogroup" className="flex gap-2">
+            {options.map((o) => (
+              <button key={o} type="button" role="radio" aria-checked={settings[key] === o} onClick={() => updateSettings({ [key]: o } as never)} className={cn("rounded-full border px-4 py-1.5 text-sm font-semibold", settings[key] === o ? "border-ink bg-ink text-white" : "border-line")}>{o}</button>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+      <div>
+        <p className="mb-2 text-sm font-medium">Preview</p>
+        <div className="rounded-2xl bg-page p-3 text-sm">
+          <p>I found 3 earbuds in your budget. The first one has noise cancelling.</p>
+          <div className="mt-2 flex gap-2">
+            <span className="rounded-full border border-line bg-surface px-3 py-1 text-xs font-semibold">Show comparison</span>
+            <span className="rounded-md px-2.5 py-1 text-xs font-semibold text-white" style={{ background: settings.accent }}>Add to cart</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

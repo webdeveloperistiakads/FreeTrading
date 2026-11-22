@@ -8,9 +8,9 @@ const columns = [
     title: t.footer.care,
     links: [
       ["Help centre", "/help"],
-      ["How to buy", "/help/how-to-buy"],
+      ["How to buy", "/how-to-buy"],
       ["Track your order", "/track"],
-      ["Returns & refunds", "/help/returns-and-refunds"],
+      ["Returns & refunds", "/returns"],
       ["Contact us", "/contact"],
     ],
   },
@@ -30,7 +30,7 @@ const columns = [
       ["Sell on Freya Trading", "/coming-soon"],
       ["Seller Center login", "/coming-soon"],
       ["Subscription plans", "/coming-soon"],
-      ["Seller policy", "/coming-soon"],
+      ["Seller policy", "/seller-policy"],
     ],
   },
 ] as const;

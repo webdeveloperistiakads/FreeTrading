@@ -1,26 +1,31 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
+/**
+ * Brand assets live in /public/brand:
+ *   logo.png     full horizontal logo (dark "Trading" text, for light backgrounds)
+ *   favicon.png  circular FT emblem (transparent background)
+ * On dark backgrounds the dark text would vanish, so the "dark" variant pairs the emblem with white text.
+ */
 export function Logo({ variant = "light", className }: { variant?: "light" | "dark"; className?: string }) {
+  if (variant === "light") {
+    return (
+      <Image
+        src="/brand/logo.png"
+        alt="Freya Trading"
+        width={2021}
+        height={337}
+        priority
+        sizes="200px"
+        className={cn("h-9 w-auto", className)}
+      />
+    );
+  }
   return (
-    <span className={cn("inline-flex items-center gap-2", className)} aria-label="Freya Trading">
-      <svg width="32" height="32" viewBox="0 0 32 32" role="img" aria-hidden="true">
-        <circle cx="16" cy="16" r="16" fill="var(--brand)" />
-        <text
-          x="16"
-          y="20.5"
-          textAnchor="middle"
-          fontFamily="var(--font-inter-tight), sans-serif"
-          fontWeight="800"
-          fontSize="13"
-          letterSpacing="-0.5"
-          fill="#fff"
-        >
-          FT
-        </text>
-      </svg>
-      <span className="font-display text-[20px] font-extrabold tracking-tight">
-        <span className="text-brand">Freya</span>{" "}
-        <span className={variant === "dark" ? "text-white" : "text-ink"}>Trading</span>
+    <span className={cn("inline-flex items-center gap-2", className)} role="img" aria-label="Freya Trading">
+      <Image src="/brand/favicon.png" alt="" width={36} height={36} className="size-9" aria-hidden="true" />
+      <span className="font-display text-[22px] font-extrabold tracking-tight" aria-hidden="true">
+        <span className="text-brand">Freya</span> <span className="text-white">Trading</span>
       </span>
     </span>
   );

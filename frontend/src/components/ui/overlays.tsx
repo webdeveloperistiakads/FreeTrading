@@ -3,7 +3,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import * as AccordionPrimitive from "@radix-ui/react-accordion";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
-import { ChevronDown, X } from "lucide-react";
+import { CaretDown, Check, WarningCircle, X } from "@/components/ui/icons";
 import { create } from "zustand";
 import { useEffect } from "react";
 import Link from "next/link";
@@ -74,7 +74,7 @@ export function Accordion({ items }: { items: { q: string; a: React.ReactNode }[
           <AccordionPrimitive.Header>
             <AccordionPrimitive.Trigger className="group flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold">
               {it.q}
-              <ChevronDown size={18} className="shrink-0 transition-transform group-data-[state=open]:rotate-180" />
+              <CaretDown size={18} className="shrink-0 transition-transform group-data-[state=open]:rotate-180" />
             </AccordionPrimitive.Trigger>
           </AccordionPrimitive.Header>
           <AccordionPrimitive.Content className="px-5 pb-4 text-sm text-muted">{it.a}</AccordionPrimitive.Content>
@@ -133,11 +133,11 @@ export function Toaster() {
         <div
           key={t.id}
           className={cn(
-            "pointer-events-auto rounded-control px-4 py-3 text-sm font-semibold text-white shadow-float",
+            "pointer-events-auto flex items-center gap-2 rounded-control px-4 py-3 text-sm font-semibold text-white shadow-float",
             t.tone === "success" ? "bg-ink" : "bg-danger",
           )}
         >
-          {t.tone === "success" ? "✓ " : "! "}
+          {t.tone === "success" ? <Check size={16} weight="bold" aria-hidden="true" /> : <WarningCircle size={16} weight="bold" aria-hidden="true" />}
           {t.message}
         </div>
       ))}

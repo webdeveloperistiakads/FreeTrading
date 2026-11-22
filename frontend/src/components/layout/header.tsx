@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { MOCK_USER } from "@/lib/api";
 import { useEffect, useState } from "react";
-import { Heart, Search, ShoppingCart } from "lucide-react";
+import { Heart, MagnifyingGlass, ShoppingCartSimple, UserCircle } from "@/components/ui/icons";
 import { Logo } from "@/components/ui/logo";
 import { SearchBar } from "@/components/layout/search-bar";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
@@ -15,6 +17,7 @@ export function Header({ categories }: { categories: Category[] }) {
   const cartCount = useCart((s) => s.items.reduce((n, i) => n + i.qty, 0));
   const setOpen = useCart((s) => s.setOpen);
   const wishCount = useWishlist((s) => s.ids.length);
+  const onAccount = usePathname().startsWith("/account");
   const [mounted, setMounted] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -29,7 +32,7 @@ export function Header({ categories }: { categories: Category[] }) {
           </div>
         ) : (
           <Link href="/" className="shrink-0" aria-label="Freya Trading home">
-            <Logo />
+            <Logo className="h-7 sm:h-9" />
           </Link>
         )}
         <div className="hidden flex-1 md:block">
@@ -37,16 +40,26 @@ export function Header({ categories }: { categories: Category[] }) {
         </div>
         <div className={searchOpen ? "hidden" : "ml-auto flex items-center gap-2 md:ml-0 md:gap-4"}>
           <button type="button" aria-label="Search" onClick={() => setSearchOpen(true)} className="rounded-lg p-2 hover:bg-black/5 md:hidden">
-            <Search size={20} />
+            <MagnifyingGlass size={20} />
           </button>
           <ThemeToggle />
-          <Link href="/coming-soon" className="hidden text-sm font-semibold hover:text-brand sm:block">{t.header.signIn}</Link>
+          {onAccount ? (
+            <Link href="/account/orders" className="hidden items-center gap-2 whitespace-nowrap text-sm font-semibold sm:flex" aria-label={`Account: ${MOCK_USER.name}`}>
+              <span className="flex size-8 items-center justify-center rounded-full bg-ink text-xs font-bold text-white">{MOCK_USER.initials}</span>
+              {MOCK_USER.name}
+            </Link>
+          ) : (
+            <Link href="/coming-soon" className="hidden items-center gap-1.5 whitespace-nowrap text-sm font-semibold hover:text-brand sm:flex">
+              <UserCircle size={20} aria-hidden="true" />
+              {t.header.signIn}
+            </Link>
+          )}
           <Link href="/wishlist" aria-label={`${t.header.wishlist}${mounted ? `, ${wishCount} items` : ""}`} className="relative rounded-lg p-2 hover:bg-black/5">
             <Heart size={20} />
             {mounted && wishCount > 0 && <span className="absolute right-0 top-0 flex size-4 items-center justify-center rounded-full bg-brand text-[10px] font-bold text-white">{wishCount}</span>}
           </Link>
           <button type="button" onClick={() => setOpen(true)} className="flex h-10 items-center gap-2 rounded-control bg-ink px-3 text-sm font-semibold text-white hover:bg-slate-deep md:px-4" aria-label={`${t.header.cart}${mounted ? `, ${cartCount} items` : ""}`}>
-            <ShoppingCart size={17} aria-hidden="true" />
+            <ShoppingCartSimple size={20} aria-hidden="true" />
             <span className="hidden sm:inline">{t.header.cart}</span>
             {mounted && cartCount > 0 && <span className="flex size-5 items-center justify-center rounded-full bg-brand text-[11px] font-bold">{cartCount}</span>}
           </button>

@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Heart, Star } from "lucide-react";
+import { Heart, Star } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
-import { discountPercent, formatMoney } from "@/lib/format";
+import { discountPercent } from "@/lib/format";
+import { Money, MoneyText } from "@/components/ui/money";
 import { fmt, t } from "@/lib/messages";
 import { site } from "@/config/site";
 import { ProductImage } from "@/components/ui/product-image";
@@ -20,9 +21,9 @@ interface Props {
 function Price({ product, big }: { product: Product; big?: boolean }) {
   return (
     <div className="flex items-baseline gap-2">
-      <span className={cn("font-bold text-ink", big ? "text-lg" : "text-base")}>{formatMoney(product.price)}</span>
+      <Money amount={product.price} className={cn("font-bold text-ink", big ? "text-lg" : "text-base")} />
       {product.oldPrice && product.oldPrice > product.price && (
-        <span className="text-xs text-muted line-through">{formatMoney(product.oldPrice)}</span>
+        <Money amount={product.oldPrice} className="text-xs text-muted line-through" />
       )}
     </div>
   );
@@ -44,7 +45,7 @@ function WishlistButton({ product }: { product: Product }) {
       }}
       className="absolute right-2.5 top-2.5 flex size-8 items-center justify-center rounded-full bg-white/90 hover:bg-white"
     >
-      <Heart size={16} className={cn(on ? "fill-brand text-brand" : "text-ink")} />
+      <Heart size={18} weight={on ? "fill" : "regular"} className={on ? "text-brand" : "text-ink"} />
     </button>
   );
 }
@@ -56,10 +57,10 @@ export function ProductCard({ product, seller, variant = "default" }: Props) {
   if (variant === "mini") {
     return (
       <Link href={href} className="block overflow-hidden rounded-card border border-line bg-surface">
-        <ProductImage product={product} className="aspect-square" iconSize={40} />
+        <ProductImage product={product} className="aspect-square" />
         <div className="space-y-1 p-3">
-          <h3 className="line-clamp-2 font-sans text-[13px] font-semibold leading-snug tracking-normal">{product.title}</h3>
-          <div className="font-bold">{formatMoney(product.price)}</div>
+          <h3 className="line-clamp-2">{product.title}</h3>
+          <Money amount={product.price} className="block font-bold" />
           <div className="text-[11px] text-muted">{fmt(t.product.codReturn, { n: product.returnDays })}</div>
         </div>
       </Link>
@@ -84,10 +85,10 @@ export function ProductCard({ product, seller, variant = "default" }: Props) {
               <span className="sr-only">verified seller</span>
             </div>
           )}
-          <h3 className="line-clamp-2 min-h-[2.6em] font-sans text-sm font-semibold leading-snug tracking-normal">{product.title}</h3>
+          <h3 className="line-clamp-2 min-h-[2.7em]">{product.title}</h3>
           {variant === "default" && (
             <div className="flex items-center gap-1 text-xs text-muted">
-              <Star size={13} className="fill-star text-star" aria-hidden="true" />
+              <Star size={14} weight="fill" className="text-star" aria-hidden="true" />
               <span className="font-semibold text-ink">{product.rating}</span>
               <span>({product.reviewCount} {t.product.reviews})</span>
             </div>
@@ -104,7 +105,7 @@ export function ProductCard({ product, seller, variant = "default" }: Props) {
           {variant === "default" && (
             <>
               <div className="text-[11px] text-muted">
-                {fmt(t.product.delivery, { dhaka: formatMoney(site.deliveryFee.dhaka), outside: formatMoney(site.deliveryFee.outside) })}
+                <MoneyText template={t.product.delivery} money={{ dhaka: site.deliveryFee.dhaka, outside: site.deliveryFee.outside }} />
               </div>
               <div className="flex gap-1.5 pt-0.5">
                 {product.cod && <span className="rounded-md bg-success-soft px-1.5 py-0.5 text-[10px] font-bold text-success">{t.product.cod}</span>}

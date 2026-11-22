@@ -2,9 +2,9 @@
 
 import { useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Search } from "lucide-react";
+import { CaretDown, MagnifyingGlass } from "@/components/ui/icons";
 import { searchProducts } from "@/lib/api";
-import { formatMoney } from "@/lib/format";
+import { Money } from "@/components/ui/money";
 import { t } from "@/lib/messages";
 import type { Category, Product } from "@/types";
 
@@ -49,7 +49,7 @@ export function SearchBar({ categories }: { categories: Category[] }) {
             <option key={c.slug} value={c.slug}>{c.name}</option>
           ))}
         </select>
-        <ChevronDown size={14} className="pointer-events-none absolute right-2 text-muted" aria-hidden="true" />
+        <CaretDown size={14} className="pointer-events-none absolute right-2 text-muted" aria-hidden="true" />
       </label>
       <input
         value={q}
@@ -68,7 +68,7 @@ export function SearchBar({ categories }: { categories: Category[] }) {
         className="min-w-0 flex-1 bg-transparent px-3 text-sm outline-none"
       />
       <button type="submit" className="m-1 flex items-center gap-1.5 rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover">
-        <Search size={16} aria-hidden="true" />
+        <MagnifyingGlass size={18} aria-hidden="true" />
         <span className="hidden sm:inline">{t.header.searchButton}</span>
         <span className="sr-only sm:hidden">{t.header.searchButton}</span>
       </button>
@@ -78,7 +78,7 @@ export function SearchBar({ categories }: { categories: Category[] }) {
             <li key={p.id}>
               <a href={`/p/${p.slug}`} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-page">
                 <span className="line-clamp-1">{p.title}</span>
-                <span className="shrink-0 font-semibold">{formatMoney(p.price)}</span>
+                <Money amount={p.price} className="shrink-0 font-semibold" />
               </a>
             </li>
           ))}

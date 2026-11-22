@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Sun } from "lucide-react";
+import { Sun } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 
 type Theme = "deep" | "matte";
@@ -25,7 +25,7 @@ export function ThemeToggle() {
 
   return (
     <div className="hidden items-center gap-1.5 lg:flex">
-      <Sun size={16} className="text-muted" aria-hidden="true" />
+      <Sun size={20} className="text-muted" aria-hidden="true" />
       <div role="radiogroup" aria-label="Theme" className="flex rounded-full border border-line p-0.5 text-xs font-semibold">
         {(["deep", "matte"] as const).map((v) => (
           <button

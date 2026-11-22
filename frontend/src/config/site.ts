@@ -10,11 +10,12 @@ export const placeholders = {
   supportEmail: "[SUPPORT EMAIL]",
   dbid: "[DBID NUMBER]",
   warrantyTerms: "[WARRANTY TERMS]",
+  riderPhone: "[RIDER PHONE]",
 } as const;
 
 /**
  * Numeric threshold for free-delivery vouchers (placeholder ৳[AMOUNT]).
- * null = not confirmed by the client yet, so the free-delivery rule never triggers.
+ * null = not confirmed by the client yet, so the FREEDEL voucher has no minimum order in this preview.
  */
 export const FREE_DELIVERY_THRESHOLD: number | null = null;
 

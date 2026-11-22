@@ -6,6 +6,8 @@ import { UtilityBar } from "@/components/layout/utility-bar";
 import { Logo } from "@/components/ui/logo";
 import { Countdown } from "@/components/ui/countdown";
 import { Button } from "@/components/ui/button";
+import { Money } from "@/components/ui/money";
+import { Check } from "@/components/ui/icons";
 import { StatusChip, OrderTimeline, RadioCard, EmptyState, ProductCardSkeleton } from "@/components/ui/primitives";
 import { Accordion, Breadcrumb, RatingHistogram, SpecTable, Tabs } from "@/components/ui/overlays";
 import { DevInteractive } from "./interactive";
@@ -44,7 +46,7 @@ export default async function DevUiPage() {
           <span className="rounded-lg bg-slate p-2"><Button variant="outlineLight">On slate</Button></span>
         </div></Block>
         <Block title="Status chips"><div className="flex flex-wrap gap-2">
-          <StatusChip tone="success">✓ Delivered</StatusChip><StatusChip tone="warning">Packed</StatusChip><StatusChip tone="danger">Return in progress</StatusChip><StatusChip tone="brand">Pay on delivery ৳1,350</StatusChip>
+          <StatusChip tone="success"><Check size={12} weight="bold" aria-hidden="true" />Delivered</StatusChip><StatusChip tone="warning">Packed</StatusChip><StatusChip tone="danger">Return in progress</StatusChip><StatusChip tone="brand">Pay on delivery <Money amount={1350} /></StatusChip>
         </div></Block>
         <Block title="Countdown"><div className="flex items-center gap-6"><Countdown endsAt={home.flashSale.endsAt} size="sm" /><Countdown endsAt={home.flashSale.endsAt} /><Countdown endsAt={home.flashSale.endsAt} size="lg" /></div></Block>
         <Block title="Product cards">

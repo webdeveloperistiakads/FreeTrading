@@ -16,3 +16,7 @@ npm-cache/
 # Keep release evidence locally; only the summary belongs in Git.
 /doc/assets/homepage-release/*
 !/doc/assets/homepage-release/README.md
+
+# verification builds (scripts/check-routes.mjs, scripts/screenshots.mjs)
+.next-check/
+/frontend/screenshots/

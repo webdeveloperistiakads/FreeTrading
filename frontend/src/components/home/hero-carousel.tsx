@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check } from "lucide-react";
+import { Check } from "@/components/ui/icons";
 import { ButtonLink } from "@/components/ui/button";
 import { StatusChip } from "@/components/ui/primitives";
+import { Money } from "@/components/ui/money";
+import { Photo } from "@/components/ui/photo";
 import { cn } from "@/lib/utils";
 import type { Banner } from "@/types";
 
@@ -31,7 +33,7 @@ function TrackerCard() {
           {steps.map((s) => (
             <li key={s.label} className="flex items-center gap-2.5 text-xs">
               <span className={cn("flex size-4 items-center justify-center rounded-full border-2", s.done ? "border-brand bg-brand text-white" : s.current ? "border-brand ring-2 ring-brand/25" : "border-line")}>
-                {s.done && <Check size={10} strokeWidth={4} />}
+                {s.done && <Check size={10} weight="bold" />}
               </span>
               <span className={cn("flex-1 font-medium", !s.done && !s.current && "text-muted")}>{s.label}</span>
               <span className="text-muted">{s.at}</span>
@@ -40,7 +42,7 @@ function TrackerCard() {
         </ol>
         <div className="mt-3 flex items-center justify-between rounded-lg bg-brand-soft px-3 py-2 text-xs">
           <span className="text-muted">Pay the rider in cash</span>
-          <span className="font-bold text-brand">৳1,350</span>
+          <Money amount={1350} className="font-bold text-brand" />
         </div>
       </div>
     </div>
@@ -70,10 +72,16 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
       onBlur={() => setPaused(false)}
       className="relative overflow-hidden rounded-hero bg-slate p-6 text-white md:p-10"
     >
-      <div className="grid items-center gap-8 md:grid-cols-[1.25fr_1fr]" role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${banners.length}`}>
+      {b.image && (
+        <>
+          <Photo key={b.id} src={b.image} alt="" label="" sizes="900px" priority={i === 0} className="absolute inset-0 bg-transparent" />
+          <span aria-hidden="true" className="absolute inset-0 bg-ink/70" />
+        </>
+      )}
+      <div className="relative grid items-center gap-8 md:grid-cols-[1.25fr_1fr]" role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${banners.length}`}>
         <div>
           <span className="inline-block rounded-full bg-white/12 px-3 py-1 text-xs font-semibold">{b.pill}</span>
-          <h1 className="mt-4 text-[36px] md:text-[56px]">
+          <h1 className="mt-4">
             <span className="block">{b.headline}</span>
             <span className="block text-brand">{b.accent}</span>
           </h1>
@@ -85,7 +93,7 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
         </div>
         <div className="hidden md:block"><TrackerCard /></div>
       </div>
-      <div className="mt-6 flex gap-2" role="tablist" aria-label="Choose slide">
+      <div className="relative mt-6 flex gap-2" role="tablist" aria-label="Choose slide">
         {banners.map((x, n) => (
           <button
             key={x.id}

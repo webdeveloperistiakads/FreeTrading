@@ -1,24 +1,40 @@
 import type { Metadata } from "next";
-import { Inter, Inter_Tight } from "next/font/google";
+import { Plus_Jakarta_Sans, Noto_Sans_Bengali } from "next/font/google";
 import { Toaster } from "@/components/ui/overlays";
 import { site } from "@/config/site";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const interTight = Inter_Tight({ subsets: ["latin"], weight: ["800"], variable: "--font-inter-tight", display: "swap" });
+// One typeface for the whole site, exposed as --font-jakarta and set on <body> in globals.css.
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-jakarta",
+  display: "swap",
+});
+
+// Plus Jakarta Sans has no ৳ glyph. Noto Sans Bengali supplies it; only the .taka span uses this font,
+// so no Bangla text is ever rendered with it. Weight is variable so ৳ matches the digits.
+const taka = Noto_Sans_Bengali({ subsets: ["bengali"], variable: "--font-taka", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: { default: "Freya Trading — Verified sellers. Pay when it arrives.", template: "%s · Freya Trading" },
   description:
     "A trust-first marketplace for Bangladesh. Verified sellers, cash on delivery, and the fee and return window on every product.",
+  icons: {
+    icon: [
+      { url: "/brand/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/brand/favicon.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: "/brand/apple-touch-icon.png",
+  },
   openGraph: { siteName: site.name, type: "website", locale: "en_BD" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="deep" className={`${inter.variable} ${interTight.variable}`} suppressHydrationWarning>
-      <body>
+    <html lang="en" data-theme="deep" className={`${jakarta.variable} ${taka.variable}`} suppressHydrationWarning>
+      <body suppressHydrationWarning>
         {children}
         <Toaster />
       </body>

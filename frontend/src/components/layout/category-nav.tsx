@@ -2,11 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Menu, Zap } from "lucide-react";
-import { getIcon, tintClass } from "@/components/ui/icon-map";
+import { Lightning, List } from "@/components/ui/icons";
+import { CategoryPhoto } from "@/components/ui/category-photo";
 import { useEscape } from "@/components/ui/overlays";
 import { t } from "@/lib/messages";
-import { cn } from "@/lib/utils";
 import type { Category } from "@/types";
 
 export function CategoryNav({ categories }: { categories: Category[] }) {
@@ -24,7 +23,7 @@ export function CategoryNav({ categories }: { categories: Category[] }) {
           onClick={() => setOpen((o) => !o)}
           className="flex h-9 shrink-0 items-center gap-2 rounded-full bg-ink px-4 text-[13px] font-semibold text-white"
         >
-          <Menu size={15} aria-hidden="true" />
+          <List size={18} aria-hidden="true" />
           {t.nav.all}
         </button>
         <nav aria-label="Categories" className="no-scrollbar flex flex-1 items-center gap-1 overflow-x-auto">
@@ -35,24 +34,19 @@ export function CategoryNav({ categories }: { categories: Category[] }) {
           ))}
         </nav>
         <Link href="/flash-sale" className="flex shrink-0 items-center gap-1 text-[13px] font-bold text-brand">
-          <Zap size={15} className="fill-brand" aria-hidden="true" />
+          <Lightning size={18} weight="fill" aria-hidden="true" />
           {t.nav.flash}
         </Link>
       </div>
       {open && (
         <div id="mega-menu" className="absolute inset-x-0 top-full z-40 border-b border-line bg-surface shadow-float">
           <div className="container-page grid grid-cols-2 gap-2 py-5 sm:grid-cols-3 lg:grid-cols-4">
-            {categories.map((c) => {
-              const Icon = getIcon(c.icon);
-              return (
-                <Link key={c.slug} href={`/c/${c.slug}`} onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-card p-2.5 hover:bg-page">
-                  <span className={cn("flex size-10 items-center justify-center rounded-full", tintClass[c.tint])}>
-                    <Icon size={20} strokeWidth={1.5} aria-hidden="true" />
-                  </span>
-                  <span className="text-sm font-semibold">{c.name}</span>
-                </Link>
-              );
-            })}
+            {categories.map((c) => (
+              <Link key={c.slug} href={`/c/${c.slug}`} onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-card p-2.5 hover:bg-page">
+                <CategoryPhoto category={c} className="size-10" />
+                <span className="text-sm font-semibold">{c.name}</span>
+              </Link>
+            ))}
           </div>
         </div>
       )}

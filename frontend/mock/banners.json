@@ -6,7 +6,7 @@
     "accent": "Pay when it arrives.",
     "copy": "Shop from KYC-checked sellers across Bangladesh. See the delivery fee and the return window before you order, then pay the rider in cash.",
     "primaryCta": { "label": "Start shopping", "href": "/search?q=" },
-    "secondaryCta": { "label": "How cash on delivery works", "href": "/help/how-cash-on-delivery-works" }
+    "secondaryCta": { "label": "How cash on delivery works", "href": "/how-cod-works" }
   },
   {
     "id": "b2",
@@ -15,7 +15,7 @@
     "accent": "Real sellers, real savings.",
     "copy": "Up to 40% off on earbuds, watches and kitchen picks. Every deal shows its delivery fee and return window up front.",
     "primaryCta": { "label": "See flash deals", "href": "/flash-sale" },
-    "secondaryCta": { "label": "How cash on delivery works", "href": "/help/how-cash-on-delivery-works" }
+    "secondaryCta": { "label": "How cash on delivery works", "href": "/how-cod-works" }
   },
   {
     "id": "b3",
@@ -24,6 +24,6 @@
     "accent": "Phone number + order ID.",
     "copy": "Follow any order from the seller to your door with Pathao, Steadfast or RedX. No account needed.",
     "primaryCta": { "label": "Track your order", "href": "/track" },
-    "secondaryCta": { "label": "Returns & refunds", "href": "/help/returns-and-refunds" }
+    "secondaryCta": { "label": "Returns & refunds", "href": "/returns" }
   }
 ]

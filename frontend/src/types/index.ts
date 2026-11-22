@@ -4,7 +4,8 @@ export interface Category {
   slug: string;
   name: string;
   tint: Tint;
-  icon: string; // key into the icon map in components/ui/icon-map.ts
+  icon?: string; // legacy, unused (categories now use photos)
+  image?: string;
   productCount: number;
   showInNav?: boolean;
 }
@@ -19,12 +20,14 @@ export interface Seller {
   shipsIn48hPct: number;
   returnRatePct: number;
   district: string;
+  image?: string;
 }
 
 export interface Variant {
   id: string;
   label: string; // e.g. "Midnight black"
   swatch?: string; // CSS colour for the swatch dot
+  image?: string;
 }
 
 export interface Product {
@@ -42,7 +45,7 @@ export interface Product {
   returnDays: 7 | 3;
   cod: boolean;
   tint: Tint;
-  icon: string;
+  icon?: string; // legacy, unused: product images are photos
   images?: string[];
   variants?: Variant[];
   about?: string[];
@@ -75,6 +78,7 @@ export interface Banner {
   headline: string;
   accent: string;
   copy: string;
+  image?: string;
   primaryCta: { label: string; href: string };
   secondaryCta?: { label: string; href: string };
 }
@@ -106,6 +110,13 @@ export interface OrderEvent {
 
 export type OrderStatus = "confirmed" | "packed" | "out-for-delivery" | "delivered" | "return-in-progress";
 
+export interface OrderItem {
+  productId: string;
+  title: string;
+  qty: number;
+  price: number;
+}
+
 export interface Order {
   id: string; // FT-YYMMDD-NNNN
   phone: string;
@@ -117,6 +128,8 @@ export interface Order {
   placedAt: string;
   eta?: string;
   events: OrderEvent[];
+  items?: OrderItem[];
+  district?: string;
 }
 
 export interface District {
@@ -128,4 +141,22 @@ export interface District {
 export interface LandingPage {
   slug: string;
   productId: string;
+  headline: string;
+  accent: string;
+  subcopy: string;
+  heroImage: string;
+  posterImage: string;
+  endsInSeconds: number;
+  upsell: { title: string; price: number; oldPrice: number };
+  features: { title: string; body: string }[];
+  reviews: { author: string; area: string; rating: number; text: string }[];
+  faq: { q: string; a: string }[];
+}
+
+export interface AssistantReply {
+  text: string;
+  productIds?: string[];
+  orderId?: string;
+  compare?: boolean;
+  chips?: string[];
 }
