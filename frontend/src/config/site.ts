@@ -1,0 +1,28 @@
+/**
+ * Client-supplied placeholders. Keep every unconfirmed value here and never invent one.
+ * Replace the bracketed strings when the client confirms the real values.
+ */
+export const placeholders = {
+  campaignDates: "[CAMPAIGN DATES]",
+  freeDeliveryAmount: "[AMOUNT]",
+  planPrice: "[PLAN PRICE]",
+  hotline: "[HOTLINE]",
+  supportEmail: "[SUPPORT EMAIL]",
+  dbid: "[DBID NUMBER]",
+  warrantyTerms: "[WARRANTY TERMS]",
+} as const;
+
+/**
+ * Numeric threshold for free-delivery vouchers (placeholder ৳[AMOUNT]).
+ * null = not confirmed by the client yet, so the free-delivery rule never triggers.
+ */
+export const FREE_DELIVERY_THRESHOLD: number | null = null;
+
+export const site = {
+  name: "Freya Trading",
+  domain: "freyatradingbd.com",
+  url: "https://freyatradingbd.com",
+  deliveryFee: { dhaka: 60, outside: 120 },
+  eta: { dhaka: "1–3 days", outside: "3–5 days" },
+  couriers: ["Pathao", "Steadfast", "RedX"],
+} as const;

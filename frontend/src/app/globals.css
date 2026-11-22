@@ -1,0 +1,135 @@
+@import "tailwindcss";
+
+/* Design tokens. Use these via Tailwind utilities (bg-brand, text-ink...). Never hard-code colours. */
+:root {
+  --brand: #f86b1b;
+  --brand-hover: #e85d0f;
+  --brand-soft: #fef5ee;
+  --ink: #15181d;
+  --muted: #6b7280;
+  --border: #e7e8ec;
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --slate: #414850;
+  --slate-deep: #2d3238;
+  --success: #1f9d55;
+  --success-soft: #edf8f2;
+  --warning: #c2410c;
+  --warning-soft: #fff1e6;
+  --danger: #be185d;
+  --danger-soft: #fce7f0;
+  --star: #f5a623;
+  --landing-bg: #f4f3ef;
+
+  --tint-peach: #f2dcd1;
+  --tint-sky: #dce5f5;
+  --tint-mint: #d2eaea;
+  --tint-lavender: #e7def3;
+  --tint-sand: #f1e4d1;
+  --tint-pink: #f1dde9;
+
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --radius-hero: 24px;
+  --shadow-float: 0 12px 40px -8px rgb(21 24 29 / 0.28);
+}
+
+/* Matte: flatter, lower-contrast slate surfaces. Easy to tweak once the client confirms the meaning. */
+:root[data-theme="matte"] {
+  --slate: #5a616a;
+  --slate-deep: #444a52;
+  --ink: #23272d;
+  --border: #ececef;
+  --shadow-float: 0 6px 18px -6px rgb(21 24 29 / 0.16);
+}
+
+@theme inline {
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-soft: var(--brand-soft);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--border);
+  --color-page: var(--bg);
+  --color-surface: var(--surface);
+  --color-slate: var(--slate);
+  --color-slate-deep: var(--slate-deep);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-star: var(--star);
+  --color-landing: var(--landing-bg);
+  --color-tint-peach: var(--tint-peach);
+  --color-tint-sky: var(--tint-sky);
+  --color-tint-mint: var(--tint-mint);
+  --color-tint-lavender: var(--tint-lavender);
+  --color-tint-sand: var(--tint-sand);
+  --color-tint-pink: var(--tint-pink);
+  --radius-control: var(--radius-control);
+  --radius-card: var(--radius-card);
+  --radius-hero: var(--radius-hero);
+  --shadow-float: var(--shadow-float);
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-inter-tight), var(--font-inter), system-ui, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+@utility container-page {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 1200px;
+  padding-inline: 16px;
+  @media (min-width: 1024px) {
+    padding-inline: 48px;
+  }
+}
+
+@utility eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

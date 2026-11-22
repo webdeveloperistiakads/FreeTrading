@@ -1,0 +1,89 @@
+"use client";
+
+import { useEffect, useId, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ChevronDown, Search } from "lucide-react";
+import { searchProducts } from "@/lib/api";
+import { formatMoney } from "@/lib/format";
+import { t } from "@/lib/messages";
+import type { Category, Product } from "@/types";
+
+export function SearchBar({ categories }: { categories: Category[] }) {
+  const router = useRouter();
+  const listId = useId();
+  const [q, setQ] = useState("");
+  const [cat, setCat] = useState("");
+  const [open, setOpen] = useState(false);
+  const [results, setResults] = useState<Product[]>([]);
+
+  useEffect(() => {
+    let live = true;
+    if (!q.trim()) {
+      setResults([]);
+      return;
+    }
+    const id = setTimeout(() => {
+      searchProducts(q).then((r) => live && setResults(r));
+    }, 150);
+    return () => {
+      live = false;
+      clearTimeout(id);
+    };
+  }, [q]);
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setOpen(false);
+    const params = new URLSearchParams({ q });
+    if (cat) params.set("c", cat);
+    router.push(`/search?${params.toString()}`);
+  };
+
+  return (
+    <form onSubmit={submit} role="search" className="relative flex h-11 w-full overflow-visible rounded-control border border-line bg-surface">
+      <label className="relative hidden items-center border-r border-line pl-3 pr-2 md:flex">
+        <span className="sr-only">Category</span>
+        <select value={cat} onChange={(e) => setCat(e.target.value)} className="appearance-none bg-transparent pr-5 text-[13px] font-medium outline-none">
+          <option value="">{t.header.allCategories}</option>
+          {categories.map((c) => (
+            <option key={c.slug} value={c.slug}>{c.name}</option>
+          ))}
+        </select>
+        <ChevronDown size={14} className="pointer-events-none absolute right-2 text-muted" aria-hidden="true" />
+      </label>
+      <input
+        value={q}
+        onChange={(e) => {
+          setQ(e.target.value);
+          setOpen(true);
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        placeholder={t.header.searchPlaceholder}
+        aria-label="Search products"
+        role="combobox"
+        aria-controls={listId}
+        aria-expanded={open && results.length > 0}
+        autoComplete="off"
+        className="min-w-0 flex-1 bg-transparent px-3 text-sm outline-none"
+      />
+      <button type="submit" className="m-1 flex items-center gap-1.5 rounded-lg bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover">
+        <Search size={16} aria-hidden="true" />
+        <span className="hidden sm:inline">{t.header.searchButton}</span>
+        <span className="sr-only sm:hidden">{t.header.searchButton}</span>
+      </button>
+      {open && results.length > 0 && (
+        <ul id={listId} className="absolute left-0 right-0 top-12 z-40 overflow-hidden rounded-card border border-line bg-surface shadow-float">
+          {results.map((p) => (
+            <li key={p.id}>
+              <a href={`/p/${p.slug}`} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-page">
+                <span className="line-clamp-1">{p.title}</span>
+                <span className="shrink-0 font-semibold">{formatMoney(p.price)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </form>
+  );
+}

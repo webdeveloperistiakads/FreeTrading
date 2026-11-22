@@ -1,0 +1,97 @@
+{
+  "utility": {
+    "cod": "Cash on delivery across Bangladesh",
+    "kyc": "Only KYC-verified sellers",
+    "sell": "Sell on Freya Trading",
+    "track": "Track order",
+    "help": "Help centre"
+  },
+  "header": {
+    "searchPlaceholder": "Search products, e.g. earbuds",
+    "searchButton": "Search",
+    "allCategories": "All categories",
+    "signIn": "Sign in",
+    "cart": "Cart",
+    "wishlist": "Wishlist"
+  },
+  "nav": {
+    "all": "All categories",
+    "flash": "Flash sale"
+  },
+  "hero": {
+    "pill": "COD · No advance payment. Ever.",
+    "h1a": "Verified sellers.",
+    "h1b": "Pay when it arrives.",
+    "copy": "Shop from KYC-checked sellers across Bangladesh. See the delivery fee and the return window before you order, then pay the rider in cash.",
+    "start": "Start shopping",
+    "how": "How cash on delivery works",
+    "flashEyebrow": "Flash sale · Ends in",
+    "flashCopy": "Up to 40% off · limited stock",
+    "sellersEyebrow": "For sellers",
+    "sellersCopy": "Sell to every district. We book the courier.",
+    "sellersCta": "Open your store"
+  },
+  "trust": [
+    { "title": "Verified sellers", "body": "Every seller is checked with NID or trade licence before they can list." },
+    { "title": "Cash on delivery", "body": "Pay the rider when the parcel is in your hands. No advance payment." },
+    { "title": "Return window shown", "body": "Every product shows its return window. Refunds within 10 days." },
+    { "title": "Track without login", "body": "Follow any order with your phone number and order ID." }
+  ],
+  "sections": {
+    "shopByCategory": "Shop by category",
+    "allCategoriesLink": "All categories",
+    "flashSale": "Flash Sale",
+    "flashEnding": "Ending in",
+    "seeAllDeals": "See all deals",
+    "bestSellers": "Best sellers this week",
+    "loadMore": "Load more products"
+  },
+  "promo": {
+    "dateEyebrow": "Date campaign",
+    "dateTitle": "The 11.11 Mega Sale",
+    "dateCopy": "vouchers from verified stores",
+    "freeEyebrow": "Free delivery voucher",
+    "freeTitle": "Applied at checkout. One per customer."
+  },
+  "sellerBanner": {
+    "eyebrow": "Seller Center",
+    "title": "Your shop, delivered to all 64 districts.",
+    "copy": "List your products, and we send each order to Pathao, Steadfast or RedX with one click. Customers pay the courier; you get paid after delivery, minus the commission.",
+    "cta": "Register as a seller",
+    "steps": [
+      { "title": "Register with KYC", "body": "NID or trade licence, plus your bank or bKash details for payouts." },
+      { "title": "List your products", "body": "Titles, variants, stock and photos." },
+      { "title": "Book the courier", "body": "Send each order to Pathao, Steadfast or RedX in one click." },
+      { "title": "Get paid", "body": "Payout after delivery, with a clear statement of commission." }
+    ]
+  },
+  "product": {
+    "delivery": "Delivery {dhaka} in Dhaka · {outside} outside",
+    "cod": "COD",
+    "returnN": "{n}-day return",
+    "reviews": "delivered-order reviews",
+    "onlyLeft": "Only {n} left",
+    "codReturn": "COD · {n}-day return"
+  },
+  "footer": {
+    "tagline": "A trust-first marketplace for Bangladesh. Verified sellers, cash on delivery, and the fee and return window on every product.",
+    "care": "Customer care",
+    "company": "Freya Trading",
+    "sell": "Sell with us",
+    "partners": "Delivery partners",
+    "payment": "Payment",
+    "registered": "Registered e-commerce business",
+    "ccms": "Complaint portal (CCMS)",
+    "later": "bKash · Nagad · Card — later"
+  },
+  "comingSoon": {
+    "title": "Coming soon",
+    "body": "This part of Freya Trading is on its way. Meanwhile, you can keep shopping with cash on delivery.",
+    "cta": "Back to the store"
+  },
+  "common": {
+    "noPaymentEver": "No advance payment. Ever.",
+    "comingLater": "Coming later",
+    "addToCart": "Add to cart"
+  }
+}

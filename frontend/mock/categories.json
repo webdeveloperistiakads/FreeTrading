@@ -1,0 +1,14 @@
+[
+  { "slug": "electronics", "name": "Electronics", "tint": "sky", "icon": "headphones", "productCount": 248, "showInNav": true },
+  { "slug": "mobiles", "name": "Mobiles", "tint": "peach", "icon": "smartphone", "productCount": 186, "showInNav": true },
+  { "slug": "fashion", "name": "Fashion", "tint": "pink", "icon": "shirt", "productCount": 412, "showInNav": true },
+  { "slug": "bags-shoes", "name": "Bags & shoes", "tint": "sand", "icon": "backpack", "productCount": 164, "showInNav": false },
+  { "slug": "home-kitchen", "name": "Home & kitchen", "tint": "mint", "icon": "cooking-pot", "productCount": 330, "showInNav": true },
+  { "slug": "furniture", "name": "Furniture", "tint": "lavender", "icon": "sofa", "productCount": 92, "showInNav": false },
+  { "slug": "beauty", "name": "Beauty", "tint": "pink", "icon": "sparkles", "productCount": 275, "showInNav": true },
+  { "slug": "groceries", "name": "Groceries", "tint": "mint", "icon": "apple", "productCount": 301, "showInNav": true },
+  { "slug": "watches", "name": "Watches", "tint": "lavender", "icon": "watch", "productCount": 118, "showInNav": true },
+  { "slug": "sports", "name": "Sports", "tint": "sky", "icon": "dumbbell", "productCount": 143, "showInNav": true },
+  { "slug": "books", "name": "Books", "tint": "sand", "icon": "book-open", "productCount": 207, "showInNav": false },
+  { "slug": "baby-kids", "name": "Baby & kids", "tint": "peach", "icon": "baby", "productCount": 129, "showInNav": true }
+]
