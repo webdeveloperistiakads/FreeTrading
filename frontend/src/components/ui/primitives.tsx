@@ -124,7 +124,7 @@ export function SegmentedControl<T extends string>({
           onClick={() => onChange(o)}
           className={cn(
             "rounded-full border px-4 py-1.5 text-[13px] font-semibold transition-colors",
-            o === value ? "border-ink bg-ink text-white" : "border-line bg-surface text-ink hover:border-ink/40",
+            o === value ? "border-ink bg-strong text-white" : "border-line bg-surface text-ink hover:border-ink/40",
           )}
         >
           {o}

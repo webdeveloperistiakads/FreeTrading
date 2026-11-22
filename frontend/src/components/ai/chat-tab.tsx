@@ -160,7 +160,7 @@ export function ChatTab() {
           <button type="button" onClick={() => camRef.current?.click()} aria-label="Take a photo" className="flex size-10 shrink-0 items-center justify-center rounded-full text-white" style={{ background: settings.accent }}><Camera size={20} aria-hidden="true" /></button>
           <button type="button" onClick={() => galRef.current?.click()} aria-label="Choose from gallery" className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line"><GalleryIcon size={20} aria-hidden="true" /></button>
           <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Type what you're looking for…" aria-label="Message" className="min-w-0 flex-1 rounded-full border border-line bg-surface px-4 py-2.5 text-sm" />
-          <button type="submit" aria-label="Send" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-ink text-white"><PaperPlaneTilt size={20} weight="fill" aria-hidden="true" /></button>
+          <button type="submit" aria-label="Send" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-strong text-white"><PaperPlaneTilt size={20} weight="fill" aria-hidden="true" /></button>
         </form>
         <p className="mt-2 text-center text-[11px] text-muted">AI can make mistakes. Check price and stock on the product page.</p>
       </div>

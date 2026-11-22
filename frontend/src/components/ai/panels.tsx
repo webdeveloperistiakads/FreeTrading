@@ -81,7 +81,7 @@ export function AccountTab() {
   return (
     <div className="h-full space-y-5 overflow-y-auto p-4">
       <div className="flex items-center gap-3 rounded-card border border-line p-3">
-        <span className="flex size-12 items-center justify-center rounded-full bg-ink font-display font-extrabold text-white">{MOCK_USER.initials}</span>
+        <span className="flex size-12 items-center justify-center rounded-full bg-strong font-display font-extrabold text-white">{MOCK_USER.initials}</span>
         <div className="flex-1"><div className="font-semibold">{MOCK_USER.name}</div><div className="text-xs text-muted">{MOCK_USER.phone.replace(/\d{3}$/, "").replace(/(\+880 \d{4} )\d{3}/, "$1••• ")}678</div><div className="text-xs font-semibold text-success">Phone verified</div></div>
         <Link href="/account/profile" className="rounded-control border border-line px-3 py-1.5 text-xs font-semibold">Profile</Link>
       </div>
@@ -134,7 +134,7 @@ export function CustomiseView() {
           <legend className="mb-2 text-sm font-medium">{label}</legend>
           <div role="radiogroup" className="flex gap-2">
             {options.map((o) => (
-              <button key={o} type="button" role="radio" aria-checked={settings[key] === o} onClick={() => updateSettings({ [key]: o } as never)} className={cn("rounded-full border px-4 py-1.5 text-sm font-semibold", settings[key] === o ? "border-ink bg-ink text-white" : "border-line")}>{o}</button>
+              <button key={o} type="button" role="radio" aria-checked={settings[key] === o} onClick={() => updateSettings({ [key]: o } as never)} className={cn("rounded-full border px-4 py-1.5 text-sm font-semibold", settings[key] === o ? "border-ink bg-strong text-white" : "border-line")}>{o}</button>
             ))}
           </div>
         </fieldset>

@@ -111,7 +111,7 @@ export function LandingView({ page, product, endsAt }: { page: LandingPage; prod
           <h2 id="video" className="text-[28px]">Watch it in 30 seconds</h2>
           <button type="button" onClick={() => setVideo(true)} aria-label="Play video" className="relative block w-full overflow-hidden rounded-hero">
             <Photo src={page.posterImage} alt="" label="Video" sizes="900px" className="aspect-video" />
-            <span className="absolute inset-0 flex items-center justify-center bg-ink/35"><span className="flex size-20 items-center justify-center rounded-full bg-brand text-white"><Play size={34} weight="fill" aria-hidden="true" /></span></span>
+            <span className="absolute inset-0 flex items-center justify-center bg-overlay/35"><span className="flex size-20 items-center justify-center rounded-full bg-brand text-white"><Play size={34} weight="fill" aria-hidden="true" /></span></span>
           </button>
           <Modal open={video} onOpenChange={setVideo} title="Product video"><Photo src={page.posterImage} alt="" label="Video" className="aspect-video rounded-card" /><p className="mt-3 text-sm text-muted">The product video will be added here.</p></Modal>
         </section>

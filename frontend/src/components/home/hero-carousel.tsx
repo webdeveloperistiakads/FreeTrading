@@ -75,7 +75,7 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
       {b.image && (
         <>
           <Photo key={b.id} src={b.image} alt="" label="" sizes="900px" priority={i === 0} className="absolute inset-0 bg-transparent" />
-          <span aria-hidden="true" className="absolute inset-0 bg-ink/70" />
+          <span aria-hidden="true" className="absolute inset-0 bg-overlay/70" />
         </>
       )}
       <div className="relative grid items-center gap-8 md:grid-cols-[1.25fr_1fr]" role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${banners.length}`}>

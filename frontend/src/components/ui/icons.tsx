@@ -22,6 +22,7 @@ export {
   List,
   LockSimple,
   MagnifyingGlass,
+  Moon,
   MapPin,
   Minus,
   Money,

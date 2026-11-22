@@ -9,7 +9,7 @@ export default function LandingLayout({ children }: { children: React.ReactNode 
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
           <Link href="/" aria-label="Freya Trading home"><Logo /></Link>
-          <span className="rounded-full bg-ink px-3 py-1.5 text-xs font-semibold text-white">Cash on delivery</span>
+          <span className="rounded-full bg-strong px-3 py-1.5 text-xs font-semibold text-white">Cash on delivery</span>
         </div>
       </header>
       <main id="main">{children}</main>

@@ -51,7 +51,7 @@ function Gallery({ product, variantImage }: { product: Product; variantImage?: s
         </div>
         {off > 0 && <span className="absolute left-3 top-3 rounded-full bg-brand px-3 py-1 text-xs font-bold text-white">-{off}%</span>}
         <div className="absolute bottom-3 left-3 flex gap-2">
-          <span className="flex items-center gap-1 rounded-full bg-ink/85 px-2.5 py-1 text-[11px] font-semibold text-white"><SealCheck size={14} weight="fill" aria-hidden="true" /> Authentic</span>
+          <span className="flex items-center gap-1 rounded-full bg-overlay/85 px-2.5 py-1 text-[11px] font-semibold text-white"><SealCheck size={14} weight="fill" aria-hidden="true" /> Authentic</span>
           <span className="rounded-full bg-success px-2.5 py-1 text-[11px] font-semibold text-white">COD available</span>
         </div>
       </div>
@@ -66,7 +66,7 @@ function Gallery({ product, variantImage }: { product: Product; variantImage?: s
         <li>
           <button type="button" onClick={() => setVideo(true)} aria-label="Play product video" className="relative block size-16 overflow-hidden rounded-lg border-2 border-line md:size-[72px]">
             <Photo src={images[1] ?? images[0]} alt="" label="" sizes="72px" className="size-full" />
-            <span className="absolute inset-0 flex items-center justify-center bg-ink/45 text-white"><Play size={22} weight="fill" aria-hidden="true" /></span>
+            <span className="absolute inset-0 flex items-center justify-center bg-overlay/45 text-white"><Play size={22} weight="fill" aria-hidden="true" /></span>
           </button>
         </li>
       </ul>
@@ -142,7 +142,7 @@ function Sidebar({ product, seller }: { product: Product; seller: Seller }) {
       </div>
       <div className="rounded-card border border-line bg-surface p-5">
         <div className="flex items-center gap-3">
-          <span className="flex size-12 items-center justify-center rounded-full bg-ink font-display font-extrabold text-white">{seller.initials}</span>
+          <span className="flex size-12 items-center justify-center rounded-full bg-strong font-display font-extrabold text-white">{seller.initials}</span>
           <div>
             <div className="font-semibold">{seller.name}</div>
             <div className="flex items-center gap-1 text-xs font-semibold text-success"><SealCheck size={16} weight="fill" aria-hidden="true" /> Verified · KYC checked</div>

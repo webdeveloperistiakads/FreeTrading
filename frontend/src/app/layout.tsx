@@ -33,7 +33,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="deep" className={`${jakarta.variable} ${taka.variable}`} suppressHydrationWarning>
+    <html lang="en" data-theme="matte" className={`${jakarta.variable} ${taka.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("ft-theme");if(t==="deep"||t==="matte")document.documentElement.dataset.theme=t}catch(e){}` }} />
+      </head>
       <body suppressHydrationWarning>
         {children}
         <Toaster />

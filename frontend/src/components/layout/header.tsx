@@ -45,7 +45,7 @@ export function Header({ categories }: { categories: Category[] }) {
           <ThemeToggle />
           {onAccount ? (
             <Link href="/account/orders" className="hidden items-center gap-2 whitespace-nowrap text-sm font-semibold sm:flex" aria-label={`Account: ${MOCK_USER.name}`}>
-              <span className="flex size-8 items-center justify-center rounded-full bg-ink text-xs font-bold text-white">{MOCK_USER.initials}</span>
+              <span className="flex size-8 items-center justify-center rounded-full bg-strong text-xs font-bold text-white">{MOCK_USER.initials}</span>
               {MOCK_USER.name}
             </Link>
           ) : (
@@ -58,7 +58,7 @@ export function Header({ categories }: { categories: Category[] }) {
             <Heart size={20} />
             {mounted && wishCount > 0 && <span className="absolute right-0 top-0 flex size-4 items-center justify-center rounded-full bg-brand text-[10px] font-bold text-white">{wishCount}</span>}
           </Link>
-          <button type="button" onClick={() => setOpen(true)} className="flex h-10 items-center gap-2 rounded-control bg-ink px-3 text-sm font-semibold text-white hover:bg-slate-deep md:px-4" aria-label={`${t.header.cart}${mounted ? `, ${cartCount} items` : ""}`}>
+          <button type="button" onClick={() => setOpen(true)} className="flex h-10 items-center gap-2 rounded-control bg-strong px-3 text-sm font-semibold text-white hover:bg-slate-deep md:px-4" aria-label={`${t.header.cart}${mounted ? `, ${cartCount} items` : ""}`}>
             <ShoppingCartSimple size={20} aria-hidden="true" />
             <span className="hidden sm:inline">{t.header.cart}</span>
             {mounted && cartCount > 0 && <span className="flex size-5 items-center justify-center rounded-full bg-brand text-[11px] font-bold">{cartCount}</span>}

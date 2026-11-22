@@ -5,7 +5,9 @@
   --brand: #f86b1b;
   --brand-hover: #e85d0f;
   --brand-soft: #fef5ee;
-  --ink: #15181d;
+  --ink: #15181d; /* TEXT colour. Use `strong` for solid dark surfaces. */
+  --strong: #15181d; /* solid dark surface (dark buttons, badges) */
+  --overlay: #15181d; /* scrims over photos */
   --muted: #4b5563; /* secondary text */
   --border: #e7e8ec;
   --bg: #f4f5f7;
@@ -34,20 +36,42 @@
   --shadow-float: 0 12px 40px -8px rgb(21 24 29 / 0.28);
 }
 
-/* Matte: flatter, lower-contrast slate surfaces. Easy to tweak once the client confirms the meaning. */
-:root[data-theme="matte"] {
-  --slate: #5a616a;
-  --slate-deep: #444a52;
-  --ink: #23272d;
-  --border: #ececef;
-  --shadow-float: 0 6px 18px -6px rgb(21 24 29 / 0.16);
+/* Deep = dark charcoal theme. Matte (the default :root above) = light theme. */
+:root[data-theme="deep"] {
+  color-scheme: dark;
+  --ink: #f1f3f5;
+  --strong: #2e343c;
+  --overlay: #0b0d10;
+  --muted: #a3a9b3;
+  --border: #2b3038;
+  --bg: #121418;
+  --surface: #1a1d22;
+  --slate: #262a31;
+  --slate-deep: #0d0f12;
+  --brand-soft: #2a1a12;
+  --success-soft: #14301f;
+  --warning-soft: #3a2314;
+  --danger-soft: #3a1626;
+  --landing-bg: #101215;
+  --tint-peach: #3a2a22;
+  --tint-sky: #222c3c;
+  --tint-mint: #1f3333;
+  --tint-lavender: #2d2740;
+  --tint-sand: #382f22;
+  --tint-pink: #3a2433;
+  --shadow-float: 0 12px 40px -8px rgb(0 0 0 / 0.7);
 }
+
+/* Lets components write dark:hidden / dark:inline-flex for the Deep theme. */
+@custom-variant dark (&:where([data-theme="deep"], [data-theme="deep"] *));
 
 @theme inline {
   --color-brand: var(--brand);
   --color-brand-hover: var(--brand-hover);
   --color-brand-soft: var(--brand-soft);
   --color-ink: var(--ink);
+  --color-strong: var(--strong);
+  --color-overlay: var(--overlay);
   --color-muted: var(--muted);
   --color-line: var(--border);
   --color-page: var(--bg);
@@ -169,3 +193,17 @@ html {
     scroll-behavior: auto !important;
   }
 }
+
+/* Theme switch: the new theme is revealed by a circle (clip-path is animated in theme-toggle.tsx). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 2;
+}
+

@@ -21,7 +21,7 @@ export function CategoryNav({ categories }: { categories: Category[] }) {
           aria-expanded={open}
           aria-controls="mega-menu"
           onClick={() => setOpen((o) => !o)}
-          className="flex h-9 shrink-0 items-center gap-2 rounded-full bg-ink px-4 text-[13px] font-semibold text-white"
+          className="flex h-9 shrink-0 items-center gap-2 rounded-full bg-strong px-4 text-[13px] font-semibold text-white"
         >
           <List size={18} aria-hidden="true" />
           {t.nav.all}

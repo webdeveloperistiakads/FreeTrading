@@ -179,7 +179,7 @@ export function Listing({ base, sellers, categories, lockSeller }: Props) {
           <nav aria-label="Pagination" className="flex items-center justify-center gap-2 pt-2">
             <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} aria-label="Previous page"><CaretLeft size={18} /></Button>
             {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
-              <button key={n} type="button" onClick={() => setPage(n)} aria-current={n === page ? "page" : undefined} className={`size-9 rounded-control text-sm font-semibold ${n === page ? "bg-ink text-white" : "border border-line bg-surface hover:border-ink"}`}>{n}</button>
+              <button key={n} type="button" onClick={() => setPage(n)} aria-current={n === page ? "page" : undefined} className={`size-9 rounded-control text-sm font-semibold ${n === page ? "bg-strong text-white" : "border border-line bg-surface hover:border-ink"}`}>{n}</button>
             ))}
             <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} aria-label="Next page"><CaretRight size={18} /></Button>
           </nav>

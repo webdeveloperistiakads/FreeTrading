@@ -34,7 +34,7 @@ export default async function SellerPage({ params }: { params: Promise<{ slug: s
         <Photo src={seller.image} alt={`${seller.name} storefront`} label={seller.name} sizes="1200px" className="h-36 w-full md:h-48" />
         <div className="flex flex-col gap-5 p-6 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-4">
-            <span className="flex size-16 items-center justify-center rounded-full bg-ink font-display text-xl font-extrabold text-white">{seller.initials}</span>
+            <span className="flex size-16 items-center justify-center rounded-full bg-strong font-display text-xl font-extrabold text-white">{seller.initials}</span>
             <div>
               <h1 className="text-[28px] md:text-[32px]">{seller.name}</h1>
               <p className="mt-1 flex flex-wrap items-center gap-3 text-sm text-muted">

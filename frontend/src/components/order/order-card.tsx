@@ -31,7 +31,7 @@ export function TrackResult({ order }: { order: Order }) {
           <div className="text-lg font-bold">{order.id}</div>
           <div className="text-sm text-white/80">{order.title}</div>
         </div>
-        <StatusChip tone={statusTone[order.status]} className="bg-white text-ink">{statusLabel[order.status]}</StatusChip>
+        <StatusChip tone={statusTone[order.status]} className="bg-surface text-ink">{statusLabel[order.status]}</StatusChip>
       </header>
       <div className="space-y-6 p-5">
         <div className="overflow-x-auto"><div className="min-w-[560px]"><OrderTimeline events={order.events} orientation="horizontal" /></div></div>

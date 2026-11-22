@@ -22,7 +22,7 @@ export function Drawer({ open, onOpenChange, title, children, side = "right" }: 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-ink/50" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-overlay/50" />
         <Dialog.Content
           aria-describedby={undefined}
           className={cn(
@@ -47,7 +47,7 @@ export function Modal({ open, onOpenChange, title, children }: OverlayProps) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-ink/50" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-overlay/50" />
         <Dialog.Content
           aria-describedby={undefined}
           className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-32px)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-hero bg-surface p-6 shadow-float"
@@ -134,7 +134,7 @@ export function Toaster() {
           key={t.id}
           className={cn(
             "pointer-events-auto flex items-center gap-2 rounded-control px-4 py-3 text-sm font-semibold text-white shadow-float",
-            t.tone === "success" ? "bg-ink" : "bg-danger",
+            t.tone === "success" ? "bg-strong" : "bg-danger",
           )}
         >
           {t.tone === "success" ? <Check size={16} weight="bold" aria-hidden="true" /> : <WarningCircle size={16} weight="bold" aria-hidden="true" />}

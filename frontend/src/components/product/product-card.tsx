@@ -8,6 +8,7 @@ import { Money, MoneyText } from "@/components/ui/money";
 import { fmt, t } from "@/lib/messages";
 import { site } from "@/config/site";
 import { ProductImage } from "@/components/ui/product-image";
+import { FloatCard } from "@/components/ui/float-card";
 import { useWishlist } from "@/lib/stores";
 import { useToast } from "@/components/ui/overlays";
 import type { Product, Seller } from "@/types";
@@ -43,7 +44,7 @@ function WishlistButton({ product }: { product: Product }) {
         toggle(product.id);
         push(on ? "Removed from wishlist" : "Saved to wishlist");
       }}
-      className="absolute right-2.5 top-2.5 flex size-8 items-center justify-center rounded-full bg-white/90 hover:bg-white"
+      className="absolute right-2.5 top-2.5 flex size-8 items-center justify-center rounded-full bg-surface/90 hover:bg-surface"
     >
       <Heart size={18} weight={on ? "fill" : "regular"} className={on ? "text-brand" : "text-ink"} />
     </button>
@@ -56,20 +57,23 @@ export function ProductCard({ product, seller, variant = "default" }: Props) {
 
   if (variant === "mini") {
     return (
-      <Link href={href} className="block overflow-hidden rounded-card border border-line bg-surface">
+      <FloatCard seed={product.id} className="h-full" tilt={4}>
+        <Link href={href} className="block h-full overflow-hidden rounded-card border border-line bg-surface shadow-[0_10px_24px_-16px_rgb(21_24_29/0.35)]">
         <ProductImage product={product} className="aspect-square" />
         <div className="space-y-1 p-3">
           <h3 className="line-clamp-2">{product.title}</h3>
           <Money amount={product.price} className="block font-bold" />
           <div className="text-[11px] text-muted">{fmt(t.product.codReturn, { n: product.returnDays })}</div>
         </div>
-      </Link>
+        </Link>
+      </FloatCard>
     );
   }
 
   const flash = variant === "flash" && product.flash;
   return (
-    <div className="relative overflow-hidden rounded-card border border-line bg-surface">
+    <FloatCard seed={product.id} className="h-full" tilt={4}>
+    <div className="relative h-full overflow-hidden rounded-card border border-line bg-surface shadow-[0_10px_24px_-16px_rgb(21_24_29/0.35)]">
       <Link href={href} className="block">
         <div className="relative">
           <ProductImage product={product} className={flash ? "aspect-[4/3]" : "aspect-square"} />
@@ -117,5 +121,6 @@ export function ProductCard({ product, seller, variant = "default" }: Props) {
       </Link>
       <WishlistButton product={product} />
     </div>
+    </FloatCard>
   );
 }

@@ -38,7 +38,7 @@ export function FreyaAI() {
             </div>
             <div role="tablist" className="mt-3 flex gap-1 rounded-full bg-white/10 p-1">
               {tabs.map(([k, label]) => (
-                <button key={k} role="tab" aria-selected={tab === k && !customising} onClick={() => setTab(k)} className={cn("flex-1 rounded-full py-1.5 text-xs font-semibold", tab === k && !customising ? "bg-white text-ink" : "text-white/80")}>{label}</button>
+                <button key={k} role="tab" aria-selected={tab === k && !customising} onClick={() => setTab(k)} className={cn("flex-1 rounded-full py-1.5 text-xs font-semibold", tab === k && !customising ? "bg-surface text-ink" : "text-white/80")}>{label}</button>
               ))}
             </div>
           </header>
@@ -64,7 +64,7 @@ export function FreyaAI() {
         style={{ background: open ? "var(--ink)" : "transparent" }}
       >
         {open ? <X size={26} aria-hidden="true" /> : <Image src="/brand/favicon.png" alt="" width={56} height={56} className="size-14 rounded-full" />}
-        {!open && <span className="absolute -right-1 -top-1 rounded-full bg-ink px-1.5 py-0.5 text-[10px] font-bold">+ AI</span>}
+        {!open && <span className="absolute -right-1 -top-1 rounded-full bg-strong px-1.5 py-0.5 text-[10px] font-bold">+ AI</span>}
       </button>
     </div>
   );
