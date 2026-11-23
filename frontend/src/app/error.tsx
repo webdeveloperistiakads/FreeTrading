@@ -1,19 +1,23 @@
 "use client";
 
-import { ButtonLink, Button } from "@/components/ui/button";
-import { Logo } from "@/components/ui/logo";
+import { useEffect } from "react";
+import { ClientChrome } from "@/components/errors/ClientChrome";
+import { ServerErrorView } from "@/components/errors/ErrorViews";
 
-export default function ErrorPage({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+/** Unexpected crash inside a page. Shows the 500 screen with an error reference built from the digest. */
+export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => {
+    console.error(error);
+    document.title = "Something went wrong · Freya Trading";
+    const meta = document.createElement("meta");
+    meta.name = "robots";
+    meta.content = "noindex,nofollow";
+    document.head.appendChild(meta);
+    return () => meta.remove();
+  }, [error]);
   return (
-    <div className="container-page flex min-h-screen flex-col items-center justify-center gap-4 text-center">
-      <Logo />
-      <p className="eyebrow text-brand">Something went wrong</p>
-      <h1 className="text-4xl md:text-5xl">We hit a problem.</h1>
-      <p className="max-w-md text-muted">Please try again. Your cart and wishlist are safe.</p>
-      <div className="flex gap-3">
-        <Button onClick={reset}>Try again</Button>
-        <ButtonLink href="/" variant="outline">Back to the store</ButtonLink>
-      </div>
-    </div>
+    <ClientChrome>
+      <ServerErrorView digest={error.digest ?? error.message} onRetry={reset} />
+    </ClientChrome>
   );
 }

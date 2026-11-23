@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Link } from "next-view-transitions";
+import { Link } from "@/lib/view-transitions";
 import { FREE_DELIVERY_AT } from "@/config/site";
 import { maxQty } from "@/lib/pricing";
 import { useCart, useWishlist } from "@/lib/stores";

@@ -1,4 +1,4 @@
-import { Link } from "next-view-transitions";
+import { Link } from "@/lib/view-transitions";
 import { Logo } from "@/components/ui/logo";
 import { placeholders, site } from "@/config/site";
 

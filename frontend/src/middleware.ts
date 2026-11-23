@@ -1,0 +1,32 @@
+import { NextResponse, type NextRequest } from "next/server";
+import removed from "../mock/removed-products.json";
+
+const removedSlugs = new Set(removed.map((r) => r.slug));
+
+/**
+ *  - NEXT_PUBLIC_MAINTENANCE=true: every page is served as /maintenance with status 503 and Retry-After.
+ *  - A product that was removed for good is served with status 410 (the product page draws the "left the shelf" screen).
+ */
+export function middleware(req: NextRequest) {
+  const { pathname } = req.nextUrl;
+
+  if (process.env.NEXT_PUBLIC_MAINTENANCE === "true") {
+    const end = Date.parse(process.env.NEXT_PUBLIC_MAINTENANCE_END ?? "");
+    const retry = Number.isFinite(end) ? Math.max(60, Math.ceil((end - Date.now()) / 1000)) : 3600;
+    const url = req.nextUrl.clone();
+    url.pathname = "/maintenance";
+    url.search = "";
+    return NextResponse.rewrite(url, { status: 503, headers: { "Retry-After": String(retry), "Cache-Control": "no-store" } });
+  }
+
+  const m = /^\/p\/([^/]+)\/?$/.exec(pathname);
+  if (m && removedSlugs.has(decodeURIComponent(m[1] as string))) {
+    return NextResponse.rewrite(req.nextUrl.clone(), { status: 410, headers: { "Cache-Control": "no-store" } });
+  }
+  return NextResponse.next();
+}
+
+export const config = {
+  // pages only: not Next internals, API routes or files with an extension
+  matcher: ["/((?!_next/|api/|brand/|images/|.*\\..*).*)"],
+};

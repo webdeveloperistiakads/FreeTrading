@@ -1,6 +1,6 @@
 "use client";
 
-import { Link } from "next-view-transitions";
+import { Link } from "@/lib/view-transitions";
 import { usePathname } from "next/navigation";
 import { MOCK_USER } from "@/lib/api";
 import { useEffect, useState } from "react";

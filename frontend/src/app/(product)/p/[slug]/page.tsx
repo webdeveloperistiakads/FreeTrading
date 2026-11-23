@@ -4,8 +4,10 @@ import { getAllSlugs, getCategories, getHomeData, getProduct, getProducts, getQu
 import { site } from "@/config/site";
 import { ProductTop } from "@/components/product/product-top";
 import { ProductTabs } from "@/components/product/product-tabs";
-import { ProductCard } from "@/components/product/product-card";
+import { ProductCard } from "@/components/product/ProductCard";
 import { Breadcrumb } from "@/components/ui/overlays";
+import { GoneView } from "@/components/errors/ErrorViews";
+import removed from "../../../../../mock/removed-products.json";
 
 export async function generateStaticParams() {
   return (await getAllSlugs()).products.map((slug) => ({ slug }));
@@ -13,6 +15,8 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
+  const gone = removed.find((r) => r.slug === slug);
+  if (gone) return { title: "Product no longer available", robots: { index: false, follow: false } };
   const p = await getProduct(slug);
   if (!p) return {};
   const description = `${p.title}. Cash on delivery, ${p.returnDays}-day return, delivery ৳60 in Dhaka and ৳120 outside.`;
@@ -21,6 +25,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  // Removed for good: middleware answers with HTTP 410, this draws the "left the shelf" screen.
+  const gone = removed.find((r) => r.slug === slug);
+  if (gone) {
+    const [sellerOfGone, similar] = await Promise.all([getSeller(gone.sellerSlug), getProducts({ filters: { category: gone.categorySlug }, sort: "best", pageSize: 12 })]);
+    return <GoneView product={{ title: gone.title, price: gone.price, image: gone.image, categorySlug: gone.categorySlug, sellerName: sellerOfGone?.name ?? "Verified seller" }} similar={similar.items.filter((x) => x.images?.length)} chrome={190} />;
+  }
   const product = await getProduct(slug);
   if (!product) notFound();
   const [seller, categories, reviews, questions, home, more] = await Promise.all([
@@ -68,8 +78,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       {others.length > 0 && (
         <section aria-labelledby="more" className="space-y-4">
           <h2 id="more" className="text-[22px]">More from {seller.name}</h2>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
-            {others.map((p) => <ProductCard key={p.id} product={p} variant="mini" />)}
+          <div className="pc-grid">
+            {others.map((p) => <ProductCard key={p.id} product={p} seller={seller} />)}
           </div>
         </section>
       )}

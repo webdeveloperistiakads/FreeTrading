@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { animate, motion, useMotionValue, useReducedMotion, useSpring, useTransform, type AnimationPlaybackControls, type MotionValue } from "framer-motion";
 import { siFacebook, siInstagram, siMastercard, siVisa, siWhatsapp, siYoutube } from "simple-icons";
-import { Link } from "next-view-transitions";
+import { Link } from "@/lib/view-transitions";
 import { placeholders } from "@/config/site";
 import { ArrowUp, CaretDown, Check, EnvelopeSimple, Phone } from "@/components/ui/icons";
 import { LiquidButton } from "@/components/ui/LiquidButton";

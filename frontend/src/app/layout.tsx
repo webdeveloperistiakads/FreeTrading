@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Noto_Sans_Bengali } from "next/font/google";
-import { ViewTransitions } from "next-view-transitions";
+import { ViewTransitions } from "@/lib/view-transitions";
 import { Toaster } from "@/components/ui/overlays";
 import { SplashLoader } from "@/components/loading/SplashLoader";
+import { OfflineGate } from "@/components/errors/OfflineGate";
 import { RouteProgress } from "@/components/ui/route-progress";
 import { NavMarkers } from "@/components/ui/nav-markers";
 import { site } from "@/config/site";
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body suppressHydrationWarning>
         <SplashLoader />
+        <OfflineGate />
         <RouteProgress />
         <NavMarkers />
         {children}

@@ -1,4 +1,4 @@
-import { Link } from "next-view-transitions";
+import { Link } from "@/lib/view-transitions";
 import { Check } from "@/components/ui/icons";
 import { t } from "@/lib/messages";
 

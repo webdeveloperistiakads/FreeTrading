@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Link, useTransitionRouter } from "next-view-transitions";
+import { Link, useTransitionRouter } from "@/lib/view-transitions";
 import { applyVoucher, getCartRecommendations, getProductsByIds, getSellers } from "@/lib/api";
 import { etaRange, deliveryFee, splitParcels, totals, vouchers } from "@/lib/pricing";
 import { useCart, useLocation } from "@/lib/stores";
