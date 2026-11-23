@@ -86,4 +86,4 @@ export {
   Baby,
 } from "@phosphor-icons/react/ssr";
 
-export { House, Bell, Copy, ArrowClockwise, Drop } from "@phosphor-icons/react/ssr";
+export { DotsThree, SignOut, SquaresFour, House, Bell, Copy, ArrowClockwise, Drop, Buildings, GlobeHemisphereEast, CaretDown as ChevronDown, Printer, DownloadSimple, CalendarBlank, Money as MoneyBill, Pill, Thermometer, CloudRain, Heartbeat, Smiley, UploadSimple, FileText, ArrowUpRight, Fire, ShoppingCart, WhatsappLogo, Phone as PhoneIcon, FacebookLogo, InstagramLogo, YoutubeLogo } from "@phosphor-icons/react/ssr";

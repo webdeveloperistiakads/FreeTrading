@@ -1,21 +1,9 @@
-import type { Metadata } from "next";
-import { Suspense } from "react";
-import { CheckoutHeader } from "@/components/checkout/checkout-header";
-import { OrderSuccess } from "@/components/checkout/order-success";
-import { FooterCompact } from "@/components/layout/footer";
+import { notFound, redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Order placed", robots: { index: false } };
-
-export default function OrderSuccessPage() {
-  return (
-    <>
-      <CheckoutHeader step={3} />
-      <main id="main" className="container-page py-10">
-        <Suspense>
-          <OrderSuccess />
-        </Suspense>
-      </main>
-      <FooterCompact />
-    </>
-  );
+/** Old link style /order/success?o=ID1,ID2 now goes to /order/success/ID1. */
+export default async function OldOrderSuccess({ searchParams }: { searchParams: Promise<{ o?: string }> }) {
+  const { o } = await searchParams;
+  const first = (o ?? "").split(",").filter(Boolean)[0];
+  if (!first) notFound();
+  redirect(`/order/success/${encodeURIComponent(first)}`);
 }

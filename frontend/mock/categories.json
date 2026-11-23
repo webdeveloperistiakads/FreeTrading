@@ -6,6 +6,7 @@
   { "slug": "home-kitchen", "name": "Home & kitchen", "tint": "mint", "icon": "cooking-pot", "productCount": 330, "showInNav": true },
   { "slug": "furniture", "name": "Furniture", "tint": "lavender", "icon": "sofa", "productCount": 92, "showInNav": false },
   { "slug": "beauty", "name": "Beauty", "tint": "pink", "icon": "sparkles", "productCount": 275, "showInNav": true },
+  { "slug": "medicine", "name": "Medicine", "tint": "mint", "icon": "pill", "productCount": 3400, "showInNav": true, "href": "/medicine" },
   { "slug": "groceries", "name": "Groceries", "tint": "mint", "icon": "apple", "productCount": 301, "showInNav": true },
   { "slug": "watches", "name": "Watches", "tint": "lavender", "icon": "watch", "productCount": 118, "showInNav": true },
   { "slug": "sports", "name": "Sports", "tint": "sky", "icon": "dumbbell", "productCount": 143, "showInNav": true },

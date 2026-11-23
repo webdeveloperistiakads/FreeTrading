@@ -35,6 +35,7 @@ export function MinimalChrome({ children }: { children: React.ReactNode }) {
   return (
     <>
       <header style={{ height: 64, display: "flex", alignItems: "center", padding: "0 max(16px, calc(50% - 600px))", borderBottom: "1px solid var(--border)", background: "var(--surface)" }}>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- global-error has no router, so this is a plain link */}
         <a href="/" aria-label="Freya Trading home"><Logo className="h-8" /></a>
       </header>
       <main id="main">{children}</main>

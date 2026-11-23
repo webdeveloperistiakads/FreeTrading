@@ -5,7 +5,7 @@ import { Link } from "@/lib/view-transitions";
 import { Logo } from "@/components/ui/logo";
 import { t } from "@/lib/messages";
 import { placeholders, site } from "@/config/site";
-import { BackToTop, ContactRow, LinkColumn, Newsletter, PartnerMarks, PaymentMarks, SocialTile, socials } from "@/components/layout/footer-parts";
+import { BackToTop, ContactRow, FooterLink, LinkColumn, Newsletter, PartnerMarks, PaymentMarks, SocialTile, socials } from "@/components/layout/footer-parts";
 
 const columns = [
   {
@@ -145,7 +145,7 @@ export function Footer() {
             <div className={label}>{t.footer.registered}</div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex h-6 items-center rounded-full border border-white/20 px-2.5 text-[11px] font-semibold text-white/90">DBID: {placeholders.dbid}</span>
-              <Link href="/contact" className="f-link text-[12px] font-semibold">{t.footer.ccms}</Link>
+              <FooterLink href="/contact" className="text-[12px] font-semibold">{t.footer.ccms}</FooterLink>
             </div>
           </motion.div>
         </motion.div>
@@ -154,9 +154,9 @@ export function Footer() {
         <div className="relative mt-3 flex flex-col-reverse items-center justify-between gap-2 border-t border-white/[0.08] py-2.5 text-[12.5px] sm:h-12 sm:flex-row sm:py-0">
           <span>© 2026 {site.name} · {site.domain}</span>
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-            <nav aria-label="Legal" className="flex flex-wrap justify-center gap-x-5 gap-y-2">
+            <nav aria-label="Legal" className="f-links flex flex-wrap justify-center gap-x-5 gap-y-1">
               {legal.map(([text, href]) => (
-                <Link key={text} href={href} className="f-link">{text}</Link>
+                <FooterLink key={text} href={href} className="text-[13px]">{text}</FooterLink>
               ))}
             </nav>
             <BackToTop />
@@ -181,10 +181,10 @@ export function FooterCompact() {
             ))}
           </div>
           <nav aria-label="Legal" className="flex flex-wrap gap-4">
-            <Link href="/terms" className="f-link">Terms</Link>
-            <Link href="/privacy" className="f-link">Privacy</Link>
-            <Link href="/refund-policy" className="f-link">Refund policy</Link>
-            <Link href="/contact" className="f-link">{t.footer.ccms}</Link>
+            <FooterLink href="/terms">Terms</FooterLink>
+            <FooterLink href="/privacy">Privacy</FooterLink>
+            <FooterLink href="/refund-policy">Refund policy</FooterLink>
+            <FooterLink href="/contact">{t.footer.ccms}</FooterLink>
           </nav>
         </div>
       </div>

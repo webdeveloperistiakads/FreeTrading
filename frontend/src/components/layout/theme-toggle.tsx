@@ -89,7 +89,10 @@ export function ThemeToggle() {
     } catch {}
   }, []);
 
+  // The account menu asks for a theme change through an event, so it gets the same liquid animation and this toggle stays in sync.
+  const override = useRef<{ x: number; y: number } | null>(null);
   const origin = (next: Theme) => {
+    if (override.current) return override.current;
     const rect = refs.current[next]?.getBoundingClientRect();
     return { x: rect ? rect.left + rect.width / 2 : window.innerWidth / 2, y: rect ? rect.top + rect.height / 2 : 0 };
   };
@@ -144,6 +147,19 @@ export function ThemeToggle() {
       if (run.current === id) root.removeAttribute("data-theme-switching");
     });
   };
+
+  const chooseRef = useRef(choose);
+  chooseRef.current = choose;
+  useEffect(() => {
+    const onRequest = (e: Event) => {
+      const d = (e as CustomEvent<{ theme: Theme; x?: number; y?: number }>).detail;
+      override.current = d.x !== undefined && d.y !== undefined ? { x: d.x, y: d.y } : null;
+      chooseRef.current(d.theme);
+      override.current = null;
+    };
+    window.addEventListener("ft-theme-request", onRequest);
+    return () => window.removeEventListener("ft-theme-request", onRequest);
+  }, []);
 
   return (
     <div

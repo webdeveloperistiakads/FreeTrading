@@ -7,7 +7,7 @@ import { useLocation } from "@/lib/stores";
 import { Button } from "@/components/ui/button";
 import { MoneyText } from "@/components/ui/money";
 import { Modal } from "@/components/ui/overlays";
-import { cn } from "@/lib/utils";
+import { AreaCombobox, DistrictCombobox } from "@/components/ui/location-fields";
 import type { District } from "@/types";
 
 /** "Deliver to" district + area picker, shared by the product page and the cart. Saves into the location store. */
@@ -26,20 +26,17 @@ export function LocationPicker({ open, onOpenChange }: { open: boolean; onOpenCh
     }
   }, [open, loc.district, loc.area]);
   const areas = list.find((x) => x.name === d)?.areas ?? [];
-  const field = "w-full rounded-control border border-line bg-surface px-3 py-2.5 text-sm";
   return (
     <Modal open={open} onOpenChange={onOpenChange} title="Deliver to">
       <div className="space-y-3">
-        <label className="block text-sm font-medium">District
-          <select className={cn(field, "mt-1")} value={d} onChange={(e) => { setD(e.target.value); setA(list.find((x) => x.name === e.target.value)?.areas[0] ?? ""); }}>
-            {list.map((x) => <option key={x.name}>{x.name}</option>)}
-          </select>
-        </label>
-        <label className="block text-sm font-medium">Area
-          <select className={cn(field, "mt-1")} value={a} onChange={(e) => setA(e.target.value)}>
-            {areas.map((x) => <option key={x}>{x}</option>)}
-          </select>
-        </label>
+        <div className="text-sm font-medium">District
+          <div className="mt-1">
+            <DistrictCombobox districts={list} value={d} onValueChange={(v) => { setD(v); setA(list.find((x) => x.name === v)?.areas[0] ?? ""); }} />
+          </div>
+        </div>
+        <div className="text-sm font-medium">Area
+          <div className="mt-1"><AreaCombobox areas={areas} value={a} onValueChange={setA} /></div>
+        </div>
         <p className="text-sm text-muted">Delivery <MoneyText template="{fee}" money={{ fee: deliveryFee(d) }} /> · {etaLabel(d)}</p>
         <Button className="w-full" onClick={() => { loc.set(d, a || areas[0] || ""); onOpenChange(false); }}>Save location</Button>
       </div>

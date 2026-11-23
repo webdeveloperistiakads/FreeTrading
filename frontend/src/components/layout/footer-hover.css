@@ -1,0 +1,80 @@
+/* Footer hover system. The footer is dark in both themes, so "muted" is white at 62% and "ink" is white here.
+   Only color, opacity, transform, clip-path, box-shadow and border-color animate. Every hover also applies on :focus-visible. */
+.f-ease { --f-ease: cubic-bezier(0.22, 1, 0.36, 1); --f-io: cubic-bezier(0.65, 0, 0.35, 1); }
+.footer-root, .f-ease { --f-ease: cubic-bezier(0.22, 1, 0.36, 1); --f-io: cubic-bezier(0.65, 0, 0.35, 1); }
+
+/* ---------- 1. links ---------- */
+.f-link { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; color: rgb(255 255 255 / 0.62); text-decoration: none; transition: color 250ms var(--f-ease, ease), opacity 300ms ease; }
+.f-label { position: relative; display: inline-block; transition: transform 120ms ease; }
+.f-label::after { content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 1.5px; border-radius: 2px; background: linear-gradient(90deg, #f86b1b, rgb(248 107 27 / 0.35)); transform: scaleX(0); transform-origin: right; transition: transform 450ms var(--f-io, ease); }
+.f-arrow { color: #f86b1b; flex: none; opacity: 0; transform: translate(-6px, 3px); transition: opacity 250ms ease, transform 400ms var(--f-ease, ease); }
+.f-link:hover, .f-link:focus-visible { color: #fff; }
+.f-link:hover .f-label::after, .f-link:focus-visible .f-label::after { transform: scaleX(1); transform-origin: left; }
+.f-link:hover .f-arrow, .f-link:focus-visible .f-arrow { opacity: 1; transform: translate(0, 0); }
+.f-link:active .f-label { transform: translateY(1px); }
+.f-link:focus-visible { outline: 2px solid rgb(248 107 27 / 0.55); outline-offset: 4px; border-radius: 4px; }
+.f-links:hover .f-link:not(:hover) { opacity: 0.5; }
+@media (max-width: 759px), (hover: none) { .f-links:hover .f-link:not(:hover) { opacity: 1; } }
+
+/* ---------- 2. social buttons ---------- */
+.f-soc { position: relative; display: inline-block; }
+.f-social { position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; border: 1px solid rgb(255 255 255 / 0.12); background: rgb(255 255 255 / 0.05); color: rgb(255 255 255 / 0.82); text-decoration: none; transition: transform 350ms var(--f-ease, ease), border-color 300ms, box-shadow 350ms var(--f-ease, ease), color 250ms; }
+.f-social::before { content: ""; position: absolute; inset: 0; z-index: -1; clip-path: circle(0% at 50% 100%); transition: clip-path 450ms var(--f-io, ease); }
+.f-social[data-social="facebook"]::before { background: #1877f2; }
+.f-social[data-social="instagram"]::before { background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fd5949 45%, #d6249f 60%, #285aeb 90%); }
+.f-social[data-social="youtube"]::before { background: #ff0033; }
+.f-social svg { width: 19px; height: 19px; transition: transform 350ms var(--f-ease, ease); }
+.f-soc:hover .f-social, .f-social:focus-visible { transform: translateY(-3px); border-color: transparent; color: #fff; box-shadow: 0 12px 22px -12px rgb(0 0 0 / 0.6); }
+.f-soc:hover .f-social::before, .f-social:focus-visible::before { clip-path: circle(75% at 50% 100%); }
+.f-soc:hover .f-social svg, .f-social:focus-visible svg { transform: scale(1.08) rotate(-6deg); }
+.f-social:focus-visible { outline: 2px solid rgb(248 107 27 / 0.7); outline-offset: 3px; }
+.f-tip { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translate(-50%, 4px); padding: 4px 8px; border-radius: 7px; background: #f2f3f5; color: #15181d; font-size: 11px; font-weight: 700; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 200ms ease, transform 300ms var(--f-ease, ease); z-index: 5; }
+.f-soc:hover .f-tip, .f-soc:focus-within .f-tip { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- 3. contact rows ---------- */
+.f-contact { display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 8px; margin-left: -8px; border-radius: 14px; color: inherit; text-decoration: none; cursor: pointer; transition: background 250ms; }
+.f-contact:hover, .f-contact:focus-visible { background: rgb(255 255 255 / 0.04); }
+.f-contact:focus-visible { outline: 2px solid rgb(248 107 27 / 0.55); outline-offset: 2px; }
+.f-ico { position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 11px; background: rgb(255 255 255 / 0.06); border: 1px solid rgb(255 255 255 / 0.1); color: rgb(255 255 255 / 0.85); transition: color 250ms; }
+.f-ico::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #f86b1b; border-radius: 50%; transform: scale(0); transition: transform 450ms var(--f-ease, ease), border-radius 450ms var(--f-ease, ease); }
+.f-contact[data-contact="whatsapp"] .f-ico::before { background: #25d366; }
+.f-ico svg { width: 18px; height: 18px; }
+.f-contact:hover .f-ico, .f-contact:focus-visible .f-ico { color: #fff; }
+.f-contact:hover .f-ico::before, .f-contact:focus-visible .f-ico::before { transform: scale(1.5); border-radius: 11px; }
+.f-ct { min-width: 0; flex: 1; line-height: 1.25; }
+.f-ct-t { display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: rgb(255 255 255 / 0.5); }
+.f-ct-v { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; color: rgb(255 255 255 / 0.62); transition: color 250ms; }
+.f-contact:hover .f-ct-v, .f-contact:focus-visible .f-ct-v { color: #fff; }
+.f-copy { display: inline-flex; align-items: center; gap: 5px; flex: none; height: 26px; padding: 0 8px; border-radius: 8px; border: 1px solid rgb(255 255 255 / 0.18); font-size: 11.5px; font-weight: 700; color: rgb(255 255 255 / 0.8); opacity: 0; transform: translateX(-6px); transition: opacity 250ms ease, transform 350ms var(--f-ease, ease), color 200ms, border-color 200ms; }
+.f-contact:hover .f-copy, .f-contact:focus-visible .f-copy, .f-copy[data-done] { opacity: 1; transform: none; }
+.f-copy[data-done] { color: #2fb57a; border-color: rgb(47 181 122 / 0.5); }
+@media (hover: none) { .f-copy { display: none; } }
+@media (max-width: 1023px) { .f-copy { display: none; } }
+
+/* ---------- 4. extras ---------- */
+.f-subscribe { position: relative; overflow: hidden; transition: transform 250ms var(--f-ease, ease), box-shadow 300ms var(--f-ease, ease) !important; }
+.f-subscribe::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.55) 50%, transparent 65%); transform: translateX(-120%); }
+.f-subscribe:hover, .f-subscribe:focus-visible { transform: translateY(-1px); box-shadow: 0 10px 24px -10px rgb(248 107 27 / 0.8); }
+.f-subscribe:hover::after, .f-subscribe:focus-visible::after { animation: f-shine 750ms var(--f-io, ease) 1 forwards; }
+.f-subscribe .f-sarr { transition: transform 300ms var(--f-ease, ease); }
+.f-subscribe:hover .f-sarr, .f-subscribe:focus-visible .f-sarr { transform: translateX(3px); }
+@keyframes f-shine { to { transform: translateX(120%); } }
+.f-field { transition: border-color 200ms, box-shadow 200ms !important; }
+.f-field:focus, .f-field:focus-visible { border-color: rgb(248 107 27 / 0.6) !important; box-shadow: 0 0 0 4px rgb(248 107 27 / 0.13) !important; }
+.f-chip { transition: color 250ms, border-color 250ms, transform 250ms var(--f-ease, ease) !important; }
+.f-chip:hover { color: #fff !important; border-color: rgb(255 255 255 / 0.28) !important; transform: translateY(-1px); }
+.f-top { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; border: 1px solid rgb(255 255 255 / 0.15); background: rgb(255 255 255 / 0.06); color: #fff; cursor: pointer; overflow: hidden; transition: background 250ms, border-color 250ms; }
+.f-top:hover, .f-top:focus-visible { background: #f86b1b; border-color: #f86b1b; }
+.f-top:focus-visible { outline: 2px solid rgb(248 107 27 / 0.7); outline-offset: 3px; }
+.f-top:hover svg, .f-top:focus-visible svg { animation: f-fly 550ms var(--f-io, ease) 1; }
+@keyframes f-fly { 0% { transform: translateY(0); } 45% { transform: translateY(-140%); } 46% { transform: translateY(140%); } 100% { transform: translateY(0); } }
+
+/* ---------- reduced motion: colour changes stay, movement goes ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .f-link, .f-label, .f-label::after, .f-arrow, .f-social, .f-social::before, .f-social svg, .f-tip, .f-contact, .f-ico, .f-ico::before, .f-copy, .f-subscribe, .f-chip, .f-top { transition-duration: 0.01s !important; }
+  .f-arrow { transform: none; } .f-tip { transform: translate(-50%, 0); } .f-copy { transform: none; }
+  .f-soc:hover .f-social, .f-social:focus-visible, .f-soc:hover .f-social svg, .f-social:focus-visible svg, .f-chip:hover, .f-subscribe:hover, .f-subscribe:focus-visible { transform: none; }
+  .f-subscribe:hover::after, .f-subscribe:focus-visible::after, .f-top:hover svg, .f-top:focus-visible svg { animation: none; }
+  .f-ico::before { transform: scale(1.5); opacity: 0; transition: opacity 0.01s; }
+  .f-contact:hover .f-ico::before, .f-contact:focus-visible .f-ico::before { opacity: 1; }
+}

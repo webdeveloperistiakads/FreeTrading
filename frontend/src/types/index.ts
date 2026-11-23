@@ -8,6 +8,8 @@ export interface Category {
   image?: string;
   productCount: number;
   showInNav?: boolean;
+  /** Where the category opens, if not /c/<slug> (Medicine opens /medicine). */
+  href?: string;
 }
 
 export interface Seller {
@@ -43,6 +45,8 @@ export interface Product {
   reviewCount: number;
   questionCount: number;
   returnDays: 7 | 3;
+  /** Prescription medicine: needs an uploaded prescription at checkout. */
+  rx?: boolean;
   cod: boolean;
   tint: Tint;
   icon?: string; // legacy, unused: product images are photos

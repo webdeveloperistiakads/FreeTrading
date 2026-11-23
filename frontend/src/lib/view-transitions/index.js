@@ -1,4 +1,5 @@
 // Vendored copy of next-view-transitions 0.3.5 (MIT) with one fix in onPopState, see below.
+/* eslint-disable @typescript-eslint/ban-ts-comment */
 'use client';
 import { jsx } from 'react/jsx-runtime';
 import NextLink from 'next/link';

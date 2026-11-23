@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CaretDown, MagnifyingGlass, X } from "@/components/ui/icons";
+import { MagnifyingGlass, SquaresFour, X } from "@/components/ui/icons";
+import { DropdownSelect, type SelectOption } from "@/components/ui/dropdown";
+import { fallbackIcon } from "@/components/ui/fallback-icon";
 import { searchProducts } from "@/lib/api";
 import { Money } from "@/components/ui/money";
 import { t } from "@/lib/messages";
@@ -17,6 +19,13 @@ export function SearchBar({ categories, listId }: { categories: Category[]; list
   const [cat, setCat] = useState("");
   const [open, setOpen] = useState(false);
   const [results, setResults] = useState<Product[]>([]);
+  const scopeOptions: SelectOption[] = [
+    { value: "all", label: t.header.allCategories, icon: <SquaresFour size={16} />, meta: categories.reduce((n, c) => n + c.productCount, 0).toLocaleString("en-US") },
+    ...categories.map((c) => {
+      const I = fallbackIcon(c.slug);
+      return { value: c.slug, label: c.name, icon: <I size={16} />, meta: String(c.productCount) };
+    }),
+  ];
 
   useEffect(() => {
     let live = true;
@@ -43,16 +52,18 @@ export function SearchBar({ categories, listId }: { categories: Category[]; list
 
   return (
     <form onSubmit={submit} role="search" className="search-bar relative flex h-11 w-full overflow-visible rounded-control border border-line bg-surface">
-      <label className="relative hidden items-center border-r border-line pl-2.5 pr-1.5 md:flex">
-        <span className="sr-only">Category</span>
-        <select value={cat} onChange={(e) => setCat(e.target.value)} className="appearance-none bg-transparent pr-4 text-[13px] font-medium outline-none">
-          <option value="">{t.header.allCategories}</option>
-          {categories.map((c) => (
-            <option key={c.slug} value={c.slug}>{c.name}</option>
-          ))}
-        </select>
-        <CaretDown size={14} className="pointer-events-none absolute right-2 text-muted" aria-hidden="true" />
-      </label>
+      <div className="hidden h-full md:block">
+        <DropdownSelect
+          aria-label="Search in"
+          variant="plain"
+          className="dd-scope"
+          panelWidth={270}
+          label="Search in"
+          value={cat || "all"}
+          onValueChange={(v) => setCat(v === "all" ? "" : v)}
+          options={scopeOptions}
+        />
+      </div>
       <input
         ref={inputRef}
         value={q}

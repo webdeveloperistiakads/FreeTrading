@@ -89,6 +89,7 @@ export function ServerErrorView({ digest, onRetry, chrome }: { digest?: string; 
       actions={
         <>
           <button type="button" onClick={onRetry} className={`${btn} er-btn-primary`}><ArrowClockwise size={18} aria-hidden="true" />Try again</button>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a full page load clears the broken state */}
           <a href="/" className={`${btn} er-btn-ghost`}><House size={18} aria-hidden="true" />Back to home</a>
         </>
       }
@@ -99,6 +100,7 @@ export function ServerErrorView({ digest, onRetry, chrome }: { digest?: string; 
             {copied ? <Check size={14} weight="bold" aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
             {copied && <span role="status">Copied</span>}
           </button>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a full page load, on purpose, from a crash screen */}
           · <a href="/contact">Contact support</a>
         </div>
       }

@@ -7,14 +7,25 @@ export const isDhakaCity = (district: string) => district.trim().toLowerCase() =
 /** ৳60 inside Dhaka city, ৳120 outside, per parcel. */
 export const deliveryFee = (district: string) => (isDhakaCity(district) ? site.deliveryFee.dhaka : site.deliveryFee.outside);
 
+/** The two delivery areas the shopper can choose between. */
+export type Zone = "inside" | "outside";
+export const zoneOfDistrict = (district: string): Zone => (isDhakaCity(district) ? "inside" : "outside");
+export const zoneFee = (zone: Zone) => (zone === "inside" ? site.deliveryFee.dhaka : site.deliveryFee.outside);
+export const zoneName = (zone: Zone) => (zone === "inside" ? "Inside Dhaka" : "Outside Dhaka");
+/** [minDays, maxDays] per zone: 1–2 days inside Dhaka, 3–5 days outside. */
+export const zoneEtaDays = (zone: Zone): [number, number] => (zone === "inside" ? [1, 2] : [3, 5]);
+const isZone = (x: string): x is Zone => x === "inside" || x === "outside";
+/** Fee for either a zone ("inside" | "outside") or a district name. */
+const feeFor = (zoneOrDistrict: string) => (isZone(zoneOrDistrict) ? zoneFee(zoneOrDistrict) : deliveryFee(zoneOrDistrict));
+
 /** [minDays, maxDays] for the ETA. */
 export const etaDays = (district: string): [number, number] => (isDhakaCity(district) ? [1, 3] : [3, 5]);
 
 export const etaLabel = (district: string) => (isDhakaCity(district) ? site.eta.dhaka : site.eta.outside);
 
 /** "11–12 Nov" style range, computed from a start date. */
-export function etaRange(district: string, from: Date = new Date()): string {
-  const [a, b] = etaDays(district);
+export function etaRange(districtOrZone: string, from: Date = new Date()): string {
+  const [a, b] = isZone(districtOrZone) ? zoneEtaDays(districtOrZone) : etaDays(districtOrZone);
   const d1 = new Date(from.getTime() + a * 86400000);
   const d2 = new Date(from.getTime() + b * 86400000);
   const fmt = (d: Date, month: boolean) =>
@@ -41,15 +52,15 @@ export interface Parcel {
   delivery: number;
 }
 
-/** One parcel per seller. */
-export function splitParcels(lines: CartLine[], district: string): Parcel[] {
+/** One parcel per seller. The second argument is a zone ("inside" | "outside") or a district name. */
+export function splitParcels(lines: CartLine[], zoneOrDistrict: string): Parcel[] {
   const bySeller = new Map<string, CartLine[]>();
   for (const l of lines) bySeller.set(l.product.sellerSlug, [...(bySeller.get(l.product.sellerSlug) ?? []), l]);
   return [...bySeller.entries()].map(([sellerSlug, ls]) => ({
     sellerSlug,
     lines: ls,
     subtotal: ls.reduce((s, l) => s + l.product.price * l.item.qty, 0),
-    delivery: deliveryFee(district),
+    delivery: feeFor(zoneOrDistrict),
   }));
 }
 

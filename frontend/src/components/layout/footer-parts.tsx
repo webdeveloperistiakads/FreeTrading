@@ -1,210 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { animate, motion, useMotionValue, useReducedMotion, useSpring, useTransform, type AnimationPlaybackControls, type MotionValue } from "framer-motion";
+import { motion } from "framer-motion";
 import { siFacebook, siInstagram, siMastercard, siVisa, siWhatsapp, siYoutube } from "simple-icons";
 import { Link } from "@/lib/view-transitions";
 import { placeholders } from "@/config/site";
-import { ArrowUp, CaretDown, Check, EnvelopeSimple, Phone } from "@/components/ui/icons";
+import { ArrowRight, ArrowUp, ArrowUpRight, CaretDown, Check, Copy, EnvelopeSimple, Phone } from "@/components/ui/icons";
 import { LiquidButton } from "@/components/ui/LiquidButton";
 import { cn } from "@/lib/utils";
+import "./footer-hover.css";
 
-/* ----------------------------------------------------------------------------------------------------------------
-   3D floating icon tile. On hover or keyboard focus it lifts towards the user, does ONE coin spin on the Y axis,
-   then keeps floating (a gentle bob plus a slow tilt) and also follows the mouse. The tile fills with the brand colour,
-   a glossy streak sweeps across once, the shadow underneath widens, a coloured glow appears and a tooltip floats above.
-   Only transform, opacity and filter are animated. Reduced motion: no spin, float, lift or tilt, only the colour fill.
-   ---------------------------------------------------------------------------------------------------------------- */
-const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-
-export interface TileBrand {
-  label: string;
-  fill: string; // CSS background for the filled state
-  glow: string; // colour of the glow behind the tile
-}
-
-export const BRANDS = {
-  facebook: { label: "Facebook", fill: "#1877F2", glow: "#1877F2" },
-  instagram: { label: "Instagram", fill: "linear-gradient(45deg,#F58529,#DD2A7B,#8134AF,#515BD4)", glow: "#DD2A7B" },
-  youtube: { label: "YouTube", fill: "#FF0000", glow: "#FF0000" },
-  whatsapp: { label: "WhatsApp", fill: "#25D366", glow: "#25D366" },
-  call: { label: "Call", fill: "#F86B1B", glow: "#F86B1B" },
-  email: { label: "Email", fill: "#F86B1B", glow: "#F86B1B" },
-} satisfies Record<string, TileBrand>;
-
-function Tile3D({ brand, active, mx, my, size = 52, tip, children }: { brand: TileBrand; active: boolean; mx: MotionValue<number>; my: MotionValue<number>; size?: number; tip?: string; children: React.ReactNode }) {
-  const big = size >= 48;
-  const LY = big ? -8 : -5; // lift towards the user: smaller tiles lift less
-  const LZ = big ? 24 : 14;
-  const reduce = useReducedMotion();
-  const lift = useSpring(0, { stiffness: 320, damping: 22 });
-  const zLift = useSpring(0, { stiffness: 320, damping: 22 });
-  const spin = useMotionValue(0);
-  const floatY = useMotionValue(0);
-  const idleX = useMotionValue(0);
-  const idleY = useMotionValue(0);
-  const tiltX = useSpring(0, { stiffness: 170, damping: 18 });
-  const tiltY = useSpring(0, { stiffness: 170, damping: 18 });
-  const y = useTransform([lift, floatY], ([a, b]: number[]) => (a ?? 0) + (b ?? 0));
-  const rx = useTransform([tiltX, idleX], ([a, b]: number[]) => (a ?? 0) + (b ?? 0));
-  const ry = useTransform([spin, tiltY, idleY], ([a, b, c]: number[]) => (a ?? 0) + (b ?? 0) + (c ?? 0));
-  const shadowScale = useTransform(lift, [LY, 0], [1.55, 1]);
-  const shadowOpacity = useTransform(lift, [LY, 0], [0.22, 0.5]);
-  const activeRef = useRef(false);
-  const floats = useRef<AnimationPlaybackControls[]>([]);
-  const spinCtl = useRef<AnimationPlaybackControls | null>(null);
-  const [streak, setStreak] = useState(0);
-
-  // Follow the mouse (up to 14 degrees) while the tile is active.
-  useEffect(() => {
-    const offX = mx.on("change", (v) => tiltY.set(activeRef.current && !reduce ? clamp(v, -1, 1) * 14 : 0));
-    const offY = my.on("change", (v) => tiltX.set(activeRef.current && !reduce ? clamp(-v, -1, 1) * 14 : 0));
-    return () => {
-      offX();
-      offY();
-    };
-  }, [mx, my, tiltX, tiltY, reduce]);
-
-  useEffect(() => {
-    activeRef.current = active;
-    if (reduce) return;
-    const stopFloat = () => {
-      floats.current.forEach((c) => c.stop());
-      floats.current = [];
-    };
-    const startFloat = () => {
-      if (!activeRef.current) return;
-      stopFloat();
-      floats.current = [
-        animate(floatY, [4, -4], { duration: 2.4, repeat: Infinity, repeatType: "mirror", ease: "easeInOut" }),
-        animate(idleX, [-6, 6], { duration: 3.1, repeat: Infinity, repeatType: "mirror", ease: "easeInOut" }),
-        animate(idleY, [-8, 8], { duration: 3.7, repeat: Infinity, repeatType: "mirror", ease: "easeInOut" }),
-      ];
-    };
-    if (active) {
-      lift.set(LY);
-      zLift.set(LZ);
-      spinCtl.current?.stop();
-      spin.set(0);
-      setStreak((k) => k + 1);
-      spinCtl.current = animate(spin, 360, {
-        duration: 0.7,
-        ease: [0.22, 1, 0.36, 1],
-        onComplete: () => {
-          spin.set(0);
-          startFloat();
-        },
-      });
-    } else {
-      stopFloat();
-      lift.set(0);
-      zLift.set(0);
-      tiltX.set(0);
-      tiltY.set(0);
-      const settle = { type: "spring", stiffness: 220, damping: 20 } as const;
-      animate(floatY, 0, settle);
-      animate(idleX, 0, settle);
-      animate(idleY, 0, settle);
-      // leaving in the middle of the coin spin: let it finish turning, then rest
-      if (spin.get() > 0 && spin.get() < 360) {
-        spinCtl.current?.stop();
-        spinCtl.current = animate(spin, 360, { duration: 0.35, ease: "easeOut", onComplete: () => spin.set(0) });
-      }
-    }
-  }, [active, reduce, lift, zLift, spin, floatY, idleX, idleY, tiltX, tiltY, LY, LZ]);
-
-  useEffect(
-    () => () => {
-      floats.current.forEach((c) => c.stop());
-      spinCtl.current?.stop();
-    },
-    [],
-  );
-
-  const px = size;
-  const icon = big ? "size-6" : size >= 36 ? "size-[18px]" : "size-4";
-  const radius = big ? "rounded-2xl" : "rounded-[10px]";
-  const face = cn("absolute inset-0 flex items-center justify-center [backface-visibility:hidden]", radius);
-  return (
-    <span className="relative block" style={{ width: px, height: px, perspective: 600 }} data-tile>
-      {/* soft coloured glow behind */}
-      <motion.span aria-hidden="true" className="pointer-events-none absolute -inset-2 rounded-2xl blur-lg" style={{ background: brand.glow }} initial={false} animate={{ opacity: active ? 0.35 : 0 }} transition={{ duration: 0.3 }} />
-      {/* shadow underneath: widens and softens as the tile rises */}
-      <motion.span aria-hidden="true" className="pointer-events-none absolute -bottom-2 left-[12%] h-2 w-[76%] rounded-full bg-black blur-md" style={{ scaleX: reduce ? 1 : shadowScale, opacity: reduce ? 0.35 : shadowOpacity }} />
-      <motion.span className={cn("relative block h-full w-full", radius)} style={{ transformStyle: "preserve-3d", y: reduce ? 0 : y, z: reduce ? 0 : zLift, rotateX: reduce ? 0 : rx, rotateY: reduce ? 0 : ry, willChange: "transform" }}>
-        {/* front: glass tile, white icon, brand fill on hover */}
-        <span className={cn(face, "overflow-hidden border border-white/[0.12] bg-white/[0.06] text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.2),0_4px_10px_-5px_rgb(0_0_0/0.6)]")}>
-          <motion.span aria-hidden="true" className="absolute inset-0" style={{ background: brand.fill }} initial={false} animate={{ opacity: active ? 1 : 0 }} transition={{ duration: 0.3 }} />
-          {!reduce && streak > 0 && active && (
-            <motion.span key={streak} aria-hidden="true" className="absolute inset-y-0 -left-1/3 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/60 to-transparent" initial={{ x: "-120%" }} animate={{ x: "420%" }} transition={{ duration: 0.4, ease: "easeOut" }} />
-          )}
-          <span className={cn("relative", icon)}>{children}</span>
-        </span>
-        {/* back: the coin's other side, visible during the spin */}
-        <span className={cn(face, "border border-white/20 text-white")} style={{ transform: "rotateY(180deg)", background: brand.fill }} aria-hidden="true">
-          <span className={cn("[transform:scaleX(-1)]", icon)}>{children}</span>
-        </span>
-      </motion.span>
-      <motion.span role="tooltip" aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 -translate-x-1/2 whitespace-nowrap rounded-md bg-white px-2 py-1 text-[11px] font-semibold text-[#15181D] shadow-float" initial={false} animate={{ opacity: active ? 1 : 0, y: active ? 0 : 4 }} transition={{ duration: 0.18 }}>
-        {tip ?? brand.label}
-      </motion.span>
-    </span>
-  );
-}
-
-/** Hover, focus and touch handling shared by the social links and the contact cards. */
-function useTilt(onTouchOpen?: () => void) {
-  const [active, setActive] = useState(false);
-  const mx = useMotionValue(0);
-  const my = useMotionValue(0);
-  const touch = useRef(false);
-  const timers = useRef<number[]>([]);
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
-  const handlers = {
-    onPointerEnter: (e: React.PointerEvent) => {
-      touch.current = e.pointerType !== "mouse";
-      if (!touch.current) setActive(true);
-    },
-    onPointerLeave: (e: React.PointerEvent) => {
-      if (e.pointerType !== "mouse") return;
-      setActive(false);
-      mx.set(0);
-      my.set(0);
-    },
-    onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
-      if (e.pointerType !== "mouse") return;
-      const tile = e.currentTarget.querySelector("[data-tile]") ?? e.currentTarget;
-      const r = tile.getBoundingClientRect();
-      mx.set((e.clientX - (r.left + r.width / 2)) / (r.width * 1.2));
-      my.set((e.clientY - (r.top + r.height / 2)) / (r.height * 1.2));
-    },
-    onPointerDown: (e: React.PointerEvent) => {
-      touch.current = e.pointerType !== "mouse";
-    },
-    onFocus: (e: React.FocusEvent) => {
-      if ((e.target as HTMLElement).matches(":focus-visible")) setActive(true);
-    },
-    onBlur: () => setActive(false),
-    // Touch: the tap plays the lift and spin once, then the link opens.
-    onClick: (e: React.MouseEvent) => {
-      if (!touch.current) return;
-      e.preventDefault();
-      touch.current = false;
-      setActive(true);
-      if (onTouchOpen) timers.current.push(window.setTimeout(onTouchOpen, 520));
-      timers.current.push(window.setTimeout(() => setActive(false), 1200));
-    },
-  };
-  return { active, mx, my, handlers };
-}
-
-const openLink = (href: string, external: boolean) => () => {
-  if (external) window.open(href, "_blank", "noopener,noreferrer");
-  else window.location.href = href;
-};
-
+/* ------------------------------------------------------------------ icons */
 const SiIcon = ({ path }: { path: string }) => (
-  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="size-full">
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     <path d={path} />
   </svg>
 );
@@ -213,8 +21,8 @@ export const ICONS = {
   instagram: <SiIcon path={siInstagram.path} />,
   youtube: <SiIcon path={siYoutube.path} />,
   whatsapp: <SiIcon path={siWhatsapp.path} />,
-  call: <Phone className="size-full" weight="regular" aria-hidden="true" />,
-  email: <EnvelopeSimple className="size-full" weight="regular" aria-hidden="true" />,
+  call: <Phone weight="regular" aria-hidden="true" />,
+  email: <EnvelopeSimple weight="regular" aria-hidden="true" />,
 };
 
 const real = (v: string) => !v.startsWith("[");
@@ -224,45 +32,71 @@ export const socials = [
   { key: "youtube", href: real(placeholders.youtubeUrl) ? placeholders.youtubeUrl : "#" },
 ] as const;
 
-export function SocialTile({ kind, href, size = 36 }: { kind: "facebook" | "instagram" | "youtube"; href: string; size?: number }) {
-  const brand = BRANDS[kind];
-  const external = href !== "#";
-  const { active, mx, my, handlers } = useTilt(external ? openLink(href, true) : undefined);
+const NAMES = { facebook: "Facebook", instagram: "Instagram", youtube: "YouTube" } as const;
+
+/* ------------------------------------------------------------------ links */
+/** A footer link: the underline draws from the left, an arrow slides in, the text never moves sideways. */
+export function FooterLink({ href, children, arrow, className }: { href: string; children: React.ReactNode; arrow?: boolean; className?: string }) {
   return (
-    <a
-      href={href}
-      aria-label={brand.label}
-      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-      data-social={kind}
-      className="relative block rounded-[10px] outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#121418]"
-      {...handlers}
-      onClick={(e) => {
-        handlers.onClick(e);
-        if (!external) e.preventDefault(); // placeholder link: do not jump to the top of the page
-      }}
-    >
-      <Tile3D brand={brand} active={active} mx={mx} my={my} size={size}>{ICONS[kind]}</Tile3D>
-    </a>
+    <Link href={href} className={cn("f-link", className)}>
+      <span className="f-label">{children}</span>
+      {arrow && <ArrowUpRight size={13} weight="bold" className="f-arrow" aria-hidden="true" />}
+    </Link>
   );
 }
 
-export function ContactRow({ kind, href, title, value, sub, external }: { kind: "call" | "whatsapp" | "email"; href: string; title: string; value: string; sub: string; external?: boolean }) {
-  const brand = BRANDS[kind];
-  const { active, mx, my, handlers } = useTilt(openLink(href, Boolean(external)));
+/* ------------------------------------------------------------------ social buttons */
+/** 42px button: the platform colour rises from the bottom on hover, the icon turns white and tilts, a tooltip names the platform. */
+export function SocialTile({ kind, href }: { kind: "facebook" | "instagram" | "youtube"; href: string; size?: number }) {
+  const external = href !== "#";
   return (
-    <a
-      href={href}
-      data-contact={kind}
-      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-      className="group flex items-center gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-white/40"
-      {...handlers}
-    >
-      {/* the sub-text is the tooltip on desktop and a small line on tablet and mobile */}
-      <Tile3D brand={brand} active={active} mx={mx} my={my} size={32} tip={title + " · " + sub}>{ICONS[kind]}</Tile3D>
-      <span className="min-w-0 leading-tight">
-        <span className="block text-[11px] font-semibold uppercase tracking-wider text-white/50">{title}</span>
-        <span className="block truncate text-[14px] font-semibold text-white/90 transition-colors group-hover:text-white">{value}</span>
-        <span className="mt-0.5 hidden text-[12px] text-white/55 md:block lg:hidden">{sub}</span>
+    <span className="f-soc">
+      <a
+        href={href}
+        aria-label={NAMES[kind]}
+        data-social={kind}
+        className="f-social"
+        {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+        onClick={(e) => {
+          if (!external) e.preventDefault(); // placeholder link: do not jump to the top of the page
+        }}
+      >
+        {ICONS[kind]}
+      </a>
+      <span className="f-tip" aria-hidden="true">{NAMES[kind]}</span>
+    </span>
+  );
+}
+
+/* ------------------------------------------------------------------ contact rows */
+const canHover = () => typeof window !== "undefined" && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+/**
+ * Call / WhatsApp / Email. On a desktop (mouse), a click copies the number or address and the chip says "Copied" for 1.6s.
+ * On touch devices the row simply opens tel:, wa.me or mailto: (no copy chip).
+ */
+export function ContactRow({ kind, href, title, value, external }: { kind: "call" | "whatsapp" | "email"; href: string; title: string; value: string; sub?: string; external?: boolean }) {
+  const [done, setDone] = useState(false);
+  const timer = useRef<number>(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const onClick = (e: React.MouseEvent) => {
+    if (!canHover()) return; // touch: follow the link
+    e.preventDefault();
+    void navigator.clipboard?.writeText(value).catch(() => {});
+    setDone(true);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setDone(false), 1600);
+  };
+  return (
+    <a href={href} data-contact={kind} className="f-contact" {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})} onClick={onClick}>
+      <span className="f-ico" aria-hidden="true">{ICONS[kind]}</span>
+      <span className="f-ct">
+        <span className="f-ct-t">{title}</span>
+        <span className="f-ct-v">{value}</span>
+      </span>
+      <span className="f-copy" data-done={done || undefined} role="status" aria-live="polite">
+        {done ? <Check size={13} weight="bold" aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+        {done ? "Copied" : "Copy"}
       </span>
     </a>
   );
@@ -309,9 +143,12 @@ export function Newsletter() {
               placeholder="Your email address"
               aria-label="Email address"
               aria-invalid={state === "error"}
-              className="h-11 min-w-0 flex-1 rounded-control border border-white/10 bg-[#0c0e11] px-4 text-sm text-white md:h-10 md:w-[280px] md:flex-none outline-none transition-shadow placeholder:text-white/40 focus:border-white/10 focus:shadow-[0_0_0_4px_rgb(248_107_27/0.14),0_0_28px_rgb(248_107_27/0.18)] focus-visible:outline-none"
+              className="f-field h-11 min-w-0 flex-1 rounded-control border border-white/10 bg-[#0c0e11] px-4 text-sm text-white outline-none placeholder:text-white/40 md:h-10 md:w-[280px] md:flex-none"
             />
-            <LiquidButton type="submit" variant="primary" size="none" loading={state === "loading"} className="h-11 w-[120px] shrink-0 text-sm md:h-10 md:w-auto md:px-5">Subscribe</LiquidButton>
+            <LiquidButton type="submit" variant="primary" size="none" loading={state === "loading"} className="f-subscribe h-11 w-[120px] shrink-0 gap-1.5 text-sm md:h-10 md:w-auto md:px-5">
+              Subscribe
+              <ArrowRight size={15} className="f-sarr" aria-hidden="true" />
+            </LiquidButton>
           </div>
           {state === "error" && <p role="alert" className="absolute left-0 top-full mt-1 text-[12px] text-[#ff8a8a]">Enter a valid email address.</p>}
         </form>
@@ -337,10 +174,10 @@ export function LinkColumn({ title, links }: { title: string; links: readonly (r
         {title}
         <CaretDown size={16} aria-hidden="true" className={cn("transition-transform duration-300 md:hidden", open && "rotate-180")} />
       </LiquidButton>
-      <ul className={cn("space-y-1.5 pb-4 text-[13.5px] md:block md:pb-0", open ? "block" : "hidden")}>
+      <ul className={cn("f-links space-y-0.5 pb-4 text-[13.5px] md:block md:pb-0", open ? "block" : "hidden")}>
         {links.map(([label, href]) => (
           <li key={label}>
-            <Link href={href} className="f-link">{label}</Link>
+            <FooterLink href={href} arrow>{label}</FooterLink>
           </li>
         ))}
       </ul>
@@ -349,10 +186,10 @@ export function LinkColumn({ title, links }: { title: string; links: readonly (r
 }
 
 /* ------------------------------------------------------------------ partner and payment marks */
-const mark = "inline-flex h-6 items-center rounded-md border border-white/10 bg-white/[0.04] px-2.5 transition-[filter,opacity,color,border-color] duration-300";
-export function Partner({ name, color, children }: { name: string; color: string; children: React.ReactNode }) {
+const mark = "f-chip inline-flex h-6 items-center rounded-md border border-white/10 bg-white/[0.04] px-2.5 text-white/60";
+export function Partner({ name, children }: { name: string; color?: string; children: React.ReactNode }) {
   return (
-    <span aria-label={name} role="img" style={{ ["--c" as string]: color }} className={cn(mark, "text-white/60 grayscale hover:border-white/25 hover:text-[var(--c)] hover:grayscale-0")}>
+    <span aria-label={name} role="img" className={mark}>
       {children}
     </span>
   );
@@ -371,10 +208,10 @@ export const PaymentMarks = () => (
   <div className="flex flex-wrap items-center gap-1.5">
     <span className="inline-flex h-6 items-center rounded-full bg-brand px-2.5 text-[11px] font-semibold text-white">Cash on delivery</span>
     <span className="flex items-center gap-1.5 opacity-70" aria-label="Coming later: bKash, Nagad, Visa, Mastercard">
-      <span aria-hidden="true" className={cn(mark, "text-white/55")}><Word className="text-[11px]">bKash</Word></span>
-      <span aria-hidden="true" className={cn(mark, "text-white/55")}><Word className="text-[11px]">Nagad</Word></span>
-      <span aria-hidden="true" className={cn(mark, "text-white/55")}><svg viewBox="0 0 24 24" className="h-4 w-6" fill="currentColor"><path d={siVisa.path} /></svg></span>
-      <span aria-hidden="true" className={cn(mark, "text-white/55")}><svg viewBox="0 0 24 24" className="h-4 w-6" fill="currentColor"><path d={siMastercard.path} /></svg></span>
+      <span aria-hidden="true" className={mark}><Word className="text-[11px]">bKash</Word></span>
+      <span aria-hidden="true" className={mark}><Word className="text-[11px]">Nagad</Word></span>
+      <span aria-hidden="true" className={mark}><svg viewBox="0 0 24 24" className="h-4 w-6" fill="currentColor"><path d={siVisa.path} /></svg></span>
+      <span aria-hidden="true" className={mark}><svg viewBox="0 0 24 24" className="h-4 w-6" fill="currentColor"><path d={siMastercard.path} /></svg></span>
       <span className="inline-flex h-6 items-center whitespace-nowrap rounded-full border border-dashed border-white/30 px-2.5 text-[11px] font-semibold text-white/60">Coming later</span>
     </span>
   </div>
@@ -383,17 +220,15 @@ export const PaymentMarks = () => (
 /* ------------------------------------------------------------------ back to top */
 export function BackToTop() {
   return (
-    <LiquidButton
+    <button
       type="button"
-      variant="icon"
-      size="none"
+      className="f-top"
       aria-label="Back to top"
       data-back-to-top
       onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}
-      className="size-8 [--base:rgb(255_255_255/0.06)] [--edge:rgb(255_255_255/0.15)] [--text:#fff]"
     >
       <ArrowUp size={16} weight="bold" aria-hidden="true" />
-    </LiquidButton>
+    </button>
   );
 }
 
