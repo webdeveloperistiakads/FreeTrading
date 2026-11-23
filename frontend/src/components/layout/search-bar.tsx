@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CaretDown, MagnifyingGlass, X } from "@/components/ui/icons";
 import { searchProducts } from "@/lib/api";
@@ -9,9 +9,9 @@ import { t } from "@/lib/messages";
 import type { Category, Product } from "@/types";
 import { LiquidButton } from "@/components/ui/LiquidButton";
 
-export function SearchBar({ categories }: { categories: Category[] }) {
+// listId is a fixed id from the caller: useId() differed between server and client here and caused a hydration mismatch.
+export function SearchBar({ categories, listId }: { categories: Category[]; listId: string }) {
   const router = useRouter();
-  const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("");

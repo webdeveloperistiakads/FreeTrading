@@ -54,7 +54,7 @@ Do not run `next build` while `npm run dev` is running without `NEXT_DIST_DIR`: 
 
 ## Motion
 
-Only `transform` and `opacity` are animated, and `prefers-reduced-motion` turns movement off. Page transitions use the View Transitions API through `next-view-transitions` (rules in `src/app/globals.css`, page types in `src/components/ui/nav-markers.tsx`). The first-visit splash is skipped for bots and automated tools. There is deliberately no `app/loading.tsx`: a root loading boundary makes missing pages return HTTP 200 instead of 404, so loading screens live in per-section `loading.tsx` files.
+Only `transform` and `opacity` are animated, and `prefers-reduced-motion` turns movement off. Page transitions use the View Transitions API through `next-view-transitions` (rules in `src/app/globals.css`, page types in `src/components/ui/nav-markers.tsx`). The first-visit truck loader (`components/loading/SplashLoader.tsx`, plain CSS) is skipped for bots and automated tools. There is deliberately no `app/loading.tsx`: a root loading boundary makes missing pages return HTTP 200 instead of 404, so loading screens live in per-section `loading.tsx` files.
 
 ## Photos (development only)
 

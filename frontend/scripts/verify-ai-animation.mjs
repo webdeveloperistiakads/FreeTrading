@@ -59,7 +59,7 @@ async function newPage(opts = {}) {
   await ctx.addInitScript(() => localStorage.setItem("ft-ai", JSON.stringify({ state: { greetingDismissed: true }, version: 0 })));
   const page = await ctx.newPage();
   await page.goto(BASE + "/", { waitUntil: "networkidle" });
-await page.waitForFunction(() => !document.documentElement.hasAttribute("data-truck"), null, { timeout: 8000 }).catch(() => {}); // the home-page truck splash plays on a first visit
+await page.waitForFunction(() => !document.documentElement.hasAttribute("data-splash"), null, { timeout: 8000 }).catch(() => {}); // the home-page splash plays on a first visit
   await page.waitForSelector('button[aria-label="Open Freya AI"]', { timeout: 15000 });
   await wait(500);
   return { ctx, page };
@@ -87,7 +87,7 @@ const mainCtx = await browser.newContext({ viewport: { width: 1440, height: 900 
 await mainCtx.addInitScript(() => localStorage.setItem("ft-ai", JSON.stringify({ state: { greetingDismissed: true }, version: 0 })));
 const page = await mainCtx.newPage();
 await page.goto(BASE + "/", { waitUntil: "networkidle" });
-await page.waitForFunction(() => !document.documentElement.hasAttribute("data-truck"), null, { timeout: 8000 }).catch(() => {}); // the home-page truck splash plays on a first visit
+await page.waitForFunction(() => !document.documentElement.hasAttribute("data-splash"), null, { timeout: 8000 }).catch(() => {}); // the home-page splash plays on a first visit
 await page.waitForSelector('button[aria-label="Open Freya AI"]', { timeout: 15000 });
 await wait(600);
 

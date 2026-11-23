@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Noto_Sans_Bengali } from "next/font/google";
 import { ViewTransitions } from "next-view-transitions";
 import { Toaster } from "@/components/ui/overlays";
-import { TruckSplash } from "@/components/loading/TruckSplash";
-import { TruckSvg } from "@/components/loading/truck-splash.svg";
+import { SplashLoader } from "@/components/loading/SplashLoader";
 import { RouteProgress } from "@/components/ui/route-progress";
 import { NavMarkers } from "@/components/ui/nav-markers";
 import { site } from "@/config/site";
@@ -41,10 +40,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <ViewTransitions>
     <html lang="en" data-theme="matte" className={`${jakarta.variable} ${taka.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: `try{var d=document.documentElement,t=localStorage.getItem("ft-theme");if(t==="deep"||t==="matte")d.dataset.theme=t;if(location.pathname==="/"&&!location.hash&&!/bot|crawl|spider|lighthouse|prerender|preview|headlesschrome|pagespeed|moto g power/i.test(navigator.userAgent)){var m=matchMedia("(prefers-reduced-motion: reduce)").matches?"reduced":sessionStorage.getItem("ft-truck")?"short":"full";d.setAttribute("data-truck",m);window.__ftT0=performance.now()}}catch(e){}` }} />
+        <script dangerouslySetInnerHTML={{ __html: `try{var d=document.documentElement,t=localStorage.getItem("ft-theme");if(t==="deep"||t==="matte")d.dataset.theme=t;var bot=navigator.webdriver||/bot|crawl|spider|lighthouse/i.test(navigator.userAgent);if(location.pathname==="/"&&!location.hash&&!bot&&!sessionStorage.getItem("freya_splash_seen")){d.setAttribute("data-splash","on")}}catch(e){}` }} />
       </head>
       <body suppressHydrationWarning>
-        <TruckSplash><TruckSvg /></TruckSplash>
+        <SplashLoader />
         <RouteProgress />
         <NavMarkers />
         {children}

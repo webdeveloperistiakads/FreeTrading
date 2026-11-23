@@ -26,24 +26,24 @@ await ctx.addInitScript(() => localStorage.setItem("ft-ai", JSON.stringify({ sta
 const page = await ctx.newPage();
 const shot = (name) => page.screenshot({ path: `${OUT}/${name}.png` });
 
-// ---- 3a. First-visit splash: the logo-to-truck loader (details: scripts/verify-truck.mjs)
+// ---- 3a. First-visit splash: the line-art truck loader (components/loading/SplashLoader.tsx)
 await page.goto(BASE + "/", { waitUntil: "commit" });
 const t0 = Date.now();
-let sawFlex = false;
+let sawSplash = false;
 let hiddenAt = null;
 for (let i = 0; i < 160; i++) {
-  const d = await page.evaluate(() => (document.getElementById("ft-truck") ? getComputedStyle(document.getElementById("ft-truck")).display : "none")).catch(() => "none");
-  if (d === "flex" && !sawFlex) { sawFlex = true; await shot("01-splash"); }
-  if (sawFlex && d === "none") { hiddenAt = Date.now() - t0; break; }
+  const on = await page.evaluate(() => document.documentElement.getAttribute("data-splash") === "on" && !!document.getElementById("fs-splash")).catch(() => false);
+  if (on && !sawSplash) { sawSplash = true; await shot("01-splash"); }
+  if (sawSplash && !on) { hiddenAt = Date.now() - t0; break; }
   await wait(25);
 }
-check("Truck splash shows on the first visit", sawFlex);
-check("Truck splash ends within 2.5s (+ load time)", hiddenAt !== null && hiddenAt <= 3600, `visible about ${hiddenAt}ms`);
+check("Splash shows on the first visit", sawSplash);
+check("Splash ends within 2.4s (+ load time)", hiddenAt !== null && hiddenAt <= 3600, `visible about ${hiddenAt}ms`);
 await page.waitForLoadState("networkidle");
-check("Splash flag stored for the session", (await page.evaluate(() => sessionStorage.getItem("ft-truck"))) === "1");
+check("Splash flag stored for the session", (await page.evaluate(() => sessionStorage.getItem("freya_splash_seen"))) === "1");
 await page.goto(BASE + "/about", { waitUntil: "commit" });
 await wait(200);
-check("Splash does NOT show on other pages", (await page.evaluate(() => document.documentElement.hasAttribute("data-truck"))) === false);
+check("Splash does NOT show on other pages", (await page.evaluate(() => document.documentElement.hasAttribute("data-splash"))) === false);
 await page.goto(BASE + "/", { waitUntil: "networkidle" });
 await wait(1500);
 

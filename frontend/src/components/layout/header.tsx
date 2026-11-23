@@ -26,7 +26,7 @@ export function Header({ categories }: { categories: Category[] }) {
       <div className="container-page flex h-[72px] items-center gap-3 md:gap-3">
         {searchOpen ? (
           <div className="flex flex-1 items-center gap-2 md:hidden">
-            <SearchBar categories={categories} />
+            <SearchBar categories={categories} listId="search-results-mobile" />
             <LiquidButton variant="soft" bare size="none" onClick={() => setSearchOpen(false)} className="h-9 px-3 text-sm">Close</LiquidButton>
           </div>
         ) : (
@@ -35,7 +35,7 @@ export function Header({ categories }: { categories: Category[] }) {
           </Link>
         )}
         <div className="hidden flex-1 md:block">
-          <SearchBar categories={categories} />
+          <SearchBar categories={categories} listId="search-results-desktop" />
         </div>
         <div className={searchOpen ? "hidden" : "ml-auto flex items-center gap-2 md:ml-0"}>
           <LiquidButton variant="icon" bare aria-label="Search" onClick={() => setSearchOpen(true)} className="md:hidden">
