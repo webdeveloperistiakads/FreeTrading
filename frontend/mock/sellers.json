@@ -1,0 +1,10 @@
+[
+  { "slug": "sound-corner", "name": "Sound Corner", "initials": "SC", "verified": true, "rating": 4.7, "positivePct": 96, "shipsIn48hPct": 98, "returnRatePct": 2, "district": "Dhaka" },
+  { "slug": "tant-ghar", "name": "Tant Ghar", "initials": "TG", "verified": true, "rating": 4.6, "positivePct": 94, "shipsIn48hPct": 95, "returnRatePct": 3, "district": "Dhaka" },
+  { "slug": "rannaghor-store", "name": "Rannaghor Store", "initials": "RS", "verified": true, "rating": 4.8, "positivePct": 97, "shipsIn48hPct": 97, "returnRatePct": 2, "district": "Chattogram" },
+  { "slug": "gadget-bazar", "name": "Gadget Bazar", "initials": "GB", "verified": true, "rating": 4.5, "positivePct": 92, "shipsIn48hPct": 94, "returnRatePct": 4, "district": "Dhaka" },
+  { "slug": "glow-mart", "name": "Glow Mart", "initials": "GM", "verified": true, "rating": 4.5, "positivePct": 93, "shipsIn48hPct": 96, "returnRatePct": 3, "district": "Dhaka" },
+  { "slug": "chamra-house", "name": "Chamra House", "initials": "CH", "verified": true, "rating": 4.4, "positivePct": 91, "shipsIn48hPct": 93, "returnRatePct": 4, "district": "Rajshahi" },
+  { "slug": "desk-setup-bd", "name": "Desk Setup BD", "initials": "DS", "verified": true, "rating": 4.7, "positivePct": 95, "shipsIn48hPct": 96, "returnRatePct": 2, "district": "Dhaka" },
+  { "slug": "ghor-sajano", "name": "Ghor Sajano", "initials": "GS", "verified": true, "rating": 4.5, "positivePct": 93, "shipsIn48hPct": 95, "returnRatePct": 3, "district": "Khulna" }
+]

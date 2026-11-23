@@ -1,0 +1,74 @@
+# Photo credits (development placeholders)
+
+Open-licence photos from Openverse, used only while developing. Remove or replace before production.
+
+- `products/wireless-earbuds-1.jpg`: "Fairphone+True+Wireless+Earbuds+_+front+and+back" by Fairphone, by-sa 2.0. https://www.flickr.com/photos/60295192@N08/51549857553
+- `products/wireless-earbuds-2.jpg`: "Fairphone+True+Wireless+Earbuds+_+back+side" by Fairphone, by-sa 2.0. https://www.flickr.com/photos/60295192@N08/51550340624
+- `products/wireless-earbuds-3.jpg`: "Fairphone+True+Wireless+Earbuds+with+Charging+Case" by Fairphone, by-sa 2.0. https://www.flickr.com/photos/60295192@N08/51548822927
+- `products/wireless-earbuds-white.jpg`: "Fairphone+True+Wireless+Earbuds" by Fairphone, by-sa 2.0. https://www.flickr.com/photos/60295192@N08/51550539635
+- `products/wireless-earbuds-blue.jpg`: "True Wireless Earbuds grey : green" by Fairphone, by-sa 2.0. https://www.flickr.com/photos/60295192@N08/52233522271
+- `products/smart-watch-2.jpg`: "Smart Watch" by Design by Matt, cc0 1.0. https://stocksnap.io/photo/smart-watch-IVWZ4IZI5Q
+- `products/cotton-panjabi-3.jpg`: "Kurta Boys" by chooyutshing, by 2.0. https://www.flickr.com/photos/25802865@N08/52863081451
+- `products/electric-kettle-1.jpg`: "Gooseneck Kettle" by markolaz, by 2.0. https://www.flickr.com/photos/195403219@N08/52223324245
+- `products/laptop-backpack-3.jpg`: "Man with Pink Backpack" by Chris Hunkeler, by-sa 2.0. https://www.flickr.com/photos/14913305@N00/51967088493
+- `products/power-bank-2.jpg`: "ROMOSS Fast Charging Power Bank 10000 Battery" by TheBetterDay, by-nd 2.0. https://www.flickr.com/photos/94977883@N08/52398296369
+- `products/bluetooth-speaker-2.jpg`: "Free mini bluetooth speaker image" by Unknown, cc0 1.0. https://www.rawpixel.com/image/5919265/photo-image-white-background-phone-public-domain
+- `products/bluetooth-speaker-3.jpg`: "Free mini black bluetooth speaker" by Unknown, cc0 1.0. https://www.rawpixel.com/image/5919256/image-white-background-phone-public-domain
+- `products/three-piece-1.jpg`: "'Salwar': Woman's Trousers" by clevelandart, cc0 1.0. https://www.rawpixel.com/image/9648832/salwar-womans-trousers
+- `products/fry-pan-set-2.jpg`: "cooking some eggs and bacon in our new frying pans" by rjw1, by-sa 2.0. https://www.flickr.com/photos/48524258@N00/51797938872
+- `products/action-camera-1.jpg`: "black action camera white laptop" by Unknown, cc0 1.0. https://www.rawpixel.com/image/3303210/free-photo-image-video-camera-macbook-gopro
+- `products/leather-wallet-1.jpg`: "THOMASON Clarence Military-leather wallet Morocco" by Cook-Folger Family Archive, pdm 1.0. https://www.flickr.com/photos/202231239@N08/54291787753
+- `products/leather-wallet-2.jpg`: "Cryptocurrency Wallet for Storing Crypto" by CryptoWallet.com Images, by 2.0. https://www.flickr.com/photos/193596759@N07/51351973011
+- `products/leather-wallet-3.jpg`: "The Flickr Lounge: What's In Your Wallet/Purse" by *•.¸♡ Sυҽ90ƈα ♡¸.•*, by-nd 2.0. https://www.flickr.com/photos/87811137@N00/14562624851
+- `products/laptop-stand-2.jpg`: "QDesk Laptop Stand" by TheBetterDay, by-nd 2.0. https://www.flickr.com/photos/94977883@N08/52363908443
+- `products/laptop-stand-3.jpg`: "Yoitch Notebook Laptop Stand" by TheBetterDay, by-nd 2.0. https://www.flickr.com/photos/94977883@N08/51693588582
+- `products/bedsheet-set-1.jpg`: "Bed Bedsheets" by Krista Mangulsone, cc0 1.0. https://stocksnap.io/photo/bed-bedsheets-SAKL1LQWRI
+- `products/bedsheet-set-2.jpg`: "Bed Pillow" by Freestocks.org, cc0 1.0. https://stocksnap.io/photo/bed-pillow-MDO2XVXMHG
+- `products/bedsheet-set-3.jpg`: "DOPEMAIN BED SHEETS" by inflametor, by-nd 2.0. https://www.flickr.com/photos/198987597@N08/53111007145
+- `products/hair-dryer-1.jpg`: "Purizm Hair Dryer" by TheBetterDay, by-nd 2.0. https://www.flickr.com/photos/94977883@N08/51565212215
+- `products/hair-dryer-3.jpg`: "Purizm Hair Dryer" by TheBetterDay, by-nd 2.0. https://www.flickr.com/photos/94977883@N08/51564963949
+- `products/rice-cooker-1.jpg`: "2023 (Day 9 - 9 Jan): Cuckoo rice cooker" by tawalker, by 2.0. https://www.flickr.com/photos/30139045@N00/52617835261
+- `products/lavalier-mic-1.jpg`: "Microphone Audio" by Maciej Korsan, cc0 1.0. https://stocksnap.io/photo/microphone-audio-IQVHQYS3GL
+- `products/smartphone-6-gb-128-gb-mobiles-1.jpg`: "Woman taking photo of bread and wine on her smartphone in restaurant." by Artem Beliaikin, cc0 1.0. https://www.flickr.com/photos/157635012@N07/31299887987
+- `products/smartphone-8-gb-256-gb-mobiles-1.jpg`: "Woman taking photo of bread and wine on her smartphone in restaurant." by Artem Beliaikin, cc0 1.0. https://www.flickr.com/photos/157635012@N07/31299887987
+- `products/feature-phone-dual-sim-mobiles-1.jpg`: "A school nurse moved. Marina Kasuga from Hokenshitsu Magical Pure Lesson is still fine in my new feature phone." by fukapon, by 2.0. https://www.flickr.com/photos/37259551@N00/52481108063
+- `products/fast-charger-33-w-mobiles-1.jpg`: "UM2 PPS PD USBC 30W Fast Charger" by TheBetterDay, by-nd 2.0. https://www.flickr.com/photos/94977883@N08/51878572769
+- `products/men-s-polo-shirt-fashion-1.jpg`: "Men's polo shirt close up" by Rydale Country Clothing, by 2.0. https://www.flickr.com/photos/182435424@N02/53061394844
+- `products/denim-jeans-slim-fit-fashion-1.jpg`: "Country Suede Boots With Denim Jeans Portrait" by Rydale Country Clothing, by 2.0. https://www.flickr.com/photos/182435424@N02/53888769445
+- `products/silk-scarf-fashion-1.jpg`: "Silk Scarfs" by SilkScarf_Lover, pdm 1.0. https://www.flickr.com/photos/190092733@N06/53408955427
+- `products/men-s-loafers-bags-shoes-1.jpg`: "Barker, stylish brown loafer. Location" by Unknown, cc0 1.0. https://www.rawpixel.com/image/6111738/photo-image-public-domain-wooden-fashion
+- `products/travel-duffel-bag-bags-shoes-1.jpg`: "leather duffel bag forest floor" by Unknown, cc0 1.0. https://www.rawpixel.com/image/3286872/free-photo-image-vintage-bag-luggage
+- `products/sandals-leather-bags-shoes-1.jpg`: "Sexy Legs and Sandals" by jazzmoon12, by-sa 2.0. https://www.flickr.com/photos/49793991@N04/25899977162
+- `products/school-bag-bags-shoes-1.jpg`: "Sleeping School Bag" by mikecogh, by-sa 2.0. https://www.flickr.com/photos/89165847@N00/52759278446
+- `products/glass-storage-jar-set-home-kitchen-1.jpg`: "Cookies displayed in glass jars on a wooden shelf in a cozy kitchen setting" by nenadstojkovicart, by 2.0. https://www.flickr.com/photos/202846129@N03/54577038729
+- `products/study-table-wood-furniture-1.jpg`: "Free study table stationery clock" by Unknown, cc0 1.0. https://www.rawpixel.com/image/5913988/image-background-public-domain-notebook
+- `products/bookshelf-5-tier-furniture-1.jpg`: "Baby's Bookshelf" by ajay_suresh, by 2.0. https://www.flickr.com/photos/83136374@N05/51817628173
+- `products/side-table-furniture-1.jpg`: "made a side table to go with my chair." by rjw1, by-sa 2.0. https://www.flickr.com/photos/48524258@N00/52268139923
+- `products/bean-bag-furniture-1.jpg`: "In the Bean Bag" by amseaman, by-nd 2.0. https://www.flickr.com/photos/55933740@N06/13625775404
+- `products/hair-oil-200-ml-beauty-1.jpg`: "Haare Öl - Hair oil" by Relax Photos, by 2.0. https://www.flickr.com/photos/194961536@N05/52303062503
+- `products/face-wash-100-ml-beauty-1.jpg`: "Cetaphil Face Wash" by theleoone00, pdm 1.0. https://www.flickr.com/photos/199532672@N05/53412179131
+- `products/lentils-2-kg-groceries-1.jpg`: "Lentilles blondes, lentilles vertes" by fred_v, by 2.0. https://www.flickr.com/photos/8514720@N04/50881647186
+- `products/men-s-analog-watch-watches-1.jpg`: "Vintage Zenith TimeCommand Swiss-Made Men's Quartz Watch, Silver Dial With Stainless Steel Case & Matching Bracelet, Analog With Red LED Digital Display, Working Condition, Circa 1977" by France1978, by-sa 2.0. https://www.flickr.com/photos/51764518@N02/51330925975
+- `products/watch-strap-silicone-watches-1.jpg`: "Strapbandits Apple Watch Strap" by TheBetterDay, by-nd 2.0. https://www.flickr.com/photos/94977883@N08/51749653841
+- `products/yoga-mat-6-mm-sports-1.jpg`: "Extended puppy pose on yoga mat. A young woman stretching" by Ivan Radic, by 2.0. https://www.flickr.com/photos/26344495@N05/51287191909
+- `products/resistance-bands-sports-1.jpg`: "Resistance Band Back Exercise" by personaltrainertoronto, by 2.0. https://www.flickr.com/photos/121183998@N08/54117547515
+- `products/dictionary-books-1.jpg`: "dictionary for a lifetime" by Rosmarie Voegtli, by 2.0. https://www.flickr.com/photos/94212497@N00/50982856891
+- `products/feeding-bottle-baby-kids-1.jpg`: "Feeding bottle | 17th century" by museado, cc0 1.0. https://www.flickr.com/photos/200781279@N05/53910006355
+- `products/soft-toy-baby-kids-1.jpg`: "Soft toys, Sydney Royal Easter Show 2022" by David McDonald45, by-nd 2.0. https://www.flickr.com/photos/64517568@N04/52013249460
+- `products/baby-blanket-baby-kids-1.jpg`: "The bonus of knitting a baby blanket is that it keeps you warm" by Ruth and Dave, by 2.0. https://www.flickr.com/photos/95142644@N00/51295395674
+- `categories/electronics.jpg`: "Gadget Modern" by Burak Kebapci, cc0 1.0. https://stocksnap.io/photo/gadget-modern-RM676MH2KP
+- `categories/mobiles.jpg`: "Woman taking photo of bread and wine on her smartphone in restaurant." by Artem Beliaikin, cc0 1.0. https://www.flickr.com/photos/157635012@N07/31299887987
+- `categories/fashion.jpg`: "Fashion Clothes" by Hannah Morgan, cc0 1.0. https://stocksnap.io/photo/fashion-clothes-ZN97ZIF3ZU
+- `categories/bags-shoes.jpg`: "DSC_5607: a group of people standing around a table with shoes on it" by PattayaPatrol, by-sa 2.0. https://www.flickr.com/photos/194424926@N05/54113171480
+- `categories/home-kitchen.jpg`: "DSCF0470: a group of people standing around a table with pots and pans on it" by PattayaPatrol, by-sa 2.0. https://www.flickr.com/photos/194424926@N05/54541724361
+- `categories/groceries.jpg`: "Food Fruits" by Lukas Budimaier, cc0 1.0. https://stocksnap.io/photo/food-fruits-AWJD4WV6W1
+- `categories/watches.jpg`: "Wristwatch Crown" by yawning hunter, by 2.0. https://www.flickr.com/photos/192679240@N05/54451664310
+- `categories/books.jpg`: "Books Stacked" by Candace McDaniel, cc0 1.0. https://stocksnap.io/photo/books-stacked-W5VAXXV2RP
+- `banners/hero-2.jpg`: "Unboxing Asus ROG Delta headphone" by eric2b01.ec, by 2.0. https://www.flickr.com/photos/186773210@N06/52417781094
+- `banners/hero-3.jpg`: "Cooking a delicious meal in a modern kitchen while enjoying culinary creativity" by nenad53, by 2.0. https://www.flickr.com/photos/202780880@N02/54561117714
+- `sellers/sound-corner.jpg`: "DSC_9758: a motorcycle parked in front of a coffee shop" by PattayaPatrol, by-sa 2.0. https://www.flickr.com/photos/194424926@N05/54368059108
+- `sellers/glow-mart.jpg`: "Katoomba Street Shops" by Blue Mountains Library, Local Studies, by-sa 2.0. https://www.flickr.com/photos/26602074@N06/52384774971
+- `sellers/chamra-house.jpg`: "New Look is a British global fashion retailer with a chain of high street shops. It was founded in 1969. The chain sells womenswear, menswear, and clothing for teens." by JOHN K THORNE, cc0 1.0. https://www.flickr.com/photos/89918055@N05/52670475895
+- `sellers/ghor-sajano.jpg`: "Katoomba Street Shops" by Blue Mountains Library, Local Studies, by-sa 2.0. https://www.flickr.com/photos/26602074@N06/52545505611
+- `landing/earbuds-hero.jpg`: "Fairphone+True+Wireless+Earbuds+_+front+and+back" by Fairphone, by-sa 2.0. https://www.flickr.com/photos/60295192@N08/51549857553
+- `landing/video-poster.jpg`: "Fairphone+True+Wireless+Earbuds+_+back+side" by Fairphone, by-sa 2.0. https://www.flickr.com/photos/60295192@N08/51550340624
