@@ -98,7 +98,7 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
             {b.image && (
               <>
                 <div className={cn("absolute inset-0 transition-transform duration-[6000ms] ease-out", active ? "scale-[1.06]" : "scale-100")}>
-                  <Photo src={b.image} alt="" label="" sizes="(min-width: 1024px) 66vw, 100vw" priority={n === 0} className="absolute inset-0 size-full bg-transparent" />
+                  <Photo src={b.image} alt="" sizes="(min-width: 1024px) 66vw, 100vw" priority={n === 0} className="absolute inset-0 size-full bg-transparent" />
                 </div>
                 <span aria-hidden="true" className="absolute inset-0 bg-overlay/70" />
               </>

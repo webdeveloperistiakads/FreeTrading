@@ -1,6 +1,6 @@
 "use client";
 
-import { Link } from "next-view-transitions";
+import { Link } from "@/lib/view-transitions";
 import type { ComponentProps } from "react";
 import { LiquidButton, type LiquidButtonProps, type LiquidVariant } from "@/components/ui/LiquidButton";
 

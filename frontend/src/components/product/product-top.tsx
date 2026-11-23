@@ -1,7 +1,7 @@
 "use client";
 
-import { Link } from "next-view-transitions";
-import { useTransitionRouter } from "next-view-transitions";
+import { Link } from "@/lib/view-transitions";
+import { useTransitionRouter } from "@/lib/view-transitions";
 import { addToCartWithFeedback } from "@/lib/cart-actions";
 import { LocationPicker } from "@/components/ui/location-picker";
 import { useEffect, useMemo, useState } from "react";
@@ -51,7 +51,7 @@ function Gallery({ product, variantImage }: { product: Product; variantImage?: s
         onMouseLeave={() => setZoom(null)}
       >
         <div className="size-full transition-transform duration-150" style={zoom ? { transform: "scale(1.8)", transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}>
-          <Photo src={images[active]} alt={`${product.title} photo ${active + 1}`} label={product.title} sizes="(max-width:1024px) 100vw, 480px" priority className="size-full bg-white" fit="contain" />
+          <Photo src={images[active]} alt={`${product.title} photo ${active + 1}`} sizes="(max-width:1024px) 100vw, 480px" priority className="size-full bg-white" fit="contain" />
         </div>
         {off > 0 && <span className="absolute left-3 top-3 rounded-full bg-brand px-3 py-1 text-xs font-bold text-white">-{off}%</span>}
         <div className="absolute bottom-3 left-3 flex gap-2">
@@ -63,19 +63,19 @@ function Gallery({ product, variantImage }: { product: Product; variantImage?: s
         {images.slice(0, 4).map((src, i) => (
           <li key={src}>
             <LiquidButton type="button" variant="soft" bare size="none" onClick={() => setActive(i)} aria-label={`Show photo ${i + 1}`} aria-current={i === active} className={cn("block size-16 overflow-hidden rounded-lg border-2 p-0 md:size-[72px]", i === active ? "border-brand" : "border-line")}>
-              <Photo src={src} alt="" label="" sizes="72px" className="size-full" />
+              <Photo src={src} alt="" sizes="72px" className="size-full" />
             </LiquidButton>
           </li>
         ))}
         <li>
           <LiquidButton type="button" variant="soft" bare size="none" onClick={() => setVideo(true)} aria-label="Play product video" className="relative block size-16 overflow-hidden rounded-lg border-2 border-line p-0 md:size-[72px]">
-            <Photo src={images[1] ?? images[0]} alt="" label="" sizes="72px" className="size-full" />
+            <Photo src={images[1] ?? images[0]} alt="" sizes="72px" className="size-full" />
             <span className="absolute inset-0 flex items-center justify-center bg-overlay/45 text-white"><Play size={22} weight="fill" aria-hidden="true" /></span>
           </LiquidButton>
         </li>
       </ul>
       <Modal open={video} onOpenChange={setVideo} title="Product video">
-        <Photo src={images[0]} alt="" label="Video" className="aspect-video rounded-card" />
+        <Photo src={images[0]} alt="" className="aspect-video rounded-card" />
         <p className="mt-3 text-sm text-muted">The product video will be added here.</p>
       </Modal>
     </div>

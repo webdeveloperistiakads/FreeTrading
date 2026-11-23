@@ -69,3 +69,21 @@ export function FeatureIcon({ icon: IconComp, size = 26, className }: { icon: Ic
     </span>
   );
 }
+
+export {
+  ShoppingBagOpen,
+  Headphones,
+  DeviceMobile,
+  TShirt,
+  Backpack,
+  CookingPot,
+  Armchair,
+  Sparkle,
+  AppleLogo,
+  Watch,
+  Barbell,
+  BookOpen,
+  Baby,
+} from "@phosphor-icons/react/ssr";
+
+export { House, Bell, Copy, ArrowClockwise, Drop } from "@phosphor-icons/react/ssr";

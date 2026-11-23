@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { Link } from "next-view-transitions";
+import { Link } from "@/lib/view-transitions";
 import { useEffect, useRef, useState } from "react";
 import { askAssistant, getProductsByIds, MOCK_USER } from "@/lib/api";
 import { useLocation } from "@/lib/stores";
@@ -63,7 +63,7 @@ function Cards({ ids, compare, accent }: { ids: string[]; compare?: boolean; acc
     <div className="space-y-2">
       {products.map((p) => (
         <div key={p.id} className="flex gap-3 rounded-lg border border-line bg-surface p-2">
-          <Photo src={p.images?.[0]} alt={p.title} label={p.title} sizes="64px" className="size-16 shrink-0 rounded-md" />
+          <Photo src={p.images?.[0]} alt={p.title} sizes="64px" className="size-16 shrink-0 rounded-md" />
           <div className="min-w-0 flex-1">
             <a href={`/p/${p.slug}`} className="line-clamp-2 text-xs font-semibold hover:underline">{p.title}</a>
             <div className="mt-0.5 flex items-center justify-between gap-2">

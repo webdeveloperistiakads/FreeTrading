@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Link } from "next-view-transitions";
+import { Link } from "@/lib/view-transitions";
 import { getCategories } from "@/lib/api";
 import { CategoryPhoto } from "@/components/ui/category-photo";
 import { Breadcrumb } from "@/components/ui/overlays";

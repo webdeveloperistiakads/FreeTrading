@@ -1,13 +1,13 @@
-import { Link } from "next-view-transitions";
+import { Link } from "@/lib/view-transitions";
 import { ArrowRight, Check, FeatureIcon, Lightning, Money, Package, SealCheck, Storefront, Truck, type Icon } from "@/components/ui/icons";
-import { CategoryPhoto } from "@/components/ui/category-photo";
+import { CategoryTile } from "@/components/ui/category-tile";
 import { getHomeData, getSellers } from "@/lib/api";
 import { t } from "@/lib/messages";
 import { placeholders } from "@/config/site";
 import { HeroCarousel } from "@/components/home/hero-carousel";
 import { BestSellers } from "@/components/home/best-sellers";
 import { TrustStrip } from "@/components/layout/trust-strip";
-import { ProductCard } from "@/components/product/product-card";
+import { ProductCard } from "@/components/product/ProductCard";
 import { Countdown } from "@/components/ui/countdown";
 import { FloatCard } from "@/components/ui/float-card";
 import { Reveal } from "@/components/ui/reveal";
@@ -93,18 +93,10 @@ export default async function HomePage() {
           <h2 id="shop-by-category" className="text-[28px]">{t.sections.shopByCategory}</h2>
           <Link href="/categories" className="text-sm font-semibold text-brand hover:underline">{t.sections.allCategoriesLink} →</Link>
         </div>
-        <ul className="grid grid-cols-3 gap-3 md:grid-cols-4 lg:grid-cols-8">
+        <ul className="grid grid-cols-3 gap-x-3 gap-y-6 md:grid-cols-4 lg:grid-cols-8">
           {home.categories.map((c, i) => (
-            <li key={c.slug}>
-              <Reveal index={i} y={10}>
-              <FloatCard seed={c.slug} tilt={8}>
-              <Link href={`/c/${c.slug}`} className="flex flex-col items-center gap-2 rounded-card p-2 text-center hover:bg-surface">
-                <CategoryPhoto category={c} className="size-16" />
-                <span className="text-[15px] font-semibold leading-tight">{c.name}</span>
-                <span className="text-[11px] text-muted">{c.productCount} products</span>
-              </Link>
-              </FloatCard>
-              </Reveal>
+            <li key={c.slug} className="flex justify-center">
+              <Reveal index={i} y={10}><CategoryTile category={c} /></Reveal>
             </li>
           ))}
         </ul>
@@ -122,9 +114,9 @@ export default async function HomePage() {
           </div>
           <ButtonLink href="/flash-sale" variant="outline" size="sm">{t.sections.seeAllDeals}</ButtonLink>
         </div>
-        <div className="no-scrollbar -mx-1 flex gap-3 overflow-x-auto px-1 pb-1 lg:grid lg:grid-cols-6 lg:overflow-visible">
+        <div className="pc-row no-scrollbar">
           {home.flashProducts.map((p, i) => (
-            <Reveal key={p.id} index={i} y={10} className="w-44 shrink-0 lg:w-auto"><ProductCard product={p} variant="flash" seller={sellers.find((s) => s.slug === p.sellerSlug)} /></Reveal>
+            <Reveal key={p.id} index={i} y={10} className="h-full"><ProductCard product={p} variant="flash" seller={sellers.find((s) => s.slug === p.sellerSlug)} /></Reveal>
           ))}
         </div>
       </section>

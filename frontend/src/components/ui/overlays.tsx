@@ -6,7 +6,7 @@ import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { CaretDown, Check, WarningCircle, X } from "@/components/ui/icons";
 import { create } from "zustand";
 import { useEffect } from "react";
-import { Link } from "next-view-transitions";
+import { Link } from "@/lib/view-transitions";
 import { cn } from "@/lib/utils";
 import { LiquidButton } from "@/components/ui/LiquidButton";
 

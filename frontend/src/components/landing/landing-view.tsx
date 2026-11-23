@@ -79,7 +79,7 @@ export function LandingView({ page, product, endsAt }: { page: LandingPage; prod
       <section className="bg-slate text-white">
         <div className="mx-auto grid max-w-5xl items-center gap-8 px-4 py-10 md:grid-cols-2 md:py-14">
           <div className="hero-rise relative mx-auto w-full max-w-sm">
-            <Photo src={page.heroImage} alt={product.title} label={product.title} priority sizes="400px" className="aspect-square rounded-hero" />
+            <Photo src={page.heroImage} alt={product.title} priority sizes="400px" className="aspect-square rounded-hero" />
             <span className="absolute left-3 top-3 rounded-full bg-brand px-3 py-1 text-sm font-bold">{off}% off</span>
           </div>
           <div className="hero-rise" style={{ animationDelay: "80ms" }}>
@@ -119,10 +119,10 @@ export function LandingView({ page, product, endsAt }: { page: LandingPage; prod
         <section aria-labelledby="video" className="space-y-4">
           <h2 id="video" className="text-[28px]">Watch it in 30 seconds</h2>
           <LiquidButton type="button" variant="icon" bare size="none" onClick={() => setVideo(true)} aria-label="Play video" className="relative block w-full overflow-hidden rounded-hero border-0 p-0">
-            <Photo src={page.posterImage} alt="" label="Video" sizes="900px" className="aspect-video" />
+            <Photo src={page.posterImage} alt="" sizes="900px" className="aspect-video" />
             <span className="absolute inset-0 flex items-center justify-center bg-overlay/35"><span className="flex size-20 items-center justify-center rounded-full bg-brand text-white"><Play size={34} weight="fill" aria-hidden="true" /></span></span>
           </LiquidButton>
-          <Modal open={video} onOpenChange={setVideo} title="Product video"><Photo src={page.posterImage} alt="" label="Video" className="aspect-video rounded-card" /><p className="mt-3 text-sm text-muted">The product video will be added here.</p></Modal>
+          <Modal open={video} onOpenChange={setVideo} title="Product video"><Photo src={page.posterImage} alt="" className="aspect-video rounded-card" /><p className="mt-3 text-sm text-muted">The product video will be added here.</p></Modal>
         </section>
 
         <section aria-labelledby="buyers" className="space-y-4">

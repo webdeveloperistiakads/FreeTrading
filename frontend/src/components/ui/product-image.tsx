@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 import { Photo } from "@/components/ui/photo";
 import type { Product } from "@/types";
 
-/** Real product photo in a rounded light-grey area. Falls back to a grey box with the title, never an icon. */
+/** Product photo on a light studio-grey area. If a photo fails to load: a soft gradient with the category icon. */
 export function ProductImage({
   product,
   className,
@@ -11,7 +11,7 @@ export function ProductImage({
   sizes,
   priority,
 }: {
-  product: Pick<Product, "images" | "title">;
+  product: Pick<Product, "images" | "title" | "categorySlug">;
   className?: string;
   index?: number;
   fit?: "cover" | "contain";
@@ -22,11 +22,11 @@ export function ProductImage({
     <Photo
       src={product.images?.[index]}
       alt={product.title}
-      label={product.title}
+      fallbackFor={product.categorySlug}
       fit={fit}
       sizes={sizes}
       priority={priority}
-      className={cn("bg-page [&_img]:transition-transform [&_img]:duration-300 group-hover/card:[&_img]:scale-[1.04]", className)}
+      className={className}
     />
   );
 }

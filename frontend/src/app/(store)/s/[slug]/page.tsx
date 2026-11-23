@@ -31,7 +31,7 @@ export default async function SellerPage({ params }: { params: Promise<{ slug: s
     <div className="container-page space-y-6 py-6">
       <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Sellers" }, { label: seller.name }]} />
       <section className="overflow-hidden rounded-hero border border-line bg-surface">
-        <Photo src={seller.image} alt={`${seller.name} storefront`} label={seller.name} sizes="1200px" className="h-36 w-full md:h-48" />
+        <Photo src={seller.image} alt={`${seller.name} storefront`} sizes="1200px" className="h-36 w-full md:h-48" />
         <div className="flex flex-col gap-5 p-6 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-4">
             <span className="flex size-16 items-center justify-center rounded-full bg-strong font-display text-xl font-extrabold text-white">{seller.initials}</span>

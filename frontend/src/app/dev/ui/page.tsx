@@ -1,5 +1,5 @@
 import { getHomeData } from "@/lib/api";
-import { ProductCard } from "@/components/product/product-card";
+import { ProductCard } from "@/components/product/ProductCard";
 import { TrustStrip } from "@/components/layout/trust-strip";
 import { Footer, FooterCompact } from "@/components/layout/footer";
 import { UtilityBar } from "@/components/layout/utility-bar";
@@ -8,7 +8,8 @@ import { Countdown } from "@/components/ui/countdown";
 import { Button } from "@/components/ui/button";
 import { Money } from "@/components/ui/money";
 import { Check } from "@/components/ui/icons";
-import { StatusChip, OrderTimeline, RadioCard, EmptyState, ProductCardSkeleton } from "@/components/ui/primitives";
+import { StatusChip, OrderTimeline, RadioCard, EmptyState } from "@/components/ui/primitives";
+import { ProductCardSkeleton } from "@/components/product/ProductCardSkeleton";
 import { Accordion, Breadcrumb, RatingHistogram, SpecTable, Tabs } from "@/components/ui/overlays";
 import { DevInteractive } from "./interactive";
 
@@ -53,7 +54,7 @@ export default async function DevUiPage() {
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {first && <ProductCard product={first} />}
             {second && <ProductCard product={second} variant="flash" />}
-            {third && <ProductCard product={third} variant="mini" />}
+            {third && <ProductCard product={third} />}
             <ProductCardSkeleton />
           </div>
         </Block>

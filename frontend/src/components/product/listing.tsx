@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getProducts, type ProductQuery } from "@/lib/api";
-import { ProductCard } from "@/components/product/product-card";
+import { ProductCard } from "@/components/product/ProductCard";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Reveal } from "@/components/ui/reveal";
 import { motion, useReducedMotion } from "framer-motion";
 import { Drawer } from "@/components/ui/overlays";
-import { EmptyState, ProductCardSkeleton } from "@/components/ui/primitives";
+import { EmptyState } from "@/components/ui/primitives";
+import { ProductCardSkeleton } from "@/components/product/ProductCardSkeleton";
 import { CaretLeft, CaretRight, SlidersHorizontal } from "@/components/ui/icons";
 import { FREE_DELIVERY_THRESHOLD } from "@/config/site";
 import { formatMoney } from "@/lib/format";
@@ -164,14 +165,14 @@ export function Listing({ base, sellers, categories, lockSeller }: Props) {
         </div>
 
         {loading && !data ? (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">{Array.from({ length: 10 }, (_, i) => <ProductCardSkeleton key={i} />)}</div>
+          <div className="pc-grid">{Array.from({ length: 10 }, (_, i) => <ProductCardSkeleton key={i} />)}</div>
         ) : data && data.items.length > 0 ? (
           <motion.div
             key={gridKey}
             initial={reduce || fresh ? false : { opacity: 0 }}
             animate={{ opacity: loading ? 0.6 : 1 }}
             transition={{ duration: 0.2 }}
-            className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5"
+            className="pc-grid"
           >
             {data.items.map((p, i) => (
               <Reveal key={p.id} index={i} stagger={0.03} max={12} y={14} disabled={!fresh} className="h-full">
