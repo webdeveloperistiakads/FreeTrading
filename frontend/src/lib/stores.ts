@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { CartItem } from "@/types";
+import type { Zone } from "@/lib/pricing";
 
 interface CartState {
   items: CartItem[];
@@ -106,3 +107,22 @@ export const useLocation = create<LocationState>()(
     { name: "ft-location" },
   ),
 );
+
+interface ZoneState {
+  /** The delivery area the shopper chose. null = not chosen yet: the default comes from the district (see useDeliveryZone). */
+  zone: Zone | null;
+  setZone: (zone: Zone) => void;
+}
+
+const useZoneStore = create<ZoneState>()(persist((set) => ({ zone: null, setZone: (zone) => set({ zone }) }), { name: "ft-delivery-zone" }));
+
+/**
+ * The one delivery-area value shared by the cart and the checkout, saved in localStorage.
+ * Until the shopper picks one, it follows their district (Dhaka = inside, anything else = outside).
+ */
+export function useDeliveryZone(): [Zone, (zone: Zone) => void] {
+  const chosen = useZoneStore((s) => s.zone);
+  const setZone = useZoneStore((s) => s.setZone);
+  const district = useLocation((s) => s.district);
+  return [chosen ?? (district.trim().toLowerCase() === "dhaka" ? "inside" : "outside"), setZone];
+}

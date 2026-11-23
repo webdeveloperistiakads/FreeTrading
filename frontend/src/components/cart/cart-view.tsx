@@ -3,13 +3,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useTransitionRouter } from "@/lib/view-transitions";
 import { applyVoucher, getCartRecommendations, getProductsByIds, getSellers } from "@/lib/api";
-import { etaRange, deliveryFee, splitParcels, totals, vouchers } from "@/lib/pricing";
-import { useCart, useLocation } from "@/lib/stores";
+import { etaRange, splitParcels, totals, vouchers, zoneFee, zoneName } from "@/lib/pricing";
+import { useCart, useDeliveryZone, useLocation } from "@/lib/stores";
 import { useCartLines } from "@/lib/use-cart-lines";
 import { CartAnimation } from "@/components/cart/CartAnimation";
 import { CartRow, FreeDeliveryBar, RecCard, SavedRow } from "@/components/cart/cart-parts";
 import { LocationPicker } from "@/components/ui/location-picker";
 import { Money } from "@/components/ui/money";
+import { AnimatedMoney } from "@/components/ui/animated-money";
+import { DeliveryAreaSelect } from "@/components/checkout/DeliveryAreaSelect";
 import { Breadcrumb, useToast } from "@/components/ui/overlays";
 import { LiquidButton } from "@/components/ui/LiquidButton";
 import { ButtonLink } from "@/components/ui/button";
@@ -78,18 +80,18 @@ export function CartView() {
     void getCartRecommendations(cartKey ? cartKey.split(",") : []).then(setRecs);
   }, [cartKey]);
 
-  const district = loc.district;
+  const [zone] = useDeliveryZone();
   const selectedLines = useMemo(() => lines.filter((l) => !unselected.includes(l.item.productId)), [lines, unselected]);
-  const parcelsAll = useMemo(() => splitParcels(lines, district), [lines, district]);
-  const parcelsSel = useMemo(() => splitParcels(selectedLines, district), [selectedLines, district]);
+  const parcelsAll = useMemo(() => splitParcels(lines, zone), [lines, zone]);
+  const parcelsSel = useMemo(() => splitParcels(selectedLines, zone), [selectedLines, zone]);
   const voucher: Voucher | undefined = vouchers.find((v) => v.code === voucherCode);
   const sum = totals(parcelsSel, voucher);
   const selectedQty = selectedLines.reduce((n, l) => n + l.item.qty, 0);
   const totalQty = items.reduce((n, i) => n + i.qty, 0);
   const allSelected = lines.length > 0 && selectedLines.length === lines.length;
   const dataReady = mounted && linesReady && sellers.length > 0;
-  const fee = deliveryFee(district);
-  const eta = mounted ? etaRange(district) : "";
+  const fee = zoneFee(zone);
+  const eta = mounted ? etaRange(zone) : "";
 
   const onApply = async () => {
     if (!input.trim()) return;
@@ -116,8 +118,9 @@ export function CartView() {
     <div className="space-y-4 rounded-card border border-line bg-surface p-5">
       <FreeDeliveryBar amount={sum.items} />
       <div className="border-t border-line pt-4">
-        <h2 className="text-[20px]">Order summary</h2>
-        <div className="mt-3 flex gap-2">
+        <h2 className="mb-3 text-[20px]">Order summary</h2>
+        <DeliveryAreaSelect />
+        <div className="flex gap-2">
           <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Voucher code" aria-label="Voucher code" className="w-full rounded-control border border-line bg-surface px-3 py-2.5 text-sm" />
           <LiquidButton type="button" variant="outline-light" onClick={onApply} loading={checking} className="min-w-[84px]">Apply</LiquidButton>
         </div>
@@ -131,14 +134,14 @@ export function CartView() {
       </div>
       <dl className="space-y-2 text-sm">
         <div className="flex justify-between"><dt className="text-muted">Items ({selectedQty})</dt><dd><Money amount={sum.items} /></dd></div>
-        <div className="flex justify-between"><dt className="text-muted">Delivery · {sum.parcels} parcel{sum.parcels === 1 ? "" : "s"} × <Money amount={fee} /></dt><dd><Money amount={sum.delivery} /></dd></div>
+        <div className="flex justify-between"><dt className="text-muted">Delivery · {zoneName(zone)}{sum.parcels > 1 && <> · {sum.parcels} parcels × <Money amount={fee} /></>}</dt><dd><Money amount={sum.delivery} /></dd></div>
         {sum.discount > 0 && (
           <div className="flex justify-between text-success"><dt>{voucher ? `Voucher ${voucher.code}` : "Free delivery"}</dt><dd>−<Money amount={sum.discount} /></dd></div>
         )}
       </dl>
       <div className="border-t border-line pt-4">
         <div className="eyebrow text-muted">Pay on delivery</div>
-        <Money amount={sum.total} className="text-[34px] font-extrabold" />
+        <AnimatedMoney amount={sum.total} className="text-[34px] font-extrabold" />
       </div>
       <LiquidButton type="button" variant="primary" size="lg" className="w-full" onClick={proceed}>Proceed to checkout</LiquidButton>
       <p className="text-[13px] text-muted">No advance payment. Pay the rider when your parcel arrives.</p>

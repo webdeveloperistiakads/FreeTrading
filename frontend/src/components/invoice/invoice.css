@@ -1,0 +1,123 @@
+/* The invoice: white paper in BOTH themes. Port of the approved design (class names prefixed inv-). */
+.inv-printer { position: relative; text-align: left; }
+.inv-slot { position: relative; z-index: 3; height: 18px; border-radius: 12px; background: linear-gradient(#0b0c0f, #1e2127); box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.8), 0 1px 0 rgb(255 255 255 / 0.06); margin: 0 -14px; }
+:root[data-theme="matte"] .inv-slot { background: linear-gradient(#2a2e35, #3a3f47); }
+.inv-slot::after { content: ""; position: absolute; left: 14px; right: 14px; top: 8px; height: 2px; border-radius: 2px; background: #000; opacity: 0.9; }
+.inv-feed { position: relative; overflow: hidden; margin-top: -9px; padding: 0 0 40px; }
+.inv-sheet { position: relative; max-width: 860px; margin: 0 auto; background: #fff; color: #1f2329; border-radius: 0 0 6px 6px; box-shadow: 0 1px 0 #e6e7ea, 0 30px 60px -20px rgb(0 0 0 / 0.45); font-size: 12.5px; line-height: 1.5; font-family: var(--font-jakarta), system-ui, sans-serif; }
+.inv-printer .inv-sheet { transform: translateY(-101%); }
+.inv-printer.go .inv-sheet { animation: inv-feed 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+@keyframes inv-feed { from { transform: translateY(-101%); } to { transform: none; } }
+.inv-printer .inv-reveal { opacity: 0; transform: translateY(6px); }
+.inv-printer.go .inv-reveal { animation: inv-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+@keyframes inv-up { to { opacity: 1; transform: none; } }
+
+/* account view: no print-out, a simple fade */
+.inv-static-wrap .inv-sheet { animation: inv-fade 0.4s ease-out both; }
+@keyframes inv-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.inv-band { height: 5px; background: linear-gradient(90deg, #15181d 0 70%, #f86b1b 70%); }
+.inv-in { padding: 44px 52px 28px; }
+.inv-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+.inv-brand { display: flex; gap: 12px; align-items: center; }
+.inv-legal { color: #6b7280; font-size: 11.5px; line-height: 1.65; margin-top: 12px; }
+.inv-doc { text-align: right; }
+.inv-doc h3 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: 0.18em; color: #15181d; }
+.inv-copy { font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: #9ca3af; margin-top: 4px; }
+.inv-meta { display: grid; grid-template-columns: repeat(4, 1fr); margin: 28px 0 0; border: 1px solid #e6e7ea; border-radius: 10px; overflow: hidden; }
+.inv-meta > div { padding: 12px 14px; border-right: 1px solid #e6e7ea; background: #fafafb; }
+.inv-meta > div:last-child { border-right: 0; }
+.inv-lab { display: block; font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; color: #9ca3af; font-weight: 700; margin-bottom: 4px; }
+.inv-meta b { font-size: 13px; color: #15181d; font-weight: 700; }
+.inv-status { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 12.5px; }
+.inv-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.inv-status-due { color: #b45309; } .inv-status-due::before { background: #f5a524; }
+.inv-status-paid { color: #15803d; } .inv-status-paid::before { background: #22a06b; }
+.inv-status-cancelled { color: #6b7280; } .inv-status-cancelled::before { background: #9ca3af; }
+.inv-parties { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin: 26px 0; }
+.inv-parties p { margin: 0; color: #4b5563; }
+.inv-parties strong { color: #15181d; font-size: 13px; }
+.inv-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; }
+.inv-table thead th { background: #15181d; color: #fff; font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; padding: 10px 12px; text-align: left; border: 0; }
+.inv-table thead th:first-child { border-radius: 8px 0 0 8px; } .inv-table thead th:last-child { border-radius: 0 8px 8px 0; }
+.inv-table td { padding: 14px 12px; border-bottom: 1px solid #eef0f2; vertical-align: top; color: #1f2329; }
+.inv-table .r { text-align: right; white-space: nowrap; }
+.inv-table td small { display: block; color: #6b7280; font-size: 11px; margin-top: 3px; }
+.inv-table .num { color: #9ca3af; width: 28px; }
+.inv-sum { display: grid; grid-template-columns: 1fr 300px; gap: 32px; margin-top: 22px; align-items: start; }
+.inv-pay { border: 1px solid #e6e7ea; border-radius: 10px; padding: 14px 16px; background: #fafafb; }
+.inv-row2 { display: flex; justify-content: space-between; margin: 6px 0; color: #4b5563; gap: 12px; }
+.inv-row2 b { color: #15181d; }
+.inv-words { margin-top: 12px; font-size: 11.5px; color: #4b5563; }
+.inv-words b { color: #15181d; }
+.inv-tot .inv-row2 { padding: 7px 0; margin: 0; }
+.inv-tot .inv-row2 b { font-weight: 600; }
+.inv-grand { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; padding-top: 12px; border-top: 2px solid #15181d; }
+.inv-grand span { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 800; color: #15181d; }
+.inv-grand b { font-size: 26px; font-weight: 800; color: #15181d; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.inv-vat { font-size: 11px; color: #9ca3af; text-align: right; margin-top: 4px; }
+.inv-terms { display: grid; grid-template-columns: 1fr 220px; gap: 32px; margin-top: 28px; padding-top: 20px; border-top: 1px solid #eef0f2; }
+.inv-terms ol { margin: 6px 0 0; padding-left: 16px; list-style: decimal; color: #4b5563; font-size: 11.5px; line-height: 1.7; }
+.inv-sign { text-align: center; align-self: end; }
+.inv-sig { font-size: 46px; line-height: 1; color: #1b2a4a; height: 50px; transform: rotate(-4deg); white-space: nowrap; }
+.inv-printer .inv-sig { clip-path: inset(0 100% 0 0); }
+.inv-printer.go .inv-sig { animation: inv-write 1.3s 2.2s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+@keyframes inv-write { to { clip-path: inset(0 0 0 0); } }
+.inv-line { border-top: 1px solid #15181d; margin-top: 6px; padding-top: 6px; font-size: 11px; color: #4b5563; }
+.inv-stamp { position: absolute; right: 250px; top: 112px; transform: rotate(-12deg); opacity: 0.85; border: 2.5px solid #d97706; color: #d97706; border-radius: 8px; padding: 6px 12px; font-weight: 800; font-size: 12px; letter-spacing: 0.14em; text-align: center; line-height: 1.2; pointer-events: none; }
+.inv-stamp-paid { border-color: #16a34a; color: #16a34a; }
+.inv-stamp small { display: block; font-size: 9px; letter-spacing: 0.1em; font-weight: 700; }
+.inv-printer .inv-stamp { opacity: 0; transform: rotate(-12deg) scale(1.6); }
+.inv-printer.go .inv-stamp { animation: inv-stamp 0.45s 2.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+@keyframes inv-stamp { from { opacity: 0; transform: rotate(-12deg) scale(1.6); } to { opacity: 0.85; transform: rotate(-12deg) scale(1); } }
+.inv-foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 52px; background: #f6f7f8; border-top: 1px solid #eef0f2; border-radius: 0 0 6px 6px; font-size: 11px; color: #6b7280; }
+.inv-barcode { display: block; height: 34px; width: 170px; }
+.inv-bc { text-align: center; font-family: ui-monospace, Menlo, monospace; font-size: 10px; letter-spacing: 0.2em; color: #4b5563; margin-top: 3px; }
+.inv-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; text-align: left; }
+.inv-toolbar h2 { margin: 0; font-size: 20px; font-weight: 800; }
+.inv-toolbar p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.inv-actions { display: flex; gap: 10px; }
+.inv-btn { height: 40px; padding: 0 16px; border-radius: 10px; display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13.5px; border: 1px solid transparent; cursor: pointer; font-family: inherit; text-decoration: none; }
+.inv-btn-primary { background: var(--brand); color: #fff; }
+.inv-btn-primary:hover { background: var(--brand-hover); }
+.inv-btn-ghost { background: transparent; border-color: var(--border); color: var(--ink); }
+.inv-btn:disabled { opacity: 0.7; cursor: progress; }
+.inv-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.inv-spin { animation: inv-rot 0.9s linear infinite; }
+@keyframes inv-rot { to { transform: rotate(360deg); } }
+
+@media screen and (max-width: 900px) {
+  .inv-in { padding: 28px 20px 20px; }
+  .inv-top { flex-direction: column; }
+  .inv-doc { text-align: left; }
+  .inv-meta { grid-template-columns: 1fr 1fr; }
+  .inv-meta > div:nth-child(2) { border-right: 0; }
+  .inv-meta > div:nth-child(-n + 2) { border-bottom: 1px solid #e6e7ea; }
+  .inv-parties, .inv-sum, .inv-terms { grid-template-columns: 1fr; }
+  .inv-table { font-size: 12px; }
+  .inv-hide-m { display: none; }
+  .inv-foot { flex-direction: column; padding: 14px 20px; align-items: flex-start; }
+  .inv-stamp { right: 20px; top: 120px; }
+  .inv-toolbar { flex-direction: column; align-items: flex-start; }
+  .inv-sig { font-size: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .inv-printer .inv-sheet, .inv-printer .inv-reveal, .inv-printer .inv-sig { transform: none; clip-path: none; opacity: 1; animation: none !important; }
+  .inv-printer .inv-sig { transform: rotate(-4deg); }
+  .inv-printer .inv-stamp { opacity: 0.85; transform: rotate(-12deg); animation: none !important; }
+  .inv-static-wrap .inv-sheet { animation: none; }
+}
+
+/* Print: only the invoice, on A4. The Print button mounts #inv-print-root and sets html.inv-printing. */
+#inv-print-root { display: none; }
+@media print {
+  @page { size: A4; margin: 10mm; }
+  html.inv-printing body > *:not(#inv-print-root) { display: none !important; }
+  html.inv-printing body { background: #fff !important; }
+  html.inv-printing #inv-print-root { display: block !important; }
+  #inv-print-root .inv-sheet { box-shadow: none; border-radius: 0; max-width: none; animation: none !important; transform: none !important; opacity: 1 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #inv-print-root .inv-in { padding: 24px 28px 16px; }
+  #inv-print-root .inv-foot { padding: 12px 28px; }
+  #inv-print-root .inv-stamp { right: 190px; }
+  #inv-print-root .inv-sheet, #inv-print-root .inv-table, #inv-print-root .inv-sum { break-inside: avoid; }
+}

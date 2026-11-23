@@ -3,6 +3,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/primitives";
 
 const sections: Record<string, { title: string; body: string }> = {
+  invoices: { title: "Invoices", body: "Your invoices appear here after you place an order." },
   returns: { title: "Returns & refunds", body: "Return requests and refund status will appear here. Refunds are paid within 10 days of an approved return." },
   reviews: { title: "My reviews", body: "Reviews you write for delivered orders will appear here." },
   addresses: { title: "Addresses", body: "Your saved delivery addresses will appear here." },

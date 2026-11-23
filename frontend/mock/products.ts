@@ -1,5 +1,6 @@
 import type { Product, Tint } from "@/types";
 import { photo, photos } from "./photos";
+import { medicineProducts } from "./medicines";
 
 type Seed = Omit<Product, "id" | "questionCount" | "createdAt" | "cod" | "returnDays" | "tint" | "icon"> &
   Partial<Pick<Product, "returnDays" | "tint" | "icon">>;
@@ -157,4 +158,4 @@ function withPhotos(p: Product): Product {
   };
 }
 
-export const products: Product[] = build().map(withPhotos);
+export const products: Product[] = [...build().map(withPhotos), ...medicineProducts];

@@ -14,6 +14,8 @@ import { landingPages, questionsFor, reviewsFor, seedOrders } from "@/mock/conte
 import { checkVoucher, deliveryFee, etaLabel, etaRange, makeOrderId, splitParcels, totals, type VoucherResult } from "@/lib/pricing";
 import type { AssistantReply, Banner, CartItem, Category, District, FlashSale, LandingPage, Order, Product, Question, Review, Seller } from "@/types";
 
+/** Medicines live in /medicine: they stay out of the general shop lists, best sellers and header search. */
+const shopProducts = allProducts.filter((p) => p.categorySlug !== "medicine");
 const categories = (categoriesJson as Category[]).map((c) => ({ ...c, image: photo(`/images/categories/${c.slug}.jpg`) }));
 const sellers = (sellersJson as Seller[]).map((s) => ({ ...s, image: photo(`/images/sellers/${s.slug}.jpg`) }));
 const banners = (bannersJson as Banner[]).map((b, i) => ({ ...b, image: photo(`/images/banners/hero-${i + 1}.jpg`) }));
@@ -54,7 +56,7 @@ export interface ProductQuery {
     seller?: string;
     flash?: boolean;
   };
-  sort?: "best" | "price-asc" | "price-desc" | "newest" | "rating";
+  sort?: "recommended" | "best" | "price-asc" | "price-desc" | "newest" | "rating";
   page?: number;
   pageSize?: number;
 }
@@ -69,7 +71,7 @@ export interface ProductPage {
 export async function getProducts({ filters = {}, sort = "best", page = 1, pageSize = 10 }: ProductQuery = {}): Promise<ProductPage> {
   await delay();
   const q = filters.q?.trim().toLowerCase();
-  let list = allProducts.filter(
+  let list = (filters.category === "medicine" ? allProducts : shopProducts).filter(
     (p) =>
       (!filters.category || p.categorySlug === filters.category) &&
       (!q || p.title.toLowerCase().includes(q)) &&
@@ -80,7 +82,9 @@ export async function getProducts({ filters = {}, sort = "best", page = 1, pageS
       (!filters.seller || p.sellerSlug === filters.seller) &&
       (!filters.flash || Boolean(p.flash)),
   );
+  const score = (p: Product) => p.rating * Math.log10(p.reviewCount + 10);
   const sorters: Record<NonNullable<ProductQuery["sort"]>, (a: Product, b: Product) => number> = {
+    recommended: (a, b) => score(b) - score(a),
     best: (a, b) => b.reviewCount - a.reviewCount,
     "price-asc": (a, b) => a.price - b.price,
     "price-desc": (a, b) => b.price - a.price,
@@ -96,7 +100,7 @@ export async function searchProducts(q: string): Promise<Product[]> {
   await delay(80);
   const term = q.trim().toLowerCase();
   if (!term) return [];
-  return allProducts.filter((p) => p.title.toLowerCase().includes(term)).slice(0, 6);
+  return shopProducts.filter((p) => p.title.toLowerCase().includes(term)).slice(0, 6);
 }
 
 export async function getProduct(slug: string): Promise<Product | null> {
@@ -121,7 +125,7 @@ export async function getCartRecommendations(cartProductIds: string[], limit = 8
 
 export async function getHomeData(): Promise<HomeData> {
   await delay();
-  const flashProducts = allProducts.filter((p) => p.flash).slice(0, 6);
+  const flashProducts = shopProducts.filter((p) => p.flash).slice(0, 6);
   return {
     banners,
     categories,
@@ -132,7 +136,7 @@ export async function getHomeData(): Promise<HomeData> {
       upToPercent: 40,
     },
     flashProducts,
-    bestSellers: [...allProducts].sort((a, b) => b.reviewCount - a.reviewCount),
+    bestSellers: [...shopProducts].sort((a, b) => b.reviewCount - a.reviewCount),
   };
 }
 
@@ -197,6 +201,8 @@ export interface PlaceOrderPayload {
   district: string;
   area: string;
   address: string;
+  /** Delivery area chosen in the cart or checkout. Decides the fee and ETA. Falls back to the district. */
+  zone?: "inside" | "outside";
   lines: CartItem[];
   voucherCode?: string;
   /** Special offer prices (e.g. a landing-page upsell), keyed by product id. */
@@ -210,7 +216,7 @@ export async function placeOrder(payload: PlaceOrderPayload): Promise<Order[]> {
     const product = base && payload.priceOverrides?.[base.id] !== undefined ? { ...base, price: payload.priceOverrides[base.id] as number } : base;
     return product ? [{ item, product }] : [];
   });
-  const parcels = splitParcels(lines, payload.district);
+  const parcels = splitParcels(lines, payload.zone ?? payload.district);
   const voucher = payload.voucherCode ? checkVoucher(payload.voucherCode, totals(parcels).items) : undefined;
   const applied = voucher?.ok ? voucher.voucher : undefined;
   const now = new Date();
@@ -229,7 +235,7 @@ export async function placeOrder(payload: PlaceOrderPayload): Promise<Order[]> {
       status: "confirmed",
       codAmount: t.total,
       placedAt: now.toISOString(),
-      eta: etaRange(payload.district, now),
+      eta: etaRange(payload.zone ?? payload.district, now),
       district: payload.district,
       items: parcel.lines.map((l) => ({ productId: l.product.id, title: l.product.title, qty: l.item.qty, price: l.product.price })),
       events: [

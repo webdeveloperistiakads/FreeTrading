@@ -7,6 +7,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Reveal } from "@/components/ui/reveal";
 import { motion, useReducedMotion } from "framer-motion";
 import { Drawer } from "@/components/ui/overlays";
+import { DropdownSelect } from "@/components/ui/dropdown";
 import { EmptyState } from "@/components/ui/primitives";
 import { ProductCardSkeleton } from "@/components/product/ProductCardSkeleton";
 import { CaretLeft, CaretRight, SlidersHorizontal } from "@/components/ui/icons";
@@ -17,10 +18,11 @@ import { LiquidButton } from "@/components/ui/LiquidButton";
 
 type Sort = NonNullable<ProductQuery["sort"]>;
 const sorts: { value: Sort; label: string }[] = [
-  { value: "best", label: "Best match" },
-  { value: "price-asc", label: "Price low–high" },
-  { value: "price-desc", label: "Price high–low" },
-  { value: "newest", label: "Newest" },
+  { value: "recommended", label: "Recommended" },
+  { value: "best", label: "Best selling" },
+  { value: "newest", label: "Newest first" },
+  { value: "price-asc", label: "Price: low to high" },
+  { value: "price-desc", label: "Price: high to low" },
   { value: "rating", label: "Top rated" },
 ];
 
@@ -42,7 +44,7 @@ interface Props {
 }
 
 export function Listing({ base, sellers, categories, lockSeller }: Props) {
-  const [sort, setSort] = useState<Sort>("best");
+  const [sort, setSort] = useState<Sort>("recommended");
   const [page, setPage] = useState(1);
   const [priceIdx, setPriceIdx] = useState(0);
   const [minRating, setMinRating] = useState<number | undefined>();
@@ -95,14 +97,18 @@ export function Listing({ base, sellers, categories, lockSeller }: Props) {
     setPage(1);
   };
 
-  const field = "w-full rounded-control border border-line bg-surface px-3 py-2 text-sm";
   const filters = (
     <div className="space-y-6 text-sm">
       <fieldset className="space-y-2">
         <legend className="mb-2 font-semibold">Price</legend>
-        <select aria-label="Price range" className={field} value={priceIdx} onChange={(e) => change(setPriceIdx)(Number(e.target.value))}>
-          {priceRanges.map((r, i) => <option key={r.label} value={i}>{r.label}</option>)}
-        </select>
+        <DropdownSelect
+          aria-label="Price range"
+          variant="field"
+          width="trigger"
+          value={String(priceIdx)}
+          onValueChange={(v) => change(setPriceIdx)(Number(v))}
+          options={priceRanges.map((r, i) => ({ value: String(i), label: r.label }))}
+        />
       </fieldset>
       <fieldset className="space-y-2">
         <legend className="mb-2 font-semibold">Rating</legend>
@@ -125,10 +131,14 @@ export function Listing({ base, sellers, categories, lockSeller }: Props) {
       {!lockSeller && (
         <fieldset className="space-y-2">
           <legend className="mb-2 font-semibold">Seller</legend>
-          <select aria-label="Seller" className={field} value={seller ?? ""} onChange={(e) => change(setSeller)(e.target.value || undefined)}>
-            <option value="">All sellers</option>
-            {sellers.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}
-          </select>
+          <DropdownSelect
+            aria-label="Seller"
+            variant="field"
+            width="trigger"
+            value={seller ?? "all"}
+            onValueChange={(v) => change(setSeller)(v === "all" ? undefined : v)}
+            options={[{ value: "all", label: "All sellers" }, ...sellers.map((x) => ({ value: x.slug, label: x.name }))]}
+          />
         </fieldset>
       )}
       <label className={`flex items-center gap-2 ${FREE_DELIVERY_THRESHOLD === null ? "opacity-60" : ""}`}>
@@ -155,12 +165,7 @@ export function Listing({ base, sellers, categories, lockSeller }: Props) {
             <Button variant="outline" size="sm" className="lg:hidden" onClick={() => setSheet(true)}>
               <SlidersHorizontal size={18} aria-hidden="true" /> Filters
             </Button>
-            <label className="flex items-center gap-2 text-sm">
-              <span className="sr-only sm:not-sr-only">Sort</span>
-              <select aria-label="Sort" className="rounded-control border border-line bg-surface px-3 py-2 text-sm" value={sort} onChange={(e) => change(setSort)(e.target.value as Sort)}>
-                {sorts.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-              </select>
-            </label>
+            <DropdownSelect aria-label="Sort by" prefix="Sort:" variant="pill" align="end" label="Sort by" value={sort} onValueChange={(v) => change(setSort)(v as Sort)} options={sorts} />
           </div>
         </div>
 

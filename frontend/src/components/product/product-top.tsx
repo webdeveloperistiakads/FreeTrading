@@ -5,7 +5,8 @@ import { useTransitionRouter } from "@/lib/view-transitions";
 import { addToCartWithFeedback } from "@/lib/cart-actions";
 import { LocationPicker } from "@/components/ui/location-picker";
 import { useEffect, useMemo, useState } from "react";
-import { discountPercent } from "@/lib/format";
+import { discountPercent, formatMoney } from "@/lib/format";
+import { DropdownSelect, type SelectOption } from "@/components/ui/dropdown";
 import { deliveryFee, etaLabel, maxQty, stockPercent } from "@/lib/pricing";
 import { fmt, t } from "@/lib/messages";
 import { placeholders, site } from "@/config/site";
@@ -141,6 +142,15 @@ export function ProductTop({ product, seller, flashEndsAt }: { product: Product;
   const [variantId, setVariantId] = useState(product.variants?.[0]?.id);
   const variant = product.variants?.find((v) => v.id === variantId);
   const limit = maxQty(product);
+  // Stock is not tracked per colour in the mock data: a flash-sale product with little left shows "Only N left", the rest "In stock".
+  const lowStock = product.flash && product.flash.left <= 5 ? product.flash.left : null;
+  const variantOptions: SelectOption[] = (product.variants ?? []).map((v) => ({
+    value: v.id,
+    label: v.label,
+    description: formatMoney(product.price),
+    lead: <span className="dd-swatch" style={{ background: v.swatch }} aria-hidden="true" />,
+    meta: <span className={lowStock ? "dd-tag-warn" : "dd-tag-ok"}>{lowStock ? `Only ${lowStock} left` : "In stock"}</span>,
+  }));
   const [qty, setQty] = useState(1);
   const off = discountPercent(product.price, product.oldPrice);
   const save = product.oldPrice ? product.oldPrice - product.price : 0;
@@ -206,15 +216,24 @@ export function ProductTop({ product, seller, flashEndsAt }: { product: Product;
 
           {product.variants && product.variants.length > 0 && (
             <div>
-              <p className="text-sm font-semibold">Colour: <span className="font-normal text-muted">{variant?.label}</span></p>
-              <div role="radiogroup" aria-label="Colour" className="mt-2 flex flex-wrap gap-2">
-                {product.variants.map((v) => (
-                  <LiquidButton key={v.id} type="button" variant="soft" size="none" role="radio" aria-checked={v.id === variantId} onClick={() => setVariantId(v.id)} className={cn("gap-2 px-3 py-2 text-sm font-medium", v.id === variantId ? "border-brand bg-brand-soft" : "border-line bg-surface")}>
-                    <span className="size-4 rounded-full border border-black/15" style={{ background: v.swatch }} aria-hidden="true" />
-                    {v.label}
-                  </LiquidButton>
-                ))}
-              </div>
+              <p className="mb-2 text-sm font-semibold" id="variant-label">Colour</p>
+              <DropdownSelect
+                aria-label="Colour"
+                variant="field"
+                width="trigger"
+                value={variantId ?? ""}
+                onValueChange={setVariantId}
+                options={variantOptions}
+                renderValue={(o) => {
+                  const v = product.variants?.find((x) => x.id === o?.value);
+                  return (
+                    <>
+                      <span className="dd-swatch" style={{ background: v?.swatch }} aria-hidden="true" />
+                      <span>{v?.label}</span>
+                    </>
+                  );
+                }}
+              />
             </div>
           )}
 

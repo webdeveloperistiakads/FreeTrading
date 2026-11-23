@@ -4,13 +4,14 @@ import { Link } from "@/lib/view-transitions";
 import { motion, useReducedMotion } from "framer-motion";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Lightning, List } from "@/components/ui/icons";
-import { CategoryPhoto } from "@/components/ui/category-photo";
+import { Lightning, List, Pill } from "@/components/ui/icons";
+import { MegaMenu, type MegaCategory } from "@/components/ui/dropdown";
+import { fallbackIcon } from "@/components/ui/fallback-icon";
+import { megaColumns } from "@/config/mega-menu";
 import { useEscape } from "@/components/ui/overlays";
 import { t } from "@/lib/messages";
 import { cn } from "@/lib/utils";
 import type { Category } from "@/types";
-import { LiquidButton } from "@/components/ui/LiquidButton";
 
 const ALL = "all";
 const item =
@@ -32,6 +33,18 @@ export function CategoryNav({ categories }: { categories: Category[] }) {
   const rowRef = useRef<HTMLDivElement>(null);
   useEscape(() => setMenuOpen(false), menuOpen);
   const nav = categories.filter((c) => c.showInNav);
+  const mega: MegaCategory[] = categories.map((c) => {
+    const I = fallbackIcon(c.slug);
+    return {
+      id: c.slug,
+      label: c.name,
+      href: c.href ?? `/c/${c.slug}`,
+      icon: <I size={16} />,
+      count: c.productCount,
+      columns: (megaColumns[c.slug] ?? []).map(([heading, links]) => ({ heading, links: links.map((l) => ({ label: l, href: c.slug === "medicine" ? `/medicine?q=${encodeURIComponent(l)}` : `/search?q=${encodeURIComponent(l)}&c=${c.slug}` })) })),
+      promo: { kicker: "FLASH SALE", title: `${c.name} up to 40% off`, href: "/flash-sale", cta: "Shop now" },
+    };
+  });
 
   // The URL is the source of truth, so the active item survives reloads and back/forward.
   useEffect(() => setActive(keyFromPath(pathname)), [pathname]);
@@ -77,32 +90,31 @@ export function CategoryNav({ categories }: { categories: Category[] }) {
             if (!rowRef.current?.contains(e.relatedTarget as Node | null)) setHover(null);
           }}
         >
-          <LiquidButton
-            type="button"
-            variant="dark"
-            bare
-            size="none"
-            data-key={ALL}
-            aria-expanded={menuOpen}
-            aria-controls="mega-menu"
-            aria-current={active === ALL ? "page" : undefined}
-            onClick={() => {
-              setActive(ALL);
-              setMenuOpen((o) => !o);
+          <MegaMenu
+            categories={mega}
+            open={menuOpen}
+            onOpenChange={(o) => {
+              setMenuOpen(o);
+              if (o) setActive(ALL);
             }}
-            onMouseEnter={() => setHover(ALL)}
-            onFocus={() => setHover(ALL)}
-            className={cn(item, "[--text:var(--ink)] transition-none", target === ALL && "[--text:#fff]")}
+            triggerProps={{
+              "data-key": ALL,
+              "aria-current": active === ALL ? "page" : undefined,
+              style: { outlineOffset: -2 },
+              onMouseEnter: () => setHover(ALL),
+              onFocus: () => setHover(ALL),
+            }}
+            className={cn(item, "text-ink transition-none", target === ALL && "text-white")}
           >
             {pill(ALL)}
             <List size={18} aria-hidden="true" />
             {t.nav.all}
-          </LiquidButton>
+          </MegaMenu>
           <nav aria-label="Categories" className="flex items-center gap-1">
             {nav.map((c) => (
               <Link
                 key={c.slug}
-                href={`/c/${c.slug}`}
+                href={c.href ?? `/c/${c.slug}`}
                 data-key={c.slug}
                 aria-current={active === c.slug ? "page" : undefined}
                 onClick={() => setActive(c.slug)}
@@ -112,6 +124,7 @@ export function CategoryNav({ categories }: { categories: Category[] }) {
                 className={cn(item, text(c.slug))}
               >
                 {pill(c.slug)}
+                {c.slug === "medicine" && <Pill size={16} className="text-brand" aria-hidden="true" />}
                 {c.name}
               </Link>
             ))}
@@ -122,18 +135,6 @@ export function CategoryNav({ categories }: { categories: Category[] }) {
           {t.nav.flash}
         </Link>
       </div>
-      {menuOpen && (
-        <div id="mega-menu" className="absolute inset-x-0 top-full z-40 border-b border-line bg-surface shadow-float">
-          <div className="container-page grid grid-cols-2 gap-2 py-5 sm:grid-cols-3 lg:grid-cols-4">
-            {categories.map((c) => (
-              <Link key={c.slug} href={`/c/${c.slug}`} onClick={() => setMenuOpen(false)} className="flex items-center gap-3 rounded-card p-2.5 hover:bg-page">
-                <CategoryPhoto category={c} className="size-10" />
-                <span className="text-sm font-semibold">{c.name}</span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

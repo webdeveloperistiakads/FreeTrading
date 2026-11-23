@@ -1,6 +1,9 @@
 import { Link } from "@/lib/view-transitions";
 import { ArrowRight, Check, FeatureIcon, Lightning, Money, Package, SealCheck, Storefront, Truck, type Icon } from "@/components/ui/icons";
 import { CategoryTile } from "@/components/ui/category-tile";
+import { PharmacyBand } from "@/components/pharmacy/PharmacyBand";
+import { HealthNeeds } from "@/components/pharmacy/HealthNeeds";
+import { PopularMedicines } from "@/components/pharmacy/PopularMedicines";
 import { getHomeData, getSellers } from "@/lib/api";
 import { t } from "@/lib/messages";
 import { placeholders } from "@/config/site";
@@ -102,6 +105,11 @@ export default async function HomePage() {
         </ul>
       </section>
       </Reveal>
+
+      {/* c2. Freya Pharmacy */}
+      <Reveal><PharmacyBand /></Reveal>
+      <Reveal><HealthNeeds /></Reveal>
+      <Reveal><PopularMedicines /></Reveal>
 
       {/* d. Flash sale band */}
       <Reveal>

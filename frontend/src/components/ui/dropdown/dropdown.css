@@ -1,0 +1,131 @@
+/* The one dropdown system. Tokens for both themes (Matte default, Deep override). Timings come from motion.ts via --dd-* variables. */
+:root {
+  --dd-bg: #ffffff; --dd-border: rgb(21 24 29 / 0.08); --dd-hi: rgb(255 255 255 / 1); --dd-hover: rgb(21 24 29 / 0.045);
+  --dd-shadow: 0 0 0 1px rgb(21 24 29 / 0.02), 0 24px 48px -12px rgb(21 24 29 / 0.18), 0 6px 16px -4px rgb(21 24 29 / 0.08);
+  --dd-faint: rgb(21 24 29 / 0.05); --dd-border2: #d7dae0; --dd-surface2: #f7f7f8; --dd-soft: rgb(248 107 27 / 0.1); --dd-ok: #22a06b; --dd-ok-soft: rgb(34 160 107 / 0.14);
+  --dd-warn: #f5a524; --dd-danger: #f04438;
+}
+:root[data-theme="deep"] {
+  --dd-bg: #1c1f25; --dd-border: rgb(255 255 255 / 0.09); --dd-hi: rgb(255 255 255 / 0.06); --dd-hover: rgb(255 255 255 / 0.055);
+  --dd-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 24px 48px -12px rgb(0 0 0 / 0.6), 0 6px 16px -4px rgb(0 0 0 / 0.35);
+  --dd-faint: rgb(233 235 239 / 0.07); --dd-border2: rgb(255 255 255 / 0.12); --dd-surface2: #20242a; --dd-soft: rgb(248 107 27 / 0.13);
+}
+
+/* ---------- trigger ---------- */
+.dd-trigger { align-items: center; gap: 8px; cursor: pointer; transition: transform var(--dd-press, 120ms) var(--dd-ease-out, cubic-bezier(.16,1,.3,1)), background 150ms, border-color 150ms, box-shadow 150ms; }
+.dd-trigger:active { transform: scale(0.98); }
+.dd-trigger:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.dd-chev { flex: none; color: var(--muted); transition: transform calc(var(--dd-chevron, 320ms) * var(--dd-slow, 1)) var(--dd-ease-spring, cubic-bezier(.34,1.56,.64,1)), color 200ms; }
+.dd-trigger[data-state="open"] .dd-chev, .dd-trigger[aria-expanded="true"] .dd-chev { transform: rotate(180deg); color: var(--ink); }
+.dd-field { display: flex; width: 100%; height: 48px; padding: 0 14px; border-radius: 12px; background: var(--dd-surface2); border: 1px solid var(--border); font-weight: 600; font-size: 14px; text-align: left; }
+.dd-field:hover { border-color: var(--dd-border2); }
+.dd-field[data-state="open"], .dd-field[aria-expanded="true"] { border-color: var(--brand); box-shadow: 0 0 0 4px rgb(248 107 27 / 0.13); }
+.dd-field .dd-ph { color: var(--muted); font-weight: 500; }
+.dd-field .dd-chev { margin-left: auto; }
+.dd-pill { display: inline-flex; height: 42px; padding: 0 14px; border-radius: 11px; background: var(--dd-surface2); border: 1px solid var(--border); font-weight: 600; font-size: 13.5px; }
+.dd-pill .dd-lbl { color: var(--muted); font-weight: 500; }
+
+/* ---------- panel ---------- */
+.dd-panel { position: relative; z-index: 60; min-width: 240px; box-sizing: border-box; background: var(--dd-bg); border: 1px solid var(--dd-border); border-radius: 14px; box-shadow: var(--dd-shadow); padding: 6px; color: var(--ink); font-family: inherit; will-change: transform, opacity, filter, clip-path; outline: none; }
+.dd-panel::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, var(--dd-hi), transparent 40px); opacity: 0.6; }
+.dd-panel[data-menu] { transform-origin: var(--radix-dropdown-menu-content-transform-origin); }
+.dd-panel[data-select] { transform-origin: var(--radix-select-content-transform-origin); }
+.dd-panel[data-popover] { transform-origin: var(--radix-popover-content-transform-origin); }
+.dd-panel[data-width="trigger"][data-select] { min-width: var(--radix-select-trigger-width); }
+.dd-panel[data-width="trigger"][data-popover] { width: var(--radix-popover-trigger-width); min-width: 0; }
+
+@keyframes dd-in-down { from { opacity: 0; transform: translateY(-6px) scale(0.96); filter: blur(6px); clip-path: inset(0 0 92% 0 round 14px); } to { opacity: 1; transform: none; filter: blur(0); clip-path: inset(0 0 0 0 round 14px); } }
+@keyframes dd-in-up { from { opacity: 0; transform: translateY(6px) scale(0.96); filter: blur(6px); clip-path: inset(92% 0 0 0 round 14px); } to { opacity: 1; transform: none; filter: blur(0); clip-path: inset(0 0 0 0 round 14px); } }
+@keyframes dd-out-down { from { opacity: 1; transform: none; filter: blur(0); } to { opacity: 0; transform: translateY(-4px) scale(0.98); filter: blur(2px); } }
+@keyframes dd-out-up { from { opacity: 1; transform: none; filter: blur(0); } to { opacity: 0; transform: translateY(4px) scale(0.98); filter: blur(2px); } }
+@keyframes dd-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dd-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes dd-row-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes dd-tick { to { stroke-dashoffset: 0; } }
+
+/* open: grows out of the trigger; backwards fill only, so the clip-path is gone at the end and the shadow is not clipped */
+.dd-panel[data-state="open"][data-side="bottom"], .dd-panel[data-state="open"][data-side="left"], .dd-panel[data-state="open"][data-side="right"] { animation: dd-in-down calc(var(--dd-open, 280ms) * var(--dd-slow, 1)) var(--dd-ease-out, cubic-bezier(.16,1,.3,1)) backwards; }
+.dd-panel[data-state="open"][data-side="top"] { animation: dd-in-up calc(var(--dd-open, 280ms) * var(--dd-slow, 1)) var(--dd-ease-out, cubic-bezier(.16,1,.3,1)) backwards; }
+/* close: faster and simpler, no stagger */
+.dd-panel[data-state="closed"][data-side="bottom"], .dd-panel[data-state="closed"][data-side="left"], .dd-panel[data-state="closed"][data-side="right"] { animation: dd-out-down calc(var(--dd-close, 150ms) * var(--dd-slow, 1)) var(--dd-ease-in, cubic-bezier(.4,0,1,1)) forwards; }
+.dd-panel[data-state="closed"][data-side="top"] { animation: dd-out-up calc(var(--dd-close, 150ms) * var(--dd-slow, 1)) var(--dd-ease-in, cubic-bezier(.4,0,1,1)) forwards; }
+/* opening another dropdown closes this one instantly */
+.dd-panel[data-instant] { animation: none !important; }
+
+/* rows (and labels, search field, headers): fade in and slide down 4px, staggered by --i (max 9) */
+.dd-panel[data-state="open"]:not([data-settled]) .dd-row { animation: dd-row-in calc(var(--dd-row, 220ms) * var(--dd-slow, 1)) var(--dd-ease-out, cubic-bezier(.16,1,.3,1)) backwards; animation-delay: calc((var(--dd-row-delay, 40ms) + var(--i, 0) * var(--dd-row-stagger, 22ms)) * var(--dd-slow, 1)); }
+.dd-panel[data-state="closed"] .dd-row { animation: none; }
+
+/* ---------- content ---------- */
+.dd-list { position: relative; }
+.dd-item { position: relative; isolation: isolate; display: flex; align-items: center; gap: 11px; width: 100%; min-height: 40px; padding: 8px 10px; border-radius: 10px; text-align: left; font-size: 13.5px; font-weight: 600; color: var(--ink); outline: 0; cursor: pointer; background: none; border: 0; font-family: inherit; -webkit-tap-highlight-color: transparent; }
+.dd-hl { position: absolute; inset: 0; z-index: -1; border-radius: 10px; background: var(--dd-hover); pointer-events: none; }
+.dd-tile { width: 30px; height: 30px; border-radius: 9px; background: var(--dd-faint); display: grid; place-items: center; color: var(--muted); flex: none; transition: color 150ms, background 150ms; }
+.dd-item[data-active="true"] .dd-tile, .dd-item[data-state="checked"] .dd-tile, .dd-item[data-chosen="true"] .dd-tile { color: var(--brand); background: var(--dd-soft); }
+.dd-tx { flex: 1; min-width: 0; line-height: 1.3; display: block; }
+.dd-tx small { display: block; color: var(--muted); font-weight: 500; font-size: 12px; }
+.dd-meta { color: var(--muted); font-size: 12px; font-weight: 500; flex: none; }
+.dd-kbd { font-size: 11px; color: var(--muted); border: 1px solid var(--dd-border2); border-radius: 6px; padding: 1px 6px; flex: none; }
+.dd-item[data-disabled=""], .dd-item[data-disabled="true"], .dd-item[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+.dd-item[data-danger] { color: var(--dd-danger); }
+.dd-item[data-danger] .dd-tile { color: var(--dd-danger); background: rgb(240 68 56 / 0.1); }
+.dd-check { width: 18px; height: 18px; color: var(--brand); flex: none; }
+.dd-check path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: dd-tick calc(var(--dd-check, 320ms) * var(--dd-slow, 1)) var(--dd-ease-out, cubic-bezier(.16,1,.3,1)) 50ms forwards; }
+.dd-radio { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--dd-border2); display: grid; place-items: center; flex: none; }
+.dd-item[data-state="checked"] .dd-radio { border-color: var(--brand); }
+.dd-item[data-state="checked"] .dd-radio::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--brand); }
+.dd-label { padding: 10px 10px 6px; font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.dd-sep { height: 1px; background: var(--border); margin: 6px 4px; }
+.dd-badge { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--brand); color: #fff; flex: none; }
+.dd-badge-soft { background: var(--dd-faint); color: var(--ink); }
+.dd-tag-ok { font-size: 11px; font-weight: 700; color: var(--dd-ok); background: var(--dd-ok-soft); padding: 2px 7px; border-radius: 6px; flex: none; }
+.dd-tag-warn { font-size: 11px; font-weight: 700; color: var(--dd-warn); background: rgb(245 165 36 / 0.13); padding: 2px 7px; border-radius: 6px; flex: none; }
+.dd-scroll { max-height: 264px; overflow-y: auto; scrollbar-width: thin; -webkit-mask-image: linear-gradient(transparent, #000 var(--fade-t, 0px), #000 calc(100% - var(--fade-b, 0px)), transparent); mask-image: linear-gradient(transparent, #000 var(--fade-t, 0px), #000 calc(100% - var(--fade-b, 0px)), transparent); }
+.dd-search { display: flex; align-items: center; gap: 8px; height: 40px; margin: 0 0 6px; padding: 0 10px; border-radius: 10px; background: var(--dd-faint); border: 1px solid var(--border); color: var(--muted); }
+.dd-search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; font: inherit; color: var(--ink); font-size: 13.5px; }
+.dd-empty { padding: 22px 10px; text-align: center; color: var(--muted); font-size: 13px; }
+.dd-panel mark { background: none; color: var(--brand); font-weight: 800; }
+.dd-swatch { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15), 0 0 0 2px var(--dd-bg); flex: none; }
+
+/* ---------- mega menu ---------- */
+.dd-mega { width: min(820px, calc(100vw - 32px)); display: grid; grid-template-columns: 240px 1fr; padding: 8px; }
+.dd-mega-left { padding-right: 8px; border-right: 1px solid var(--border); }
+.dd-mega-right { padding: 8px 8px 8px 20px; position: relative; min-height: 330px; }
+.dd-mega-pane { position: absolute; inset: 8px 8px 8px 20px; display: grid; grid-template-columns: 1fr 1fr 220px; gap: 18px; opacity: 0; pointer-events: none; transform: translateX(8px); transition: opacity calc(200ms * var(--dd-slow, 1)) var(--dd-ease-out, cubic-bezier(.16,1,.3,1)), transform calc(var(--dd-megapane, 280ms) * var(--dd-slow, 1)) var(--dd-ease-out, cubic-bezier(.16,1,.3,1)); }
+.dd-mega-pane[data-on="true"] { opacity: 1; pointer-events: auto; transform: none; }
+.dd-mega-col h6 { margin: 4px 0 10px; font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.dd-mega-col a { display: block; padding: 7px 0; font-weight: 600; font-size: 13.5px; color: var(--ink); text-decoration: none; transition: color 150ms, transform 200ms var(--dd-ease-out, cubic-bezier(.16,1,.3,1)); }
+.dd-mega-col a:hover, .dd-mega-col a:focus-visible { color: var(--brand); transform: translateX(3px); outline: none; }
+.dd-mega-col a.dd-viewall { color: var(--brand); }
+.dd-promo { border-radius: 14px; padding: 18px; color: #fff; background: radial-gradient(120% 90% at 100% 0%, #ff9a5a 0%, #f86b1b 45%, #c2410c 100%); display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; text-decoration: none; }
+.dd-promo::after { content: ""; position: absolute; right: -30px; bottom: -30px; width: 140px; height: 140px; border-radius: 50%; border: 24px solid rgb(255 255 255 / 0.12); }
+.dd-promo small { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; opacity: 0.85; }
+.dd-promo b { font-size: 22px; line-height: 1.15; display: block; margin: 6px 0; }
+.dd-promo span { font-size: 12.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+
+/* ---------- account header + theme segment ---------- */
+.dd-acc-h { display: flex; gap: 12px; align-items: center; padding: 10px 10px 12px; }
+.dd-avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--dd-soft); color: var(--brand); display: grid; place-items: center; font-weight: 800; font-size: 14px; flex: none; }
+.dd-acc-h small { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
+.dd-seg { display: flex; gap: 4px; padding: 3px; border-radius: 9px; background: var(--dd-faint); border: 1px solid var(--border); }
+.dd-seg button { padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 700; color: var(--muted); display: flex; align-items: center; gap: 5px; border: 0; background: none; cursor: pointer; font-family: inherit; }
+.dd-seg button[aria-pressed="true"] { background: var(--dd-bg); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); }
+
+/* ---------- reduced motion: opacity only, 120ms, no movement, no blur, no stagger ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .dd-panel[data-state="open"] { animation: dd-fade-in var(--dd-reduced, 120ms) linear backwards !important; }
+  .dd-panel[data-state="closed"] { animation: dd-fade-out var(--dd-reduced, 120ms) linear forwards !important; }
+  .dd-panel[data-state="open"] .dd-row { animation: none !important; }
+  .dd-chev, .dd-trigger, .dd-mega-pane { transition: none !important; }
+  .dd-mega-pane { transform: none !important; transition: opacity var(--dd-reduced, 120ms) linear !important; }
+  .dd-check path { animation-duration: 1ms !important; }
+}
+
+/* round-cornered icon-only trigger (the "more" button of order and invoice rows) */
+.dd-icon-btn { display: inline-flex; width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border); justify-content: center; color: var(--ink); }
+.dd-icon-btn:hover { background: var(--dd-hover); }
+
+/* the category scope inside the header search bar */
+.dd-scope { display: inline-flex; height: 100%; padding: 0 12px 0 14px; border-right: 1px solid var(--border); border-radius: 10px 0 0 10px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.dd-scope:hover { background: var(--dd-hover); }
+.dd-foot { display: flex; gap: 8px; align-items: center; padding: 10px 12px 6px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--border); margin-top: 4px; }

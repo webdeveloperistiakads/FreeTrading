@@ -11,6 +11,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Modal, useToast } from "@/components/ui/overlays";
 import { EmptyState, OrderTimeline, SegmentedControl, Skeleton, StatusChip } from "@/components/ui/primitives";
 import { Phone } from "@/components/ui/icons";
+import { OrderActions } from "@/components/account/order-actions";
 import { ProductImage } from "@/components/ui/product-image";
 import { statusLabel, statusTone } from "@/components/order/order-card";
 import { cn } from "@/lib/utils";
@@ -105,8 +106,8 @@ export function OrdersView() {
             {shown.map((o) => {
               const p = thumb(o);
               return (
-                <li key={o.id}>
-                  <LiquidButton type="button" variant="soft" size="none" onClick={() => { setActiveId(o.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-current={o.id === activeId} className={cn("w-full justify-start gap-4 rounded-none border-0 p-4 text-left font-normal", o.id === activeId && "bg-brand-soft")}>
+                <li key={o.id} className={cn("flex items-center gap-2 pr-3", o.id === activeId && "bg-brand-soft")}>
+                  <LiquidButton type="button" variant="soft" size="none" onClick={() => { setActiveId(o.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-current={o.id === activeId} className="min-w-0 flex-1 justify-start gap-4 rounded-none border-0 p-4 text-left font-normal">
                     {p ? <ProductImage product={p} className="size-14 shrink-0 rounded-lg" sizes="56px" /> : <span className="size-14 shrink-0 rounded-lg bg-page" />}
                     <span className="min-w-0 flex-1">
                       <span className="line-clamp-1 text-[15px] font-semibold">{o.title}</span>
@@ -115,6 +116,7 @@ export function OrdersView() {
                     <StatusChip tone={cancelled.includes(o.id) ? "neutral" : statusTone[o.status]}>{cancelled.includes(o.id) ? "Cancelled" : statusLabel[o.status]}</StatusChip>
                     <Money amount={o.codAmount} className="hidden w-20 text-right font-bold sm:block" />
                   </LiquidButton>
+                  <OrderActions order={o} canCancel={canCancel(o) && !cancelled.includes(o.id)} onCancel={() => { setActiveId(o.id); setCancelOpen(true); }} />
                 </li>
               );
             })}
