@@ -36,10 +36,10 @@ export default async function SellerPage({ params }: { params: Promise<{ slug: s
           <div className="flex items-center gap-4">
             <span className="flex size-16 items-center justify-center rounded-full bg-strong font-display text-xl font-extrabold text-white">{seller.initials}</span>
             <div>
-              <h1 className="text-[28px] md:text-[32px]">{seller.name}</h1>
+              <h1 className="text-[1.75rem] md:text-[2rem]">{seller.name}</h1>
               <p className="mt-1 flex flex-wrap items-center gap-3 text-sm text-muted">
-                <span className="flex items-center gap-1 font-semibold text-success"><SealCheck size={18} weight="fill" aria-hidden="true" /> Verified · KYC checked</span>
-                <span className="flex items-center gap-1"><Star size={16} weight="fill" className="text-star" aria-hidden="true" /> {seller.rating}</span>
+                <span className="flex items-center gap-1 font-semibold text-success"><SealCheck size="1.125rem" weight="fill" aria-hidden="true" /> Verified · KYC checked</span>
+                <span className="flex items-center gap-1"><Star size="1rem" weight="fill" className="text-star" aria-hidden="true" /> {seller.rating}</span>
                 <span>Ships from {seller.district}</span>
               </p>
             </div>

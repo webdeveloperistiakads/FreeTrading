@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTransitionRouter } from "@/lib/view-transitions";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -13,6 +13,7 @@ import { useCartLines } from "@/lib/use-cart-lines";
 import { Money } from "@/components/ui/money";
 import { LogoLoader } from "@/components/ui/logo-loader";
 import { AreaCombobox, DistrictCombobox } from "@/components/ui/location-fields";
+import { usePrescription } from "@/store/prescription";
 import { PrescriptionUpload } from "@/components/pharmacy/PrescriptionUpload";
 import { AnimatedMoney } from "@/components/ui/animated-money";
 import { DeliveryAreaSelect } from "@/components/checkout/DeliveryAreaSelect";
@@ -22,6 +23,8 @@ import { useToast } from "@/components/ui/overlays";
 import { FeatureIcon, SealCheck, ArrowCounterClockwise, Check, WarningCircle } from "@/components/ui/icons";
 import { ParcelList } from "@/components/checkout/parcel-list";
 import type { District, Seller, Voucher } from "@/types";
+import { Field as KitField, PhoneInput, TextArea, TextInput } from "@/components/forms";
+import { House, Ticket, User } from "@phosphor-icons/react";
 
 const schema = z.object({
   name: z.string().trim().min(2, "Enter your full name"),
@@ -32,7 +35,6 @@ const schema = z.object({
 });
 type FormValues = z.infer<typeof schema>;
 
-const input = "w-full rounded-control border bg-surface px-3 py-2.5 text-sm";
 
 /** Any typed, pasted or autofilled form (+8801712345678, 8801712345678, 01712345678, 1712345678) becomes 01712345678. */
 export function normalizeBdPhone(raw: string): string {
@@ -44,13 +46,8 @@ export function normalizeBdPhone(raw: string): string {
 }
 
 function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
-  return (
-    <label className="block text-sm font-medium">
-      {label}
-      <div className="mt-1">{children}</div>
-      {error && <span role="alert" className="mt-1 block text-xs font-normal text-danger">{error}</span>}
-    </label>
-  );
+  const id = useId();
+  return <KitField id={id} label={label} required error={error}>{children}</KitField>;
 }
 
 export function CheckoutView() {
@@ -74,6 +71,7 @@ export function CheckoutView() {
   const [placing, setPlacing] = useState(false);
   const [placed, setPlaced] = useState(false);
   const [rxFile, setRxFile] = useState<File | null>(null);
+  const rxPages = usePrescription((s) => s.pages.length);
 
   const { register, handleSubmit, watch, setValue, trigger, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -152,7 +150,7 @@ export function CheckoutView() {
   });
 
   if (!mounted || !ready || placed) {
-    return <div className="grid gap-6 lg:grid-cols-[1fr_380px]"><Skeleton className="h-96" /><Skeleton className="h-72" /></div>;
+    return <div className="grid gap-6 lg:grid-cols-[1fr_23.75rem]"><Skeleton className="h-96" /><Skeleton className="h-72" /></div>;
   }
   if (lines.length === 0) {
     return (
@@ -162,64 +160,54 @@ export function CheckoutView() {
 
   const summary = (
     <div className="space-y-4 rounded-card border border-line bg-surface p-5">
-      <h2 className="text-[20px]">Order summary</h2>
+      <h2 className="text-[1.25rem]">Order summary</h2>
       <DeliveryAreaSelect />
       <div className="flex gap-2">
-        <input value={voucherInput} onChange={(e) => setVoucherInput(e.target.value)} placeholder="Voucher code" aria-label="Voucher code" className={`${input} border-line`} />
-        <Button type="button" variant="outline" onClick={onApply} loading={checking} className="min-w-[84px]">Apply</Button>
+        <div className="min-w-0 flex-1"><TextInput icon={Ticket} value={voucherInput} onChange={(e) => setVoucherInput(e.target.value)} placeholder="Voucher code" aria-label="Voucher code" /></div>
+        <Button type="button" variant="outline" onClick={onApply} loading={checking} className="min-w-[5.25rem]">Apply</Button>
       </div>
-      {voucherMsg && <p role="status" className={`flex items-center gap-1.5 text-[13px] font-medium ${voucherMsg.ok ? "text-success" : "text-danger"}`}>{voucherMsg.ok ? <Check size={14} weight="bold" aria-hidden="true" /> : <WarningCircle size={14} weight="bold" aria-hidden="true" />}{voucherMsg.text}</p>}
+      {voucherMsg && <p role="status" className={`flex items-center gap-1.5 text-[0.8125rem] font-medium ${voucherMsg.ok ? "text-success" : "text-danger"}`}>{voucherMsg.ok ? <Check size="0.875rem" weight="bold" aria-hidden="true" /> : <WarningCircle size="0.875rem" weight="bold" aria-hidden="true" />}{voucherMsg.text}</p>}
       <dl className="space-y-2 text-sm">
         <div className="flex justify-between"><dt className="text-muted">Items ({itemCount})</dt><dd><Money amount={sum.items} /></dd></div>
         <div className="flex justify-between"><dt className="text-muted">Delivery · {zoneName(zone)}{sum.parcels > 1 && <> · {sum.parcels} parcels × <Money amount={zoneFee(zone)} /></>}</dt><dd><Money amount={sum.delivery} /></dd></div>
-        {needsRx && <div className="flex justify-between"><dt className="text-muted">Prescription</dt><dd className={rxFile ? "font-semibold text-success" : "font-semibold text-danger"}>{rxFile ? "Uploaded" : "Required"}</dd></div>}
+        {needsRx && <div className="flex justify-between"><dt className="text-muted">Prescription</dt><dd className={rxFile ? "font-semibold text-success" : "font-semibold text-danger"}>{rxFile ? `Attached (${rxPages} ${rxPages === 1 ? "page" : "pages"})` : "Required"}</dd></div>}
         {sum.discount > 0 && <div className="flex justify-between text-success"><dt>Voucher {voucher?.code}</dt><dd>−<Money amount={sum.discount} /></dd></div>}
       </dl>
       <div className="border-t border-line pt-4">
         <div className="eyebrow text-muted">Pay on delivery</div>
-        <AnimatedMoney amount={sum.total} className="text-[34px] font-extrabold" />
+        <AnimatedMoney amount={sum.total} className="text-[2.125rem] font-extrabold" />
       </div>
       <Button type="submit" form="checkout-form" size="lg" className="hidden w-full lg:inline-flex" disabled={placing} aria-busy={placing}>{placing ? <><LogoLoader size="sm" tone="current" />Placing order…</> : "Place order"}</Button>
-      <p className="text-[13px] text-muted">We confirm cash-on-delivery orders with an SMS code or a call before they ship.</p>
-      <ul className="space-y-3 rounded-card bg-page p-4 text-[13px]">
-        <li className="flex items-center gap-3"><FeatureIcon icon={SealCheck} size={22} className="size-9 rounded-lg" /> {parcels.length > 1 ? "All sellers are" : "The seller is"} KYC-verified</li>
-        <li className="flex items-center gap-3"><FeatureIcon icon={ArrowCounterClockwise} size={22} className="size-9 rounded-lg" /> Refunds paid within 10 days of an approved return</li>
+      <p className="text-[0.8125rem] text-muted">We confirm cash-on-delivery orders with an SMS code or a call before they ship.</p>
+      <ul className="space-y-3 rounded-card bg-page p-4 text-[0.8125rem]">
+        <li className="flex items-center gap-3"><FeatureIcon icon={SealCheck} size="1.375rem" className="size-9 rounded-lg" /> {parcels.length > 1 ? "All sellers are" : "The seller is"} KYC-verified</li>
+        <li className="flex items-center gap-3"><FeatureIcon icon={ArrowCounterClockwise} size="1.375rem" className="size-9 rounded-lg" /> Refunds paid within 10 days of an approved return</li>
       </ul>
     </div>
   );
 
   return (
-    <form id="checkout-form" onSubmit={onSubmit} noValidate className="grid items-start gap-6 pb-24 lg:grid-cols-[1fr_380px] lg:pb-0">
+    <form id="checkout-form" onSubmit={onSubmit} noValidate className="grid items-start gap-6 pb-24 lg:grid-cols-[1fr_23.75rem] lg:pb-0">
       <div className="space-y-6">
         <section className="rounded-card border border-line bg-surface p-5">
-          <h2 className="text-[20px]">Your cart · {itemCount} item{itemCount > 1 ? "s" : ""}</h2>
+          <h2 className="text-[1.25rem]">Your cart · {itemCount} item{itemCount > 1 ? "s" : ""}</h2>
           <p className="mb-4 text-sm text-muted">Ships as {parcels.length} parcel{parcels.length > 1 ? "s" : ""}</p>
           <ParcelList parcels={parcels} sellers={sellers} district={zone} />
         </section>
 
         <section className="rounded-card border border-line bg-surface p-5">
-          <h2 className="mb-4 text-[20px]">Delivery address</h2>
+          <h2 className="mb-4 text-[1.25rem]">Delivery address</h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Full name" error={errors.name?.message}><input {...register("name")} autoComplete="name" className={`${input} ${errors.name ? "border-danger" : "border-line"}`} placeholder="e.g. Rafiq Hasan" /></Field>
-            <Field label="Mobile number" error={errors.phone?.message}>
-              <div className={`flex overflow-hidden rounded-control border bg-surface focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/15 ${errors.phone ? "border-danger" : "border-line"}`}>
-                <span className="flex shrink-0 items-center border-r border-line bg-page px-3 text-sm font-semibold" aria-label="Bangladesh country code 880">+880</span>
-                <input
-                  value={watch("phone").slice(1)}
-                  onChange={(e) => {
-                    const v = normalizeBdPhone(e.target.value);
-                    e.target.value = v.slice(1); // also fixes the DOM when the cleaned value equals the old state (e.g. a lone "+")
-                    setValue("phone", v, { shouldValidate: Boolean(errors.phone), shouldDirty: true });
-                  }}
-                  onBlur={() => void trigger("phone")}
-                  inputMode="numeric"
-                  autoComplete="tel-national"
-                  maxLength={16}
-                  placeholder="1XXXXXXXXX"
-                  className="w-full min-w-0 bg-transparent px-3 py-2.5 text-sm outline-none"
-                />
-              </div>
-            </Field>
+            <TextInput label="Full name" required icon={User} autoComplete="name" placeholder="e.g. Rafiq Hasan" error={errors.name?.message} valid={!errors.name && Boolean(watch("name"))} {...register("name")} />
+            <PhoneInput
+              label="Mobile number"
+              required
+              value={watch("phone")}
+              onChange={(d) => setValue("phone", normalizeBdPhone(d), { shouldValidate: Boolean(errors.phone), shouldDirty: true })}
+              onBlur={() => void trigger("phone")}
+              error={errors.phone?.message}
+              valid={!errors.phone && watch("phone").length === 11}
+            />
             <Field label="District" error={errors.district?.message}>
               <DistrictCombobox
                 districts={districts}
@@ -233,20 +221,20 @@ export function CheckoutView() {
             <Field label="Area / thana" error={errors.area?.message}>
               <AreaCombobox areas={areas} value={watch("area")} onValueChange={(v) => setValue("area", v, { shouldValidate: true })} disabled={!district} />
             </Field>
-            <div className="sm:col-span-2"><Field label="House, road and landmark" error={errors.address?.message}><textarea {...register("address")} rows={2} autoComplete="street-address" className={`${input} ${errors.address ? "border-danger" : "border-line"}`} placeholder="House, road, landmark" /></Field></div>
+            <div className="sm:col-span-2"><TextArea label="House, road and landmark" required icon={House} maxLength={300} autoComplete="street-address" placeholder="House, road, landmark" error={errors.address?.message} {...register("address")} /></div>
           </div>
         </section>
 
         {needsRx && (
           <section id="rx-required" className="rounded-card border border-line bg-surface p-5" aria-labelledby="rx-title">
-            <h2 id="rx-title" className="text-[20px]">Prescription needed</h2>
+            <h2 id="rx-title" className="text-[1.25rem]">Prescription needed</h2>
             <p className="mb-4 mt-1 text-sm text-muted">{rxLines.map((l) => l.product.title.split(" (")[0]).join(", ")} {rxLines.length > 1 ? "need" : "needs"} a valid prescription. A pharmacist verifies it before your order ships. Required before you can place the order.</p>
-            <PrescriptionUpload mode="attach" onChange={setRxFile} />
+            <PrescriptionUpload mode="attach" onChange={(f) => setRxFile(f[0] ?? null)} />
           </section>
         )}
 
         <section className="rounded-card border border-line bg-surface p-5">
-          <h2 className="mb-4 text-[20px]">Payment</h2>
+          <h2 className="mb-4 text-[1.25rem]">Payment</h2>
           <div role="radiogroup" aria-label="Payment method" className="grid gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2"><RadioCard selected title="Cash on delivery" description="Pay each rider when your parcel arrives. No advance payment." /></div>
             {["bKash", "Nagad", "Card"].map((m) => <RadioCard key={m} disabled title={m} badge="Coming later" />)}
@@ -258,8 +246,8 @@ export function CheckoutView() {
 
       {/* Mobile sticky bar */}
       <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t border-line bg-surface p-3 shadow-float lg:hidden">
-        <div><div className="text-[11px] text-muted">Pay on delivery</div><Money amount={sum.total} className="text-xl font-extrabold" /></div>
-        <Button type="submit" size="lg" disabled={placing} aria-busy={placing} className="min-w-[130px] gap-2">{placing ? <><LogoLoader size="sm" tone="current" />Placing order…</> : "Place order"}</Button>
+        <div><div className="text-[0.6875rem] text-muted">Pay on delivery</div><Money amount={sum.total} className="text-xl font-extrabold" /></div>
+        <Button type="submit" size="lg" disabled={placing} aria-busy={placing} className="min-w-[8.125rem] gap-2">{placing ? <><LogoLoader size="sm" tone="current" />Placing order…</> : "Place order"}</Button>
       </div>
     </form>
   );

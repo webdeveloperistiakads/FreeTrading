@@ -11,7 +11,7 @@ export default async function TrackPage({ searchParams }: { searchParams: Promis
     <div className="container-page max-w-3xl space-y-6 py-8">
       <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Track order" }]} />
       <div>
-        <h1 className="text-[34px] md:text-[40px]">Track your order</h1>
+        <h1 className="text-[2.125rem] md:text-[2.5rem]">Track your order</h1>
         <p className="mt-2 text-muted">Follow any order with your phone number and order ID. No login needed. Couriers: {site.couriers.join(", ")}.</p>
       </div>
       <TrackForm initialId={id} />

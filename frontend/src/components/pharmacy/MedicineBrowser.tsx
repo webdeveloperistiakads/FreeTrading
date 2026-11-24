@@ -19,15 +19,15 @@ const sales = new Map(medicineProducts.map((p) => [p.id, p.reviewCount]));
 const PAGE = 12;
 
 export const conditions: { id: Condition | "all"; label: string; icon: React.ReactNode }[] = [
-  { id: "all", label: "All", icon: <SquaresFour size={15} /> },
-  { id: "fever", label: "Fever & pain", icon: <Thermometer size={15} /> },
-  { id: "cold", label: "Cold & flu", icon: <CloudRain size={15} /> },
-  { id: "gastric", label: "Gastric & acidity", icon: <Fire size={15} /> },
-  { id: "diabetes", label: "Diabetes care", icon: <Drop size={15} /> },
-  { id: "heart", label: "Heart & BP", icon: <Heartbeat size={15} /> },
-  { id: "skin", label: "Skin care", icon: <Smiley size={15} /> },
-  { id: "mother-baby", label: "Mother & baby", icon: <Baby size={15} /> },
-  { id: "cold-chain", label: "Cold-chain", icon: <Truck size={15} /> },
+  { id: "all", label: "All", icon: <SquaresFour size="0.9375rem" /> },
+  { id: "fever", label: "Fever & pain", icon: <Thermometer size="0.9375rem" /> },
+  { id: "cold", label: "Cold & flu", icon: <CloudRain size="0.9375rem" /> },
+  { id: "gastric", label: "Gastric & acidity", icon: <Fire size="0.9375rem" /> },
+  { id: "diabetes", label: "Diabetes care", icon: <Drop size="0.9375rem" /> },
+  { id: "heart", label: "Heart & BP", icon: <Heartbeat size="0.9375rem" /> },
+  { id: "skin", label: "Skin care", icon: <Smiley size="0.9375rem" /> },
+  { id: "mother-baby", label: "Mother & baby", icon: <Baby size="0.9375rem" /> },
+  { id: "cold-chain", label: "Cold-chain", icon: <Truck size="0.9375rem" /> },
 ];
 
 const categories: { id: MedicineCategory; label: string; count: number }[] = [
@@ -99,7 +99,7 @@ export function MedicinePage() {
     <div className="space-y-10">
       <section className="mp-hero" aria-label="Search and prescription">
         <div className="mp-card glow">
-          <div className="mp-eyebrow"><ShieldCheck size={16} weight="fill" aria-hidden="true" />Licensed pharmacy partners</div>
+          <div className="mp-eyebrow"><ShieldCheck size="1rem" weight="fill" aria-hidden="true" />Licensed pharmacy partners</div>
           <h1 className="mp-title">Freya <em>Pharmacy</em></h1>
           <p className="mp-sub">3,400+ genuine medicines. Search by brand or generic name.</p>
           <MedicineSearch query={q} onQuery={setQ} />
@@ -111,17 +111,14 @@ export function MedicinePage() {
           </div>
         </div>
         <div className="mp-card rxbox" id="prescription">
-          <h3><span className="t"><FileText size={20} aria-hidden="true" /></span>Have a prescription?</h3>
+          <h3><span className="t"><FileText size="1.25rem" aria-hidden="true" /></span>Have a prescription?</h3>
           <p>Upload it and our pharmacist builds your cart. We call you to confirm before anything ships.</p>
           <PrescriptionUpload mode="send" />
-          <div className="rx-steps">
-            <span><i>1</i>Upload</span><span aria-hidden="true">·</span><span><i>2</i>Pharmacist calls</span><span aria-hidden="true">·</span><span><i>3</i>Delivered</span>
-          </div>
         </div>
       </section>
 
       <section aria-labelledby="browse" className="space-y-4">
-        <h2 id="browse" className="text-[26px]">Browse categories</h2>
+        <h2 id="browse" className="text-[1.625rem]">Browse categories</h2>
         <div className="mp-cats">
           {categories.map((c) => {
             const rep = medicines.find((m) => m.category === c.id);
@@ -138,7 +135,7 @@ export function MedicinePage() {
 
       <section aria-label="Medicines" className="space-y-4">
         <div>
-          <h2 className="mb-3 text-[22px]">Shop by condition</h2>
+          <h2 className="mb-3 text-[1.375rem]">Shop by condition</h2>
           <div className="mp-conds" role="group" aria-label="Condition">
             {conditions.map((c) => (
               <button key={c.id} type="button" className="mp-chip" aria-pressed={cond === c.id} onClick={() => setCond(c.id)}>{c.icon}{c.label}</button>
@@ -166,7 +163,7 @@ export function MedicinePage() {
       </section>
 
       <div className="mp-info" role="note">
-        <Info size={22} aria-hidden="true" />
+        <Info size="1.375rem" aria-hidden="true" />
         <div>
           <b>Items marked Rx need a valid prescription</b>
           <p>Add them to your cart as usual. At checkout you upload the prescription, and a pharmacist verifies it before your order ships.</p>
@@ -183,7 +180,7 @@ export function MedicinePage() {
           const Icon = I as typeof Pill;
           return (
             <div key={t as string}>
-              <span className="t"><Icon size={20} aria-hidden="true" /></span>
+              <span className="t"><Icon size="1.25rem" aria-hidden="true" /></span>
               <div><b>{t as string}</b><p>{d as string}</p></div>
             </div>
           );

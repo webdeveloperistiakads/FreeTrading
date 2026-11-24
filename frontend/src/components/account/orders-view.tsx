@@ -1,5 +1,7 @@
 "use client";
 
+import { TextInput } from "@/components/forms";
+import { Hash } from "@phosphor-icons/react";
 import { Link } from "@/lib/view-transitions";
 import { motion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
@@ -61,11 +63,11 @@ export function OrdersView() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[30px] md:text-[36px]">My orders</h1>
+          <h1 className="text-[1.875rem] md:text-[2.25rem]">My orders</h1>
           <p className="text-muted">Pick an order to see where it is.</p>
         </div>
         <form action="/track" className="flex gap-2">
-          <input name="id" value={lookup} onChange={(e) => setLookup(e.target.value)} placeholder="Order ID" aria-label="Order ID" className="w-44 rounded-control border border-line bg-surface px-3 py-2.5 text-sm" />
+          <div className="w-52"><TextInput name="id" icon={Hash} value={lookup} onChange={(e) => setLookup(e.target.value)} placeholder="Order ID" aria-label="Order ID" /></div>
           <Button type="submit" variant="dark">Track</Button>
         </form>
       </div>
@@ -81,12 +83,12 @@ export function OrdersView() {
             <span className="rounded-full bg-brand px-3 py-1.5 text-sm font-bold">Pay on delivery <Money amount={active.codAmount} /></span>
           </header>
           <div className="space-y-5 p-5">
-            <div className="overflow-x-auto"><div className="min-w-[560px]"><OrderTimeline events={active.events} orientation="horizontal" /></div></div>
+            <div className="overflow-x-auto"><div className="min-w-[35rem]"><OrderTimeline events={active.events} orientation="horizontal" /></div></div>
             <div className="flex flex-wrap gap-3">
               {riderPhone.startsWith("[") ? (
-                <Button variant="outline" onClick={() => push("The rider's number will be shown here once it is available.", "error")}><Phone size={20} aria-hidden="true" /> Call the rider</Button>
+                <Button variant="outline" onClick={() => push("The rider's number will be shown here once it is available.", "error")}><Phone size="1.25rem" aria-hidden="true" /> Call the rider</Button>
               ) : (
-                <ButtonLink href={`tel:${riderPhone}`} variant="outline"><Phone size={20} aria-hidden="true" /> Call the rider</ButtonLink>
+                <ButtonLink href={`tel:${riderPhone}`} variant="outline"><Phone size="1.25rem" aria-hidden="true" /> Call the rider</ButtonLink>
               )}
               <Button variant="outline" disabled={!canCancel(active)} onClick={() => setCancelOpen(true)} title={canCancel(active) ? undefined : "This order is already with the courier"}>Cancel order</Button>
               <ButtonLink href={`/track?id=${active.id}`} variant="ghost">Track page</ButtonLink>
@@ -98,7 +100,7 @@ export function OrdersView() {
 
       <section aria-labelledby="all-orders" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="all-orders" className="text-[22px]">All orders</h2>
+          <h2 id="all-orders" className="text-[1.375rem]">All orders</h2>
           <SegmentedControl label="Filter orders" options={tabs} value={tab} onChange={setTab} />
         </div>
         {shown.length === 0 ? <EmptyState title="No orders here" body="Orders in this group will show up here." /> : (
@@ -110,8 +112,8 @@ export function OrdersView() {
                   <LiquidButton type="button" variant="soft" size="none" onClick={() => { setActiveId(o.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} aria-current={o.id === activeId} className="min-w-0 flex-1 justify-start gap-4 rounded-none border-0 p-4 text-left font-normal">
                     {p ? <ProductImage product={p} className="size-14 shrink-0 rounded-lg" sizes="56px" /> : <span className="size-14 shrink-0 rounded-lg bg-page" />}
                     <span className="min-w-0 flex-1">
-                      <span className="line-clamp-1 text-[15px] font-semibold">{o.title}</span>
-                      <span className="text-[13px] text-muted">{o.id} · {formatDate(o.placedAt)}</span>
+                      <span className="line-clamp-1 text-[0.9375rem] font-semibold">{o.title}</span>
+                      <span className="text-[0.8125rem] text-muted">{o.id} · {formatDate(o.placedAt)}</span>
                     </span>
                     <StatusChip tone={cancelled.includes(o.id) ? "neutral" : statusTone[o.status]}>{cancelled.includes(o.id) ? "Cancelled" : statusLabel[o.status]}</StatusChip>
                     <Money amount={o.codAmount} className="hidden w-20 text-right font-bold sm:block" />

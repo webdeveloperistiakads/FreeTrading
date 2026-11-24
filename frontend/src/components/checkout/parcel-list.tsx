@@ -16,7 +16,7 @@ export function ParcelList({ parcels, sellers, district }: { parcels: Parcel[]; 
     <div className="space-y-4">
       {parcels.map((parcel, i) => (
         <section key={parcel.sellerSlug} aria-label={`Parcel ${i + 1}`} className="overflow-hidden rounded-card border border-line">
-          <header className="flex flex-wrap items-center justify-between gap-2 bg-page px-4 py-2.5 text-[13px]">
+          <header className="flex flex-wrap items-center justify-between gap-2 bg-page px-4 py-2.5 text-[0.8125rem]">
             <span className="font-semibold">Parcel {i + 1} · {sellers.find((s) => s.slug === parcel.sellerSlug)?.name}</span>
             <span className="text-muted">delivery <Money amount={parcel.delivery} /> · arrives {etaRange(district)}</span>
           </header>
@@ -25,7 +25,7 @@ export function ParcelList({ parcels, sellers, district }: { parcels: Parcel[]; 
               <li key={item.productId} className="flex gap-3 p-4">
                 <ProductImage product={product} className="size-16 shrink-0 rounded-lg" sizes="64px" />
                 <div className="flex-1">
-                  <div className="line-clamp-2 text-[15px] font-semibold">{product.title}</div>
+                  <div className="line-clamp-2 text-[0.9375rem] font-semibold">{product.title}</div>
                   <div className="text-xs text-muted">
                     {product.variants?.find((v) => v.id === item.variantId)?.label ?? "Standard"} · COD · {fmt(t.product.returnN, { n: product.returnDays })}
                   </div>
@@ -34,7 +34,7 @@ export function ParcelList({ parcels, sellers, district }: { parcels: Parcel[]; 
                     <Money amount={product.price * item.qty} className="font-bold" />
                   </div>
                 </div>
-                <LiquidButton type="button" variant="icon" bare size="none" onClick={() => remove(item.productId)} aria-label={`Remove ${product.title}`} className="size-9 self-start [--text:var(--muted)]"><Trash size={20} /></LiquidButton>
+                <LiquidButton type="button" variant="icon" bare size="none" onClick={() => remove(item.productId)} aria-label={`Remove ${product.title}`} className="size-9 self-start [--text:var(--muted)]"><Trash size="1.25rem" /></LiquidButton>
               </li>
             ))}
           </ul>

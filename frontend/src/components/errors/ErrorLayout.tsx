@@ -27,7 +27,7 @@ function ErrorSearch() {
         router.push(`/search?q=${encodeURIComponent(q.trim())}`);
       }}
     >
-      <MagnifyingGlass size={18} aria-hidden="true" />
+      <MagnifyingGlass size="1.125rem" aria-hidden="true" />
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products, brands or stores" aria-label="Search products" />
       <button type="submit" className="er-btn er-btn-primary">Search</button>
     </form>
@@ -63,8 +63,9 @@ export function ErrorLayout({
   // Next re-applies the server-rendered data-theme while hydrating an unmatched-route 404, which drops the saved theme.
   useEffect(() => {
     try {
-      const t = localStorage.getItem("ft-theme");
-      if ((t === "deep" || t === "matte") && document.documentElement.dataset.theme !== t) document.documentElement.dataset.theme = t;
+      const t = localStorage.getItem("freya-theme");
+      const r = t === "light" || t === "dark" ? t : t === "system" && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      if (document.documentElement.dataset.theme !== r) document.documentElement.dataset.theme = r;
     } catch {}
   }, []);
   return (
@@ -85,7 +86,7 @@ export function ErrorLayout({
               <div className="er-chips">
                 {popular.map(({ label, href, icon: I }) => (
                   <Link key={href} href={href} className="er-chip">
-                    <I size={15} weight="regular" aria-hidden="true" />
+                    <I size="0.9375rem" weight="regular" aria-hidden="true" />
                     {label}
                   </Link>
                 ))}

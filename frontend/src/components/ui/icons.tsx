@@ -62,7 +62,7 @@ export const CaretRight = (props: IconProps) => <PhCaretRight {...props} classNa
 export const CaretLeft = (props: IconProps) => <PhCaretLeft {...props} className={cn("lq-arrow-left", props.className)} />;
 
 /** Duotone icon in a soft rounded-square tile (44px, radius 12px). */
-export function FeatureIcon({ icon: IconComp, size = 26, className }: { icon: Icon; size?: number; className?: string }) {
+export function FeatureIcon({ icon: IconComp, size = 26, className }: { icon: Icon; size?: number | string; className?: string }) {
   return (
     <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand", className)}>
       <IconComp size={size} weight="duotone" aria-hidden="true" />

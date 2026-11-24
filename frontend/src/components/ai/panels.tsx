@@ -1,5 +1,6 @@
 "use client";
 
+import { ViewAllButton } from "@/components/ui/ViewAllButton";
 import { useMemo, useState } from "react";
 import { Link } from "@/lib/view-transitions";
 import { MOCK_USER } from "@/lib/api";
@@ -35,7 +36,7 @@ export function HistoryTab() {
     <div className="flex h-full flex-col">
       <div className="space-y-3 border-b border-line p-4">
         <label className="flex items-center gap-2 rounded-full border border-line px-3 py-2 text-sm">
-          <MagnifyingGlass size={18} aria-hidden="true" />
+          <MagnifyingGlass size="1.125rem" aria-hidden="true" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search old chats" aria-label="Search old chats" className="min-w-0 flex-1 bg-transparent outline-none" />
         </label>
         <LiquidButton type="button" variant="primary" size="none" onClick={newChat} className="w-full py-2.5 text-sm" style={{ background: settings.accent }}>+ Start a new chat</LiquidButton>
@@ -49,11 +50,11 @@ export function HistoryTab() {
               {list.map((c) => (
                 <li key={c.id}>
                   <LiquidButton type="button" variant="soft" size="none" onClick={() => openConversation(c.id)} className="w-full justify-start gap-3 rounded-card p-3 text-left font-normal">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand"><ChatCircleDots size={20} weight="duotone" aria-hidden="true" /></span>
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand"><ChatCircleDots size="1.25rem" weight="duotone" aria-hidden="true" /></span>
                     <span className="min-w-0 flex-1">
                       <span className="flex justify-between gap-2"><span className="line-clamp-1 text-sm font-semibold">{c.title}</span><span className="shrink-0 text-xs text-muted">{when(c)}</span></span>
                       <span className="line-clamp-1 text-xs text-muted">{c.preview}</span>
-                      {c.tags && <span className="mt-1 flex gap-1">{c.tags.map((t) => <span key={t} className="rounded-full bg-page px-2 py-0.5 text-[10px] font-medium text-muted">{t}</span>)}</span>}
+                      {c.tags && <span className="mt-1 flex gap-1">{c.tags.map((t) => <span key={t} className="rounded-full bg-page px-2 py-0.5 text-[0.625rem] font-medium text-muted">{t}</span>)}</span>}
                     </span>
                   </LiquidButton>
                 </li>
@@ -64,7 +65,7 @@ export function HistoryTab() {
       </div>
       <div className="flex items-center justify-between border-t border-line px-4 py-3 text-xs text-muted">
         <span>Chats are saved for 90 days</span>
-        <LiquidButton type="button" variant="soft" bare size="none" onClick={() => setConfirm(true)} className="h-8 gap-1 px-2 [--text:var(--danger)]"><Trash size={16} aria-hidden="true" /> Delete all</LiquidButton>
+        <LiquidButton type="button" variant="soft" bare size="none" onClick={() => setConfirm(true)} className="h-8 gap-1 px-2 [--text:var(--danger)]"><Trash size="1rem" aria-hidden="true" /> Delete all</LiquidButton>
       </div>
       <Modal open={confirm} onOpenChange={setConfirm} title="Delete all chats?">
         <p className="text-sm text-muted">This removes every saved chat on this device. It cannot be undone.</p>
@@ -90,20 +91,20 @@ export function AccountTab() {
         <div className="flex items-center justify-between">
           <div><h3>What the AI remembers</h3><p className="text-xs text-muted">Used to give you better suggestions</p></div>
           <button type="button" role="switch" aria-checked={settings.memoryOn} aria-label="Use memory" onClick={() => updateSettings({ memoryOn: !settings.memoryOn })} className={cn("relative h-6 w-11 rounded-full transition-colors", settings.memoryOn ? "bg-brand" : "bg-black/20")}>
-            <span className={cn("absolute top-0.5 size-5 rounded-full bg-white transition-all", settings.memoryOn ? "left-[22px]" : "left-0.5")} />
+            <span className={cn("absolute top-0.5 size-5 rounded-full bg-white transition-all", settings.memoryOn ? "left-[1.375rem]" : "left-0.5")} />
           </button>
         </div>
         <ul className={cn("mt-3 space-y-2", !settings.memoryOn && "opacity-50")}>
           {memories.map((m) => (
             <li key={m.id} className="flex items-center justify-between gap-2 rounded-lg bg-page px-3 py-2 text-sm">
               <span><span className="block text-xs text-muted">{m.label}</span><TakaText>{m.value}</TakaText></span>
-              <LiquidButton type="button" variant="icon" bare size="none" onClick={() => removeMemory(m.id)} aria-label={`Forget ${m.label}`} className="size-7 [--text:var(--muted)]"><X size={16} /></LiquidButton>
+              <LiquidButton type="button" variant="icon" bare size="none" onClick={() => removeMemory(m.id)} aria-label={`Forget ${m.label}`} className="size-7 [--text:var(--muted)]"><X size="1rem" /></LiquidButton>
             </li>
           ))}
         </ul>
       </section>
       <section>
-        <div className="flex items-center justify-between"><h3>Recent orders</h3><Link href="/account/orders" className="text-xs font-semibold text-brand">See all</Link></div>
+        <div className="flex items-center justify-between"><h3>Recent orders</h3><ViewAllButton href="/account/orders" label="See all" size="sm" /></div>
         <p className="mt-2 text-sm text-muted">FT-261109-0042 · out for delivery with Pathao</p>
       </section>
     </div>
@@ -115,7 +116,7 @@ export function CustomiseView() {
   return (
     <div className="h-full space-y-5 overflow-y-auto p-4">
       <div className="flex items-start justify-between">
-        <div><h3 className="text-[17px]">Make it yours</h3><p className="text-xs text-muted">Changes show instantly</p></div>
+        <div><h3 className="text-[1.0625rem]">Make it yours</h3><p className="text-xs text-muted">Changes show instantly</p></div>
         <LiquidButton type="button" variant="soft" bare size="none" onClick={() => setCustomising(false)} className="h-8 px-3 text-sm [--text:var(--brand)]">Done</LiquidButton>
       </div>
       <label className="block text-sm font-medium">Assistant name

@@ -2,6 +2,7 @@
 
 /* Design tokens. Use these via Tailwind utilities (bg-brand, text-ink...). Never hard-code colours. */
 :root {
+  color-scheme: light;
   --brand: #f86b1b;
   --brand-hover: #e85d0f;
   --brand-soft: #fef5ee;
@@ -30,14 +31,24 @@
   --tint-sand: #f1e4d1;
   --tint-pink: #f1dde9;
 
-  --radius-control: 10px;
-  --radius-card: 16px;
-  --radius-hero: 24px;
+  /* form kit tokens (components/forms). Namespaced --f-* so they never clash with older tokens. */
+  --brand-2: #ff8a3d;
+  --brand-3: #e85a0c;
+  --f-field: #f7f8fa; --f-field-hover: #f3f4f6; --f-field-focus: #ffffff;
+  --f-border: rgba(16, 18, 22, 0.12); --f-border-hover: rgba(16, 18, 22, 0.24);
+  --f-placeholder: #9aa0a9;
+  --f-ring: rgba(248, 107, 27, 0.16); --f-ring-danger: rgba(217, 45, 32, 0.14); --f-ring-ok: rgba(22, 149, 95, 0.14);
+  --f-ok: #16955f; --f-danger: #d92d20;
+  --f-ease: cubic-bezier(0.22, 1, 0.36, 1); --f-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --radius-control: 0.625rem;
+  --radius-card: 1rem;
+  --radius-hero: 1.5rem;
   --shadow-float: 0 12px 40px -8px rgb(21 24 29 / 0.28);
 }
 
-/* Deep = dark charcoal theme. Matte (the default :root above) = light theme. */
-:root[data-theme="deep"] {
+/* Dark = charcoal theme. Light (the :root values above) = light theme. */
+:root[data-theme="dark"] {
   color-scheme: dark;
   --ink: #f1f3f5;
   --strong: #2e343c;
@@ -60,10 +71,15 @@
   --tint-sand: #382f22;
   --tint-pink: #3a2433;
   --shadow-float: 0 12px 40px -8px rgb(0 0 0 / 0.7);
+  --f-field: #15181c; --f-field-hover: #171a1f; --f-field-focus: #191c21;
+  --f-border: rgba(255, 255, 255, 0.1); --f-border-hover: rgba(255, 255, 255, 0.2);
+  --f-placeholder: #5f646d;
+  --f-ring: rgba(248, 107, 27, 0.18); --f-ring-danger: rgba(240, 68, 56, 0.18); --f-ring-ok: rgba(47, 181, 122, 0.16);
+  --f-ok: #2fb57a; --f-danger: #f04438;
 }
 
-/* Lets components write dark:hidden / dark:inline-flex for the Deep theme. */
-@custom-variant dark (&:where([data-theme="deep"], [data-theme="deep"] *));
+/* Lets components write dark:hidden / dark:inline-flex for the Dark theme. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
   --color-brand: var(--brand);
@@ -100,8 +116,26 @@
   --font-display: var(--font-jakarta), system-ui, sans-serif;
 }
 
+/*
+ * Fluid root size: every rem on the site (text, spacing, icons, radii) grows with the screen.
+ * 15px on phones/tablets, ~16px at 1440, ~18.5px at 1920, ~22px at 2560 and 28px at 3840.
+ * Breakpoints used everywhere (media queries use px so they ignore the root size):
+ *   phone <= 760 | tablet 761-1100 | laptop 1101-1280 | desktop 1281-1600 | wide 1601-2199 | tv >= 2200
+ */
 html {
   scroll-behavior: smooth;
+  font-size: clamp(15px, calc(0.52vw + 8.5px), 28px);
+}
+@media (max-width: 760px) {
+  html {
+    font-size: 15px;
+  }
+}
+:root {
+  --gutter: clamp(16px, 3vw, 4rem);
+  --container: min(100% - 2 * var(--gutter), 96rem);
+  --gap: clamp(0.75rem, 1.2vw, 1.5rem);
+  --radius: clamp(14px, 1.25rem, 32px);
 }
 
 /* Base styles live in @layer base so Tailwind utilities (text-sm, tracking-normal...) can override them. */
@@ -111,7 +145,7 @@ html {
     background: var(--bg);
     color: var(--ink);
     font-family: var(--font-jakarta), system-ui, sans-serif;
-    font-size: 15px;
+    font-size: 0.9375rem;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     font-variant-numeric: tabular-nums; /* prices, counts and countdowns never jitter */
@@ -124,16 +158,16 @@ html {
   /* Hero H1: 34px mobile, 52px desktop, weight 800. */
   h1 {
     font-weight: 800;
-    font-size: 34px;
+    font-size: 2.125rem;
     line-height: 1.1;
     @media (min-width: 768px) {
-      font-size: 52px;
+      font-size: 3.25rem;
     }
   }
   /* Section titles: 28px, weight 700. */
   h2 {
     font-weight: 700;
-    font-size: 28px;
+    font-size: 1.75rem;
     line-height: 1.2;
   }
 
@@ -141,7 +175,7 @@ html {
   h3,
   h4 {
     font-weight: 600;
-    font-size: 15px;
+    font-size: 0.9375rem;
     letter-spacing: 0;
     line-height: 1.35;
   }
@@ -162,18 +196,14 @@ html {
   outline-offset: 2px;
 }
 
+/* The one page container: fills the screen minus a fluid gutter, up to 96rem (about 1536px at 16px, 2688px at 28px). */
 @utility container-page {
   margin-inline: auto;
-  width: 100%;
-  max-width: 1200px;
-  padding-inline: 16px;
-  @media (min-width: 1024px) {
-    padding-inline: 48px;
-  }
+  width: var(--container);
 }
 
 @utility eyebrow {
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -194,7 +224,7 @@ html {
   }
 }
 
-/* Theme switch: the new theme is revealed by a circle (clip-path is animated in theme-toggle.tsx). */
+/* Page transitions (next-view-transitions): the root snapshot is cross-faded by the browser. The theme switch does NOT use View Transitions. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -208,6 +238,19 @@ html {
 }
 
 
+/* Theme reveal: only while html[data-reveal] is set by lib/theme/revealTheme.ts. The new snapshot is shown through a soft round mask
+   that grows from the switch (the size and position are animated in JS). Navigation transitions are not affected. */
+html[data-reveal]::view-transition-old(root),
+html[data-reveal]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html[data-reveal]::view-transition-old(root) { z-index: 1; }
+html[data-reveal]::view-transition-new(root) {
+  z-index: 2;
+  mask-image: radial-gradient(circle closest-side, #000 0, #000 90%, rgb(0 0 0 / 0.6) 95%, transparent 100%);
+  -webkit-mask-image: radial-gradient(circle closest-side, #000 0, #000 90%, rgb(0 0 0 / 0.6) 95%, transparent 100%);
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+}
+
 /* Search bar: one joined piece. The input itself never gets a ring or border; the whole bar gets a soft shadow instead. */
 .search-bar {
   transition: box-shadow 150ms ease;
@@ -215,7 +258,7 @@ html {
 .search-bar:focus-within {
   box-shadow: 0 4px 16px rgba(21, 24, 29, 0.08);
 }
-:root[data-theme="deep"] .search-bar:focus-within {
+:root[data-theme="dark"] .search-bar:focus-within {
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
 }
 .search-bar input,
@@ -276,7 +319,7 @@ html {
   position: fixed;
   inset: 0 0 auto 0;
   z-index: 101;
-  height: 2px;
+  height: 0.125rem;
   pointer-events: none;
   background: var(--brand);
   transform-origin: 0 50%;
@@ -302,133 +345,31 @@ html {
   background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
   animation: shimmer 1.4s linear infinite;
 }
-:root[data-theme="deep"] .skeleton::after {
+:root[data-theme="dark"] .skeleton::after {
   background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.07), transparent);
 }
 
-/* ---- Page transitions (View Transitions API through next-view-transitions) ----
-   Only main animates. The header, nav and footer stay put because they are not part of main. */
-main {
-  view-transition-name: main;
-}
-/* While the theme switch plays, main must be part of the page snapshot so the liquid covers it too. */
-html[data-theme-switching] main {
-  view-transition-name: none;
-}
-::view-transition-group(main) {
-  animation: none;
-}
-@keyframes vt-out {
-  to {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-}
-@keyframes vt-rise-in {
+/* Page enter is a plain CSS fade-and-rise (components/ui/page-template.tsx). Navigation never uses view transitions. */
+@keyframes page-enter {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(0.5rem);
   }
 }
-@keyframes vt-fade-in {
-  from {
-    opacity: 0;
+.page-enter {
+  animation: page-enter 350ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-enter {
+    animation: none;
   }
-}
-@keyframes vt-fade-out {
-  to {
-    opacity: 0;
-  }
-}
-@keyframes vt-in-right {
-  from {
-    opacity: 0;
-    transform: translateX(40px);
-  }
-}
-@keyframes vt-in-left {
-  from {
-    opacity: 0;
-    transform: translateX(-40px);
-  }
-}
-@keyframes vt-out-left {
-  to {
-    opacity: 0;
-    transform: translateX(-24px);
-  }
-}
-@keyframes vt-out-right {
-  to {
-    opacity: 0;
-    transform: translateX(24px);
-  }
-}
-::view-transition-old(main) {
-  animation: vt-out 160ms cubic-bezier(0.4, 0, 1, 1) both;
-}
-::view-transition-new(main) {
-  animation: vt-rise-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-/* Calm reading pages: fade only. */
-html[data-nav-to="static"]::view-transition-old(main) {
-  animation: vt-fade-out 120ms ease-in both;
-}
-html[data-nav-to="static"]::view-transition-new(main) {
-  animation: vt-fade-in 250ms ease-out both;
-}
-/* Ad landing pages: speed first, no page transition. */
-html[data-nav-to="landing"]::view-transition-old(main),
-html[data-nav-to="landing"]::view-transition-new(main) {
-  animation: none;
-}
-/* Product, listings and account pages: soft fade (their content animates itself). */
-html[data-nav-to="product"]::view-transition-new(main),
-html[data-nav-to="listing"]::view-transition-new(main),
-html[data-nav-to="account"]::view-transition-new(main) {
-  animation: vt-fade-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-/* Checkout flow is direction-aware: forward slides in from the right, back from the left. */
-html[data-nav-to="checkout"][data-nav-dir="forward"]::view-transition-old(main) {
-  animation: vt-out-left 160ms ease-in both;
-}
-html[data-nav-to="checkout"][data-nav-dir="forward"]::view-transition-new(main) {
-  animation: vt-in-right 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-html[data-nav-to="checkout"][data-nav-dir="back"]::view-transition-old(main) {
-  animation: vt-out-right 160ms ease-in both;
-}
-html[data-nav-to="checkout"][data-nav-dir="back"]::view-transition-new(main) {
-  animation: vt-in-left 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-/* The order summary card stays still while the rest slides. */
-.order-summary-still {
-  view-transition-name: order-summary;
-}
-::view-transition-group(order-summary),
-::view-transition-old(order-summary),
-::view-transition-new(order-summary) {
-  animation: none;
-}
-/* Shared element: the clicked product photo grows into the gallery image (and back). */
-::view-transition-group(*.product-img) {
-  animation-duration: 380ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
-::view-transition-old(*.product-img),
-::view-transition-new(*.product-img) {
-  height: 100%;
-  object-fit: cover;
-}
-::view-transition-image-pair(*.product-img) {
-  isolation: auto;
 }
 
 /* ---- Product page columns ---- */
 @keyframes slide-in-right {
   from {
     opacity: 0;
-    transform: translateX(16px);
+    transform: translateX(1rem);
   }
 }
 .pdp-info {
@@ -563,7 +504,7 @@ html[data-nav-to="checkout"][data-nav-dir="back"]::view-transition-new(main) {
 @keyframes text-rise {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(0.625rem);
   }
 }
 .logo-wobble {
@@ -590,7 +531,7 @@ html[data-nav-to="checkout"][data-nav-dir="back"]::view-transition-new(main) {
 @keyframes hero-rise {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(0.875rem);
   }
 }
 .hero-rise {
@@ -658,7 +599,7 @@ html[data-nav-to="checkout"][data-nav-dir="back"]::view-transition-new(main) {
 @keyframes title-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(0.375rem);
   }
 }
 .title-in {
@@ -673,13 +614,13 @@ html[data-nav-to="checkout"][data-nav-dir="back"]::view-transition-new(main) {
 /* FloatCard: 3D lift and tilt on hover. Pure CSS transform; JS only sets --rx / --ry. */
 .float-card {
   transform-style: preserve-3d;
-  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform: perspective(56.25rem) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
   transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: auto;
 }
 @media (hover: hover) and (pointer: fine) {
   .float-card:hover {
-    transform: perspective(900px) translateY(-4px) scale(1.025) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transform: perspective(56.25rem) translateY(-0.25rem) scale(1.025) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
     transition-duration: 140ms; /* follows the pointer closely while hovering, eases back on leave */
   }
 }
@@ -694,12 +635,12 @@ html[data-nav-to="checkout"][data-nav-dir="back"]::view-transition-new(main) {
 /* FloatCard: 3D lift and tilt on hover. Pure CSS transform; JS only sets --rx / --ry. */
 .float-card {
   transform-style: preserve-3d;
-  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform: perspective(56.25rem) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
   transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 @media (hover: hover) and (pointer: fine) {
   .float-card:hover {
-    transform: perspective(900px) translateY(-4px) scale(1.025) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transform: perspective(56.25rem) translateY(-0.25rem) scale(1.025) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
     transition-duration: 140ms; /* follows the pointer closely while hovering, eases back on leave */
   }
 }
@@ -728,9 +669,9 @@ html[data-nav-to="checkout"][data-nav-dir="back"]::view-transition-new(main) {
    --edge / --edge-hover (border), --ripple.
    ====================================================================== */
 :root {
-  --lq-deep: #15181d; /* "deep ink" water. The Deep theme overrides it below. */
+  --lq-deep: #15181d; /* "deep ink" water. The Dark theme overrides it below. */
 }
-:root[data-theme="deep"] {
+:root[data-theme="dark"] {
   --lq-deep: #0b0d10;
 }
 
@@ -813,7 +754,7 @@ html[data-nav-to="checkout"][data-nav-dir="back"]::view-transition-new(main) {
   --on-water: #fff;
   --edge: var(--border);
   --edge-hover: var(--brand);
-  border-radius: 9999px;
+  border-radius: 624.9375rem;
 }
 .liquid-btn[data-bare] {
   --edge: transparent;
@@ -847,7 +788,7 @@ html[data-nav-to="checkout"][data-nav-dir="back"]::view-transition-new(main) {
   left: 0;
   bottom: 100%;
   width: 200%;
-  height: 12px;
+  height: 0.75rem;
   display: block;
   animation: lq-wave 2.4s linear infinite;
   animation-play-state: paused;
@@ -875,7 +816,7 @@ html[data-nav-to="checkout"][data-nav-dir="back"]::view-transition-new(main) {
 .liquid-btn[data-hover] .liquid,
 .liquid-btn[data-loading] .liquid,
 .liquid-btn:focus-visible .liquid {
-  transform: translateY(6px);
+  transform: translateY(0.375rem);
   transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -884,7 +825,7 @@ html[data-nav-to="checkout"][data-nav-dir="back"]::view-transition-new(main) {
     border-color: var(--edge-hover);
   }
   .liquid-btn:hover:not(:disabled):not([aria-disabled="true"]) .liquid {
-    transform: translateY(6px);
+    transform: translateY(0.375rem);
     transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
@@ -961,7 +902,7 @@ html[data-nav-to="checkout"][data-nav-dir="back"]::view-transition-new(main) {
 }
 .ripple-drop {
   position: absolute;
-  border-radius: 9999px;
+  border-radius: 624.9375rem;
   background: var(--ripple);
   transform: scale(0);
   pointer-events: none;
@@ -982,7 +923,7 @@ html[data-nav-to="checkout"][data-nav-dir="back"]::view-transition-new(main) {
 }
 .liquid-btn:disabled:not([data-loading]) .liquid,
 .liquid-btn[aria-disabled="true"] .liquid {
-  transform: translateY(calc(100% + 14px));
+  transform: translateY(calc(100% + 0.875rem));
 }
 .liquid-btn[data-variant="icon"]:disabled:not([data-loading]) .liquid {
   transform: scale(0);
@@ -994,18 +935,18 @@ html[data-nav-to="checkout"][data-nav-dir="back"]::view-transition-new(main) {
 }
 .liquid-btn[data-hover] .lq-arrow,
 .liquid-btn:focus-visible .lq-arrow {
-  transform: translateX(4px);
+  transform: translateX(0.25rem);
 }
 .liquid-btn[data-hover] .lq-arrow-left,
 .liquid-btn:focus-visible .lq-arrow-left {
-  transform: translateX(-4px);
+  transform: translateX(-0.25rem);
 }
 @media (hover: hover) and (pointer: fine) {
   .liquid-btn:hover:not(:disabled):not([aria-disabled="true"]) .lq-arrow {
-    transform: translateX(4px);
+    transform: translateX(0.25rem);
   }
   .liquid-btn:hover:not(:disabled):not([aria-disabled="true"]) .lq-arrow-left {
-    transform: translateX(-4px);
+    transform: translateX(-0.25rem);
   }
 }
 
@@ -1065,13 +1006,13 @@ html[data-nav-to="checkout"][data-nav-dir="back"]::view-transition-new(main) {
   stroke: var(--ink);
   stroke-opacity: 0.2;
 }
-:root[data-theme="deep"] .cart-ground {
+:root[data-theme="dark"] .cart-ground {
   stroke-opacity: 0.15;
 }
 @keyframes cart-rise {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(1rem);
   }
 }
 .cart-rise {
@@ -1081,7 +1022,7 @@ html[data-nav-to="checkout"][data-nav-dir="back"]::view-transition-new(main) {
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(-10px) scale(0.97);
+    transform: translateY(-0.625rem) scale(0.97);
   }
 }
 .toast-in {
@@ -1089,7 +1030,7 @@ html[data-nav-to="checkout"][data-nav-dir="back"]::view-transition-new(main) {
 }
 @keyframes truck-ride {
   50% {
-    transform: translateY(-1.5px);
+    transform: translateY(-0.0938rem);
   }
 }
 .truck-ride {
@@ -1125,3 +1066,15 @@ html[data-nav-to="checkout"][data-nav-dir="back"]::view-transition-new(main) {
   animation: hero-progress 5500ms linear forwards;
 }
 
+
+
+/* Kill the browser autofill blue/yellow: the field keeps its own colour and the orange focus ring still shows. */
+input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus, textarea:-webkit-autofill, select:-webkit-autofill {
+  -webkit-text-fill-color: var(--ink);
+  -webkit-box-shadow: 0 0 0 100px var(--f-field) inset;
+  caret-color: var(--brand);
+  transition: background-color 99999s ease-out;
+}
+input:-webkit-autofill:focus, textarea:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 100px var(--f-field-focus) inset, 0 0 0 4px var(--f-ring);
+}

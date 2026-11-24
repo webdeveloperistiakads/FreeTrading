@@ -9,8 +9,8 @@ import { useDeliveryZone } from "@/lib/stores";
 import "./delivery-area.css";
 
 const OPTIONS: (SelectOption & { zone: Zone; short: string })[] = [
-  { zone: "inside", value: "inside", label: "Inside Dhaka", short: "Arrives in 1–2 days", description: "Dhaka city · arrives in 1–2 days", icon: <Buildings size={16} />, meta: <b style={{ color: "var(--ink)" }}>৳{zoneFee("inside")}</b> },
-  { zone: "outside", value: "outside", label: "Outside Dhaka", short: "Arrives in 3–5 days", description: "All other districts · arrives in 3–5 days", icon: <GlobeHemisphereEast size={16} />, meta: <b style={{ color: "var(--ink)" }}>৳{zoneFee("outside")}</b> },
+  { zone: "inside", value: "inside", label: "Inside Dhaka", short: "Arrives in 1–2 days", description: "Dhaka city · arrives in 1–2 days", icon: <Buildings size="1rem" />, meta: <b style={{ color: "var(--ink)" }}>৳{zoneFee("inside")}</b> },
+  { zone: "outside", value: "outside", label: "Outside Dhaka", short: "Arrives in 3–5 days", description: "All other districts · arrives in 3–5 days", icon: <GlobeHemisphereEast size="1rem" />, meta: <b style={{ color: "var(--ink)" }}>৳{zoneFee("outside")}</b> },
 ];
 
 /**
@@ -46,7 +46,7 @@ export function DeliveryAreaSelect() {
             </>
           );
         }}
-        footer={<><Info size={16} aria-hidden="true" />Delivery fee is charged per parcel. Paid to the rider in cash.</>}
+        footer={<><Info size="1rem" aria-hidden="true" />Delivery fee is charged per parcel. Paid to the rider in cash.</>}
       />
     </div>
   );

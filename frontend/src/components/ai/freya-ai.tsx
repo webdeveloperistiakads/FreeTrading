@@ -34,6 +34,17 @@ export function FreyaAI() {
 
   const { phase, open, close, nudge, warm } = useAiChatAnimation({ anchorRef, launcherRef, iconRef, puffRef, modalRef, backdropRef, paperRef });
 
+  // "Chat with us" buttons on the info pages fire ft-open-chat; if the widget was not loaded yet, they leave a flag.
+  useEffect(() => {
+    if (!mounted) return;
+    const w = window as Window & { __ftChatWanted?: boolean };
+    const go = () => { w.__ftChatWanted = false; void open(); };
+    if (w.__ftChatWanted) go();
+    window.addEventListener("ft-open-chat", go);
+    return () => window.removeEventListener("ft-open-chat", go);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mounted]);
+
   if (!mounted || path.startsWith("/checkout") || path.startsWith("/order") || path.startsWith("/lp/")) return null;
   const first = MOCK_USER.name.split(" ")[0];
 
@@ -46,12 +57,12 @@ export function FreyaAI() {
 
       <div className="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-3 max-sm:bottom-20">
         {phase === "idle" && !greetingDismissed && (
-          <div className="relative max-w-[260px] rounded-card bg-surface p-4 shadow-float">
+          <div className="relative max-w-[16.25rem] rounded-card bg-surface p-4 shadow-float">
             <LiquidButton type="button" variant="icon" bare size="none" onClick={dismissGreeting} aria-label="Dismiss" className="absolute right-1.5 top-1.5 size-7 [--text:var(--muted)]">
-              <X size={14} />
+              <X size="0.875rem" />
             </LiquidButton>
             <p className="font-bold">Welcome back, {first}!</p>
-            <p className="mt-1 text-[13px] text-muted">Show me a photo of what you&apos;re looking for, and I&apos;ll find matching products.</p>
+            <p className="mt-1 text-[0.8125rem] text-muted">Show me a photo of what you&apos;re looking for, and I&apos;ll find matching products.</p>
             <LiquidButton
               type="button"
               variant="primary"

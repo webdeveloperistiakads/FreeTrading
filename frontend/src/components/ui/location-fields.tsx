@@ -22,7 +22,7 @@ export function DistrictCombobox({ districts, value, onValueChange, className }:
     <DropdownCombobox
       aria-label="District"
       className={className}
-      icon={<MapPin size={18} className="text-brand" aria-hidden="true" />}
+      icon={<MapPin size="1.125rem" className="text-brand" aria-hidden="true" />}
       placeholder="Choose a district"
       searchPlaceholder="Search district"
       emptyText="No district found"

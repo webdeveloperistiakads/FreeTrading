@@ -46,7 +46,7 @@ export function OrderSuccessView({ orderId }: { orderId: string }) {
         <div className="os-oid">
           Order number <b>{orderId}</b>
           <button type="button" className="os-copy" onClick={copy} aria-label="Copy order number">
-            {copied ? <Check size={14} weight="bold" aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+            {copied ? <Check size="0.875rem" weight="bold" aria-hidden="true" /> : <Copy size="0.875rem" aria-hidden="true" />}
             <span role="status">{copied ? "Copied" : "Copy"}</span>
           </button>
         </div>
@@ -56,7 +56,7 @@ export function OrderSuccessView({ orderId }: { orderId: string }) {
       <OrderProgress placedAt={invoice.issuedAt} seller={invoice.seller.name} courier={invoice.seller.courier} />
 
       <div className="os-actions os-fade" style={{ animationDelay: "1.9s" }}>
-        <Link href={`/track?id=${encodeURIComponent(orderId)}`} className="os-btn os-btn-primary"><Truck size={18} aria-hidden="true" />Track my order</Link>
+        <Link href={`/track?id=${encodeURIComponent(orderId)}`} className="os-btn os-btn-primary"><Truck size="1.125rem" aria-hidden="true" />Track my order</Link>
         <Link href="/" className="os-btn os-btn-ghost">Continue shopping</Link>
       </div>
 

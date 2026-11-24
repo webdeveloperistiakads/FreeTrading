@@ -8,6 +8,8 @@ export interface Category {
   image?: string;
   productCount: number;
   showInNav?: boolean;
+  /** Sub-categories shown as chips on /categories. */
+  subcategories?: string[];
   /** Where the category opens, if not /c/<slug> (Medicine opens /medicine). */
   href?: string;
 }

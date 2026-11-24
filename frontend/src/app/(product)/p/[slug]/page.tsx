@@ -77,7 +77,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       </div>
       {others.length > 0 && (
         <section aria-labelledby="more" className="space-y-4">
-          <h2 id="more" className="text-[22px]">More from {seller.name}</h2>
+          <h2 id="more" className="text-[1.375rem]">More from {seller.name}</h2>
           <div className="pc-grid">
             {others.map((p) => <ProductCard key={p.id} product={p} seller={seller} />)}
           </div>

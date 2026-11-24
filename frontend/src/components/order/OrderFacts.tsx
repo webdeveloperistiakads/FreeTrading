@@ -14,15 +14,15 @@ export function OrderFacts({ zone, placedAt, area, district, total }: { zone: Zo
   return (
     <div className="os-facts os-fade" style={{ animationDelay: "1.65s" }}>
       <div className="os-fact">
-        <span className="os-ico"><CalendarBlank size={18} aria-hidden="true" /></span>
+        <span className="os-ico"><CalendarBlank size="1.125rem" aria-hidden="true" /></span>
         <div><small>Estimated delivery</small><b>{etaDatesLong(zone, new Date(placedAt))}</b></div>
       </div>
       <div className="os-fact">
-        <span className="os-ico"><MapPin size={18} aria-hidden="true" /></span>
+        <span className="os-ico"><MapPin size="1.125rem" aria-hidden="true" /></span>
         <div><small>Delivering to</small><b>{area}, {district}</b></div>
       </div>
       <div className="os-fact">
-        <span className="os-ico"><MoneyBill size={18} aria-hidden="true" /></span>
+        <span className="os-ico"><MoneyBill size="1.125rem" aria-hidden="true" /></span>
         <div><small>Pay on delivery</small><b><Money amount={total} /> cash</b></div>
       </div>
     </div>

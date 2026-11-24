@@ -31,7 +31,7 @@ export default function WishlistPage() {
   return (
     <div className="container-page space-y-6 py-6">
       <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Wishlist" }]} />
-      <h1 className="title-in flex items-center gap-2 text-[34px] md:text-[40px]"><Heart size={34} weight="duotone" className="text-brand" aria-hidden="true" /> Wishlist</h1>
+      <h1 className="title-in flex items-center gap-2 text-[2.125rem] md:text-[2.5rem]"><Heart size="2.125rem" weight="duotone" className="text-brand" aria-hidden="true" /> Wishlist</h1>
       {items === null ? (
         <div className="pc-grid">{Array.from({ length: 5 }, (_, i) => <ProductCardSkeleton key={i} />)}</div>
       ) : items.length === 0 ? (

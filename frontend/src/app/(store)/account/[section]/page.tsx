@@ -21,7 +21,7 @@ export default async function AccountSectionPage({ params }: { params: Promise<{
   if (!s) notFound();
   return (
     <div className="space-y-6">
-      <h1 className="text-[30px] md:text-[36px]">{s.title}</h1>
+      <h1 className="text-[1.875rem] md:text-[2.25rem]">{s.title}</h1>
       <EmptyState title="Coming soon" body={s.body} action={<ButtonLink href="/account/orders" variant="outline">Back to my orders</ButtonLink>} />
     </div>
   );

@@ -19,16 +19,16 @@ export function PharmacyBand() {
   return (
     <section className="pb" aria-labelledby="pharmacy-band">
       <div className="pb-left">
-        <span className="pb-eyebrow"><Pill size={15} weight="fill" aria-hidden="true" />FREYA PHARMACY</span>
+        <span className="pb-eyebrow"><Pill size="0.9375rem" weight="fill" aria-hidden="true" />FREYA PHARMACY</span>
         <h2 id="pharmacy-band">Genuine medicine,<em>delivered to your door.</em></h2>
         <p className="pb-lead">Order everyday medicine, vitamins and health devices from licensed pharmacies. Upload a prescription and a pharmacist checks every order before it ships.</p>
         <div className="pb-actions">
-          <Link href="/medicine" className="pb-btn pb-btn-primary"><Pill size={18} aria-hidden="true" />Shop medicine</Link>
-          <Link href="/medicine#prescription" className="pb-btn pb-btn-ghost"><UploadSimple size={18} aria-hidden="true" />Upload prescription</Link>
+          <Link href="/medicine" className="pb-btn pb-btn-primary"><Pill size="1.125rem" aria-hidden="true" />Shop medicine</Link>
+          <Link href="/medicine#prescription" className="pb-btn pb-btn-ghost"><UploadSimple size="1.125rem" aria-hidden="true" />Upload prescription</Link>
         </div>
         <div className="pb-ticks">
           {["Licensed pharmacies only", "Pharmacist-checked", "Cash on delivery"].map((t) => (
-            <span key={t}><Check size={15} weight="bold" aria-hidden="true" />{t}</span>
+            <span key={t}><Check size="0.9375rem" weight="bold" aria-hidden="true" />{t}</span>
           ))}
         </div>
       </div>
@@ -47,11 +47,11 @@ export function PharmacyBand() {
           </>
         )}
         <div className="pb-glass pb-glass-fast" style={{ left: "4%", top: "9%" }}>
-          <span className="t" style={{ background: "rgb(248 107 27 / 0.13)", color: "#f86b1b" }}><Truck size={18} /></span>
+          <span className="t" style={{ background: "rgb(248 107 27 / 0.13)", color: "#f86b1b" }}><Truck size="1.125rem" /></span>
           <div><b>Same-day in Dhaka</b><small>Order before 4 PM</small></div>
         </div>
         <div className="pb-glass" style={{ left: "4%", bottom: "9%" }}>
-          <span className="t" style={{ background: "var(--ph-ok-soft)", color: "var(--ph-ok)" }}><ShieldCheck size={18} /></span>
+          <span className="t" style={{ background: "var(--ph-ok-soft)", color: "var(--ph-ok)" }}><ShieldCheck size="1.125rem" /></span>
           <div><b>Prescription verified</b><small>Checked by pharmacist · 2 min ago</small></div>
         </div>
       </div>

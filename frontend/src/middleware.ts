@@ -19,6 +19,14 @@ export function middleware(req: NextRequest) {
     return NextResponse.rewrite(url, { status: 503, headers: { "Retry-After": String(retry), "Cache-Control": "no-store" } });
   }
 
+  // Only these need an account. Everything else (browse, search, products, Medicine, help, track order) stays open.
+  if (/^\/(checkout|cart|account|orders|invoices|wishlist)(\/|$)/.test(pathname) && !req.cookies.get("freya-session")) {
+    const url = req.nextUrl.clone();
+    url.pathname = "/login";
+    url.search = `?next=${encodeURIComponent(pathname + req.nextUrl.search)}`;
+    return NextResponse.redirect(url);
+  }
+
   const m = /^\/p\/([^/]+)\/?$/.exec(pathname);
   if (m && removedSlugs.has(decodeURIComponent(m[1] as string))) {
     return NextResponse.rewrite(req.nextUrl.clone(), { status: 410, headers: { "Cache-Control": "no-store" } });

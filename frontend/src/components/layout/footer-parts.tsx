@@ -8,6 +8,7 @@ import { placeholders } from "@/config/site";
 import { ArrowRight, ArrowUp, ArrowUpRight, CaretDown, Check, Copy, EnvelopeSimple, Phone } from "@/components/ui/icons";
 import { LiquidButton } from "@/components/ui/LiquidButton";
 import { cn } from "@/lib/utils";
+import { SubmitButton, TextInput } from "@/components/forms";
 import "./footer-hover.css";
 
 /* ------------------------------------------------------------------ icons */
@@ -40,14 +41,14 @@ export function FooterLink({ href, children, arrow, className }: { href: string;
   return (
     <Link href={href} className={cn("f-link", className)}>
       <span className="f-label">{children}</span>
-      {arrow && <ArrowUpRight size={13} weight="bold" className="f-arrow" aria-hidden="true" />}
+      {arrow && <ArrowUpRight size="0.8125rem" weight="bold" className="f-arrow" aria-hidden="true" />}
     </Link>
   );
 }
 
 /* ------------------------------------------------------------------ social buttons */
 /** 42px button: the platform colour rises from the bottom on hover, the icon turns white and tilts, a tooltip names the platform. */
-export function SocialTile({ kind, href }: { kind: "facebook" | "instagram" | "youtube"; href: string; size?: number }) {
+export function SocialTile({ kind, href }: { kind: "facebook" | "instagram" | "youtube"; href: string; size?: number | string }) {
   const external = href !== "#";
   return (
     <span className="f-soc">
@@ -95,7 +96,7 @@ export function ContactRow({ kind, href, title, value, external }: { kind: "call
         <span className="f-ct-v">{value}</span>
       </span>
       <span className="f-copy" data-done={done || undefined} role="status" aria-live="polite">
-        {done ? <Check size={13} weight="bold" aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+        {done ? <Check size="0.8125rem" weight="bold" aria-hidden="true" /> : <Copy size="0.8125rem" aria-hidden="true" />}
         {done ? "Copied" : "Copy"}
       </span>
     </a>
@@ -116,13 +117,18 @@ export function Newsletter() {
     window.setTimeout(() => setState("done"), 700);
   };
   return (
-    <div className="flex w-full flex-col gap-3 md:flex-row md:items-center md:justify-between">
-      <div>
-        <h2 className="font-display text-[18px] font-bold leading-tight text-white">Stay in the loop</h2>
-        <p className="mt-0.5 text-[13px] leading-snug text-white/70">Flash deals, new verified stores and offers. No spam.</p>
+    <div className="flex w-full flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-6">
+      <div className="flex items-center gap-3.5">
+        <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-brand/30 bg-brand/15 text-brand shadow-[0_0_1.5rem_-0.25rem_rgb(248_107_27/0.5)]" aria-hidden="true">
+          <EnvelopeSimple size="1.375rem" />
+        </span>
+        <div>
+          <h2 className="font-display text-[1.125rem] font-bold leading-tight text-white">Stay in the loop</h2>
+          <p className="mt-0.5 text-[0.8125rem] leading-snug text-white/70">Flash deals, new verified stores and offers. No spam.</p>
+        </div>
       </div>
       {state === "done" ? (
-        <p role="status" data-newsletter-done className="flex items-center gap-3 text-[15px] font-bold text-white">
+        <p role="status" data-newsletter-done className="flex items-center gap-3 text-[0.9375rem] font-bold text-white">
           <span className="flex size-8 items-center justify-center rounded-full bg-brand">
             <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <motion.path d="M5 12.5l4.5 4.5L19 7.5" strokeDasharray={20} initial={{ strokeDashoffset: 20 }} animate={{ strokeDashoffset: 0 }} transition={{ duration: 0.45, ease: "easeOut" }} />
@@ -131,26 +137,22 @@ export function Newsletter() {
           You&apos;re in! Check your inbox.
         </p>
       ) : (
-        <form onSubmit={submit} noValidate className="relative w-full md:w-auto">
-          <div className="flex gap-2">
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                if (state === "error") setState("idle");
-              }}
-              placeholder="Your email address"
-              aria-label="Email address"
-              aria-invalid={state === "error"}
-              className="f-field h-11 min-w-0 flex-1 rounded-control border border-white/10 bg-[#0c0e11] px-4 text-sm text-white outline-none placeholder:text-white/40 md:h-10 md:w-[280px] md:flex-none"
-            />
-            <LiquidButton type="submit" variant="primary" size="none" loading={state === "loading"} className="f-subscribe h-11 w-[120px] shrink-0 gap-1.5 text-sm md:h-10 md:w-auto md:px-5">
-              Subscribe
-              <ArrowRight size={15} className="f-sarr" aria-hidden="true" />
-            </LiquidButton>
+        <form onSubmit={submit} noValidate className="ff-dark w-full md:w-auto">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+            <div className="min-w-0 flex-1 sm:w-[17rem] sm:flex-none">
+              <TextInput
+                type="email"
+                icon={EnvelopeSimple}
+                value={email}
+                onChange={(e) => { setEmail(e.target.value); if (state === "error") setState("idle"); }}
+                placeholder="Your email address"
+                aria-label="Email address"
+                autoComplete="email"
+                error={state === "error" ? "Enter a valid email address." : undefined}
+              />
+            </div>
+            <SubmitButton status={state === "loading" ? "loading" : "idle"} labels={{ idle: "Subscribe", loading: "Subscribing…" }} icon={<ArrowRight size="1rem" weight="bold" />} className="f-subscribe w-full sm:w-auto" />
           </div>
-          {state === "error" && <p role="alert" className="absolute left-0 top-full mt-1 text-[12px] text-[#ff8a8a]">Enter a valid email address.</p>}
         </form>
       )}
     </div>
@@ -169,12 +171,12 @@ export function LinkColumn({ title, links }: { title: string; links: readonly (r
         size="none"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="h-10 w-full justify-between rounded-none px-0 font-sans text-[12px] font-bold uppercase tracking-wider [--on-water:#fff] [--text:#fff] [--water:rgb(255_255_255/0.06)] md:pointer-events-none md:mb-2.5 md:h-auto md:justify-start md:py-0"
+        className="h-10 w-full justify-between rounded-none px-0 font-sans text-[0.75rem] font-bold uppercase tracking-wider [--on-water:#fff] [--text:#fff] [--water:rgb(255_255_255/0.06)] md:pointer-events-none md:mb-2.5 md:h-auto md:justify-start md:py-0"
       >
         {title}
-        <CaretDown size={16} aria-hidden="true" className={cn("transition-transform duration-300 md:hidden", open && "rotate-180")} />
+        <CaretDown size="1rem" aria-hidden="true" className={cn("transition-transform duration-300 md:hidden", open && "rotate-180")} />
       </LiquidButton>
-      <ul className={cn("f-links space-y-0.5 pb-4 text-[13.5px] md:block md:pb-0", open ? "block" : "hidden")}>
+      <ul className={cn("f-links space-y-0.5 pb-4 text-[0.8438rem] md:block md:pb-0", open ? "block" : "hidden")}>
         {links.map(([label, href]) => (
           <li key={label}>
             <FooterLink href={href} arrow>{label}</FooterLink>
@@ -195,7 +197,7 @@ export function Partner({ name, children }: { name: string; color?: string; chil
   );
 }
 const Word = ({ children, className }: { children: React.ReactNode; className?: string }) => (
-  <span aria-hidden="true" className={cn("font-display text-[12px] font-extrabold leading-none tracking-tight", className)}>{children}</span>
+  <span aria-hidden="true" className={cn("font-display text-[0.75rem] font-extrabold leading-none tracking-tight", className)}>{children}</span>
 );
 export const PartnerMarks = () => (
   <div className="flex flex-wrap gap-1.5">
@@ -206,13 +208,13 @@ export const PartnerMarks = () => (
 );
 export const PaymentMarks = () => (
   <div className="flex flex-wrap items-center gap-1.5">
-    <span className="inline-flex h-6 items-center rounded-full bg-brand px-2.5 text-[11px] font-semibold text-white">Cash on delivery</span>
+    <span className="inline-flex h-6 items-center rounded-full bg-brand px-2.5 text-[0.6875rem] font-semibold text-white">Cash on delivery</span>
     <span className="flex items-center gap-1.5 opacity-70" aria-label="Coming later: bKash, Nagad, Visa, Mastercard">
-      <span aria-hidden="true" className={mark}><Word className="text-[11px]">bKash</Word></span>
-      <span aria-hidden="true" className={mark}><Word className="text-[11px]">Nagad</Word></span>
+      <span aria-hidden="true" className={mark}><Word className="text-[0.6875rem]">bKash</Word></span>
+      <span aria-hidden="true" className={mark}><Word className="text-[0.6875rem]">Nagad</Word></span>
       <span aria-hidden="true" className={mark}><svg viewBox="0 0 24 24" className="h-4 w-6" fill="currentColor"><path d={siVisa.path} /></svg></span>
       <span aria-hidden="true" className={mark}><svg viewBox="0 0 24 24" className="h-4 w-6" fill="currentColor"><path d={siMastercard.path} /></svg></span>
-      <span className="inline-flex h-6 items-center whitespace-nowrap rounded-full border border-dashed border-white/30 px-2.5 text-[11px] font-semibold text-white/60">Coming later</span>
+      <span className="inline-flex h-6 items-center whitespace-nowrap rounded-full border border-dashed border-white/30 px-2.5 text-[0.6875rem] font-semibold text-white/60">Coming later</span>
     </span>
   </div>
 );
@@ -227,7 +229,7 @@ export function BackToTop() {
       data-back-to-top
       onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}
     >
-      <ArrowUp size={16} weight="bold" aria-hidden="true" />
+      <ArrowUp size="1rem" weight="bold" aria-hidden="true" />
     </button>
   );
 }

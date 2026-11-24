@@ -4,7 +4,7 @@ const MARK = { sm: 28, md: 30, lg: 46 } as const;
 const WORD = { sm: 17, md: 18, lg: 19 } as const;
 
 /** The Freya mark as inline SVG (also what the invoice PDF draws, so it stays sharp everywhere). */
-export function LogoMark({ size = 30, className }: { size?: number; className?: string }) {
+export function LogoMark({ size = 30, className }: { size?: number | string; className?: string }) {
   return (
     <svg viewBox="0 0 100 100" width={size} height={size} className={className} aria-hidden="true" focusable="false">
       <circle cx="50" cy="50" r="47" fill="#3A3D42" />

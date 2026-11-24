@@ -45,7 +45,7 @@ export function BestSellers({ sellers }: { sellers: Seller[] }) {
   return (
     <section aria-labelledby="best-sellers" className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="best-sellers" className="text-[28px]">{t.sections.bestSellers}</h2>
+        <h2 id="best-sellers" className="text-[1.75rem]">{t.sections.bestSellers}</h2>
         <SegmentedControl label="Filter best sellers" options={filters.map((f) => f.label)} value={label} onChange={setLabel} />
       </div>
       <div className="pc-grid" aria-live="polite">

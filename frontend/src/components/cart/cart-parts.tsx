@@ -67,12 +67,12 @@ export function CartRow({ line, selected }: { line: CartLine; selected: boolean 
             className="mt-1 size-5 shrink-0 accent-[var(--brand)]"
           />
           <Link href={`/p/${product.slug}`} className="shrink-0" aria-label={product.title}>
-            <ProductImage product={product} className="size-[88px] rounded-xl" sizes="88px" />
+            <ProductImage product={product} className="size-[5.5rem] rounded-xl" sizes="88px" />
           </Link>
           <div className="min-w-0 flex-1 space-y-2">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <Link href={`/p/${product.slug}`} className="line-clamp-2 text-[15px] font-semibold hover:underline">{product.title}</Link>
+                <Link href={`/p/${product.slug}`} className="line-clamp-2 text-[0.9375rem] font-semibold hover:underline">{product.title}</Link>
                 <div className="text-xs text-muted">{variant?.label ?? "Standard"}</div>
               </div>
               <Money amount={product.price * item.qty} className="shrink-0 text-base font-bold" />
@@ -89,18 +89,18 @@ export function CartRow({ line, selected }: { line: CartLine; selected: boolean 
               <div className="flex items-center gap-3">
                 <QuantityStepper value={item.qty} onChange={(n) => setQty(item.productId, Math.min(n, limit))} max={limit} />
                 {left !== undefined && left <= 5 && (
-                  <span className="flex items-center gap-1 text-xs font-semibold text-danger"><WarningCircle size={14} weight="bold" aria-hidden="true" />Only {left} left</span>
+                  <span className="flex items-center gap-1 text-xs font-semibold text-danger"><WarningCircle size="0.875rem" weight="bold" aria-hidden="true" />Only {left} left</span>
                 )}
                 {item.qty >= limit && product.flash && (left === undefined || left > 5) && (
                   <span className="text-xs text-muted">Limit {limit} per order</span>
                 )}
               </div>
               <div className="flex items-center gap-1">
-                <LiquidButton type="button" variant="soft" bare size="none" onClick={onSave} className="h-8 gap-1.5 px-2.5 text-[13px]">
-                  <Heart size={16} aria-hidden="true" /> Save for later
+                <LiquidButton type="button" variant="soft" bare size="none" onClick={onSave} className="h-8 gap-1.5 px-2.5 text-[0.8125rem]">
+                  <Heart size="1rem" aria-hidden="true" /> Save for later
                 </LiquidButton>
-                <LiquidButton type="button" variant="soft" bare size="none" onClick={onRemove} aria-label={`Remove ${product.title}`} className="h-8 gap-1.5 px-2.5 text-[13px] [--text:var(--danger)]">
-                  <Trash size={16} aria-hidden="true" /> Remove
+                <LiquidButton type="button" variant="soft" bare size="none" onClick={onRemove} aria-label={`Remove ${product.title}`} className="h-8 gap-1.5 px-2.5 text-[0.8125rem] [--text:var(--danger)]">
+                  <Trash size="1rem" aria-hidden="true" /> Remove
                 </LiquidButton>
               </div>
             </div>
@@ -158,7 +158,7 @@ export function FreeDeliveryBar({ amount }: { amount: number }) {
     <div ref={box} data-free-delivery className="relative">
       <p className="text-sm font-semibold">
         {unlocked ? (
-          <span className="flex items-center gap-1.5 text-success"><Check size={16} weight="bold" aria-hidden="true" />You&apos;ve unlocked free delivery!</span>
+          <span className="flex items-center gap-1.5 text-success"><Check size="1rem" weight="bold" aria-hidden="true" />You&apos;ve unlocked free delivery!</span>
         ) : (
           <>Add <Money amount={target - amount} className="text-brand" /> more for free delivery</>
         )}
@@ -170,11 +170,11 @@ export function FreeDeliveryBar({ amount }: { amount: number }) {
           style={{ width: `${shown * 100}%` }}
         />
         <span
-          className="absolute -top-[22px] flex size-[22px] items-center justify-center text-brand transition-[left] duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+          className="absolute -top-[1.375rem] flex size-[1.375rem] items-center justify-center text-brand transition-[left] duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
           style={{ left: `calc(${shown * 100}% - ${shown * 22}px)` }}
           aria-hidden="true"
         >
-          <Truck size={22} weight="fill" className={cn(shown > 0 && shown < 1 && "truck-ride")} />
+          <Truck size="1.375rem" weight="fill" className={cn(shown > 0 && shown < 1 && "truck-ride")} />
         </span>
       </div>
     </div>
@@ -192,8 +192,8 @@ export function SavedRow({ product, onMove, onRemove }: { product: Product; onMo
         <Link href={`/p/${product.slug}`} className="line-clamp-1 text-sm font-semibold hover:underline">{product.title}</Link>
         <Money amount={product.price} className="text-sm font-bold" />
       </div>
-      <LiquidButton type="button" variant="soft" size="none" onClick={onMove} className="h-9 px-3 text-[13px]">Move to cart</LiquidButton>
-      <LiquidButton type="button" variant="icon" bare size="none" aria-label={`Remove ${product.title}`} onClick={onRemove} className="size-9 [--text:var(--muted)]"><Trash size={18} /></LiquidButton>
+      <LiquidButton type="button" variant="soft" size="none" onClick={onMove} className="h-9 px-3 text-[0.8125rem]">Move to cart</LiquidButton>
+      <LiquidButton type="button" variant="icon" bare size="none" aria-label={`Remove ${product.title}`} onClick={onRemove} className="size-9 [--text:var(--muted)]"><Trash size="1.125rem" /></LiquidButton>
     </li>
   );
 }
@@ -202,17 +202,17 @@ export function SavedRow({ product, onMove, onRemove }: { product: Product; onMo
 export function RecCard({ product }: { product: Product }) {
   const photo = useRef<HTMLAnchorElement>(null);
   return (
-    <li className="w-[200px] shrink-0 snap-start overflow-hidden rounded-card border border-line bg-surface">
+    <li className="w-[12.5rem] shrink-0 snap-start overflow-hidden rounded-card border border-line bg-surface">
       <Link ref={photo} href={`/p/${product.slug}`} className="block" data-rec-photo>
         <ProductImage product={product} className="aspect-square w-full" sizes="200px" />
       </Link>
       <div className="space-y-2 p-3">
-        <Link href={`/p/${product.slug}`} className="line-clamp-2 min-h-[2.5rem] text-[13px] font-semibold hover:underline">{product.title}</Link>
+        <Link href={`/p/${product.slug}`} className="line-clamp-2 min-h-[2.5rem] text-[0.8125rem] font-semibold hover:underline">{product.title}</Link>
         <div className="flex items-baseline gap-1.5">
           <Money amount={product.price} className="font-bold" />
           {product.oldPrice && <Money amount={product.oldPrice} className="text-xs text-muted line-through" />}
         </div>
-        <LiquidButton type="button" variant="primary" size="none" className="h-9 w-full text-[13px]" onClick={() => addToCartWithFeedback(product, { source: photo.current })}>
+        <LiquidButton type="button" variant="primary" size="none" className="h-9 w-full text-[0.8125rem]" onClick={() => addToCartWithFeedback(product, { source: photo.current })}>
           Add to cart
         </LiquidButton>
       </div>

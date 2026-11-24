@@ -49,7 +49,7 @@ export function AiLauncher({
           <span ref={iconRef} className="block size-14">
             <Image src="/brand/favicon.png" alt="" width={56} height={56} className="size-14 rounded-full" />
           </span>
-          <span className="absolute -right-1 -top-1 rounded-full bg-strong px-1.5 py-0.5 text-[10px] font-bold text-white">+ AI</span>
+          <span className="absolute -right-1 -top-1 rounded-full bg-strong px-1.5 py-0.5 text-[0.625rem] font-bold text-white">+ AI</span>
         </LiquidButton>
       </div>
     </div>

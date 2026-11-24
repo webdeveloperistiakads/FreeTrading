@@ -1,5 +1,7 @@
 "use client";
 
+import { Checkbox, TextArea, TextInput } from "@/components/forms";
+import { DeviceMobile, House, User } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -65,15 +67,13 @@ export function LandingView({ page, product, endsAt }: { page: LandingPage; prod
   if (done) {
     return (
       <div className="mx-auto max-w-md space-y-5 rounded-hero bg-surface p-8 text-center">
-        <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-success-soft text-success"><CheckCircle size={40} weight="fill" aria-hidden="true" /></span>
-        <h2 className="text-[26px]">Order confirmed</h2>
+        <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-success-soft text-success"><CheckCircle size="2.5rem" weight="fill" aria-hidden="true" /></span>
+        <h2 className="text-[1.625rem]">Order confirmed</h2>
         <p className="text-muted">Order {done.map((o) => o.id).join(", ")}. Pay the rider <Money amount={done.reduce((s, o) => s + o.codAmount, 0)} className="font-bold text-brand" /> in cash when it arrives. We will confirm by phone or OTP.</p>
         <Button onClick={() => setDone(null)} variant="outline">Back to the page</Button>
       </div>
     );
   }
-
-  const input = "mt-1 w-full rounded-control border bg-surface px-3 py-3 text-sm";
   return (
     <>
       <section className="bg-slate text-white">
@@ -83,7 +83,7 @@ export function LandingView({ page, product, endsAt }: { page: LandingPage; prod
             <span className="absolute left-3 top-3 rounded-full bg-brand px-3 py-1 text-sm font-bold">{off}% off</span>
           </div>
           <div className="hero-rise" style={{ animationDelay: "80ms" }}>
-            <h1 className="text-[34px] md:text-[44px]">{page.headline} <span className="text-brand">— {page.accent}</span></h1>
+            <h1 className="text-[2.125rem] md:text-[2.75rem]">{page.headline} <span className="text-brand">— {page.accent}</span></h1>
             <p className="mt-3 text-white/80">{page.subcopy}</p>
             <div className="mt-5 flex items-baseline gap-3">
               <Money amount={product.price} className="text-4xl font-extrabold" />
@@ -91,7 +91,7 @@ export function LandingView({ page, product, endsAt }: { page: LandingPage; prod
             </div>
             <p className="mt-4 flex flex-wrap items-center gap-2 text-sm font-semibold">Offer ends in <Countdown endsAt={endsAt} size="sm" surface="onBrand" /></p>
             <LiquidButton asChild variant="primary" size="none" className={`mt-6 h-14 w-full gap-2 text-lg font-bold md:w-auto md:px-10 ${scrolled ? "" : "attention-pulse"}`}>
-              <a href="#order">Order now <ArrowRight size={22} aria-hidden="true" /></a>
+              <a href="#order">Order now <ArrowRight size="1.375rem" aria-hidden="true" /></a>
             </LiquidButton>
           </div>
         </div>
@@ -100,12 +100,12 @@ export function LandingView({ page, product, endsAt }: { page: LandingPage; prod
       <div className="mx-auto max-w-5xl space-y-12 px-4 py-10">
         <ul className="grid grid-cols-3 gap-3">
           {trust.map(([I, label]) => (
-            <li key={label} className="flex flex-col items-center gap-2 rounded-card bg-surface p-4 text-center text-[13px] font-semibold md:flex-row md:text-left md:text-sm"><FeatureIcon icon={I} />{label}</li>
+            <li key={label} className="flex flex-col items-center gap-2 rounded-card bg-surface p-4 text-center text-[0.8125rem] font-semibold md:flex-row md:text-left md:text-sm"><FeatureIcon icon={I} />{label}</li>
           ))}
         </ul>
 
         <section aria-labelledby="why" className="space-y-5">
-          <h2 id="why" className="text-[28px]">Why these earbuds?</h2>
+          <h2 id="why" className="text-[1.75rem]">Why these earbuds?</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             {page.features.map((f, i) => (
               <div key={f.title} className="flex gap-4 rounded-card bg-surface p-5">
@@ -117,56 +117,53 @@ export function LandingView({ page, product, endsAt }: { page: LandingPage; prod
         </section>
 
         <section aria-labelledby="video" className="space-y-4">
-          <h2 id="video" className="text-[28px]">Watch it in 30 seconds</h2>
+          <h2 id="video" className="text-[1.75rem]">Watch it in 30 seconds</h2>
           <LiquidButton type="button" variant="icon" bare size="none" onClick={() => setVideo(true)} aria-label="Play video" className="relative block w-full overflow-hidden rounded-hero border-0 p-0">
             <Photo src={page.posterImage} alt="" sizes="900px" className="aspect-video" />
-            <span className="absolute inset-0 flex items-center justify-center bg-overlay/35"><span className="flex size-20 items-center justify-center rounded-full bg-brand text-white"><Play size={34} weight="fill" aria-hidden="true" /></span></span>
+            <span className="absolute inset-0 flex items-center justify-center bg-overlay/35"><span className="flex size-20 items-center justify-center rounded-full bg-brand text-white"><Play size="2.125rem" weight="fill" aria-hidden="true" /></span></span>
           </LiquidButton>
           <Modal open={video} onOpenChange={setVideo} title="Product video"><Photo src={page.posterImage} alt="" className="aspect-video rounded-card" /><p className="mt-3 text-sm text-muted">The product video will be added here.</p></Modal>
         </section>
 
         <section aria-labelledby="buyers" className="space-y-4">
-          <h2 id="buyers" className="flex items-center gap-2 text-[28px]">What buyers say <span className="flex items-center gap-1 text-lg"><Star size={22} weight="fill" className="text-star" aria-hidden="true" />{product.rating} ({product.reviewCount})</span></h2>
+          <h2 id="buyers" className="flex items-center gap-2 text-[1.75rem]">What buyers say <span className="flex items-center gap-1 text-lg"><Star size="1.375rem" weight="fill" className="text-star" aria-hidden="true" />{product.rating} ({product.reviewCount})</span></h2>
           <div className="grid gap-4 sm:grid-cols-2">
             {page.reviews.map((r) => (
               <figure key={r.author} className="rounded-card bg-surface p-5">
-                <div className="flex" role="img" aria-label={`${r.rating} out of 5 stars`}>{[1, 2, 3, 4, 5].map((i) => <Star key={i} size={16} weight="fill" className="text-star" aria-hidden="true" />)}</div>
+                <div className="flex" role="img" aria-label={`${r.rating} out of 5 stars`}>{[1, 2, 3, 4, 5].map((i) => <Star key={i} size="1rem" weight="fill" className="text-star" aria-hidden="true" />)}</div>
                 <blockquote className="mt-2 text-sm">{r.text}</blockquote>
-                <figcaption className="mt-3 text-[13px] font-semibold">{r.author}, {r.area}</figcaption>
-                <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-1 text-[11px] font-semibold text-success"><Check size={12} weight="bold" aria-hidden="true" />Review from a delivered order</span>
+                <figcaption className="mt-3 text-[0.8125rem] font-semibold">{r.author}, {r.area}</figcaption>
+                <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-1 text-[0.6875rem] font-semibold text-success"><Check size="0.75rem" weight="bold" aria-hidden="true" />Review from a delivered order</span>
               </figure>
             ))}
           </div>
         </section>
 
         <section id="order" aria-labelledby="order-title" className="scroll-mt-4 rounded-hero border-2 border-brand bg-surface p-5 md:p-8">
-          <h2 id="order-title" className="text-[26px]">Enter your details to order</h2>
+          <h2 id="order-title" className="text-[1.625rem]">Enter your details to order</h2>
           <p className="mt-1 text-sm text-muted">No advance payment needed</p>
           <form onSubmit={onSubmit} noValidate className="mt-5 space-y-4">
-            <label className="block text-sm font-medium">Your name<input {...register("name")} autoComplete="name" placeholder="e.g. Rafiq Hasan" className={`${input} ${errors.name ? "border-danger" : "border-line"}`} />{errors.name && <span role="alert" className="mt-1 block text-xs font-normal text-danger">{errors.name.message}</span>}</label>
-            <label className="block text-sm font-medium">Mobile number<input {...register("phone")} inputMode="tel" autoComplete="tel" placeholder="01XXXXXXXXX" className={`${input} ${errors.phone ? "border-danger" : "border-line"}`} />{errors.phone && <span role="alert" className="mt-1 block text-xs font-normal text-danger">{errors.phone.message}</span>}</label>
-            <label className="block text-sm font-medium">Full address<textarea {...register("address")} rows={2} autoComplete="street-address" placeholder="House, road, area, thana, district" className={`${input} ${errors.address ? "border-danger" : "border-line"}`} />{errors.address && <span role="alert" className="mt-1 block text-xs font-normal text-danger">{errors.address.message}</span>}</label>
+            <TextInput label="Your name" required icon={User} autoComplete="name" placeholder="e.g. Rafiq Hasan" error={errors.name?.message} {...register("name")} />
+            <TextInput label="Mobile number" required icon={DeviceMobile} inputMode="tel" autoComplete="tel" placeholder="01XXXXXXXXX" error={errors.phone?.message} {...register("phone")} />
+            <TextArea label="Full address" required icon={House} maxLength={300} autoComplete="street-address" placeholder="House, road, area, thana, district" error={errors.address?.message} {...register("address")} />
             <div role="radiogroup" aria-label="Delivery area" className="grid gap-3 sm:grid-cols-2">
               <RadioCard selected={area === "dhaka"} onSelect={() => setArea("dhaka")} title="Inside Dhaka" description={`Delivery ${formatMoney(site.deliveryFee.dhaka)}`} />
               <RadioCard selected={area === "outside"} onSelect={() => setArea("outside")} title="Outside Dhaka" description={`Delivery ${formatMoney(site.deliveryFee.outside)}`} />
             </div>
             <div className="flex items-center justify-between"><span className="text-sm font-medium">Quantity</span><QuantityStepper value={qty} onChange={setQty} max={10} /></div>
-            <label className="flex cursor-pointer items-start gap-3 rounded-card border-2 border-dashed border-brand/50 p-4 text-sm">
-              <input type="checkbox" checked={upsell} onChange={(e) => setUpsell(e.target.checked)} className="mt-1 size-4 accent-brand" />
-              <span><b>{page.upsell.title} for only <Money amount={page.upsell.price} /></b><br /><span className="text-muted"><Money amount={page.upsell.oldPrice} /> if bought separately</span></span>
-            </label>
+            <div className="rounded-card border-2 border-dashed border-brand/50 p-4 text-sm"><Checkbox checked={upsell} onChange={(e) => setUpsell(e.target.checked)} label={<span><b>{page.upsell.title} for only <Money amount={page.upsell.price} /></b><br /><span className="text-muted"><Money amount={page.upsell.oldPrice} /> if bought separately</span></span>} /></div>
             <dl className="space-y-1.5 rounded-card bg-page p-4 text-sm">
               <div className="flex justify-between"><dt className="text-muted">Product price</dt><dd><Money amount={subtotal} /></dd></div>
               <div className="flex justify-between"><dt className="text-muted">Delivery charge</dt><dd><Money amount={delivery} /></dd></div>
               <div className="flex justify-between border-t border-line pt-2 text-base font-bold"><dt>Total (pay on delivery)</dt><dd><Money amount={total} className="text-brand" /></dd></div>
             </dl>
             <Button type="submit" size="lg" className="h-14 w-full text-lg" loading={placing}>Confirm order</Button>
-            <p className="text-center text-[13px] text-muted">We&apos;ll confirm your order by phone or OTP. It&apos;s handed to the courier within 48 hours.</p>
+            <p className="text-center text-[0.8125rem] text-muted">We&apos;ll confirm your order by phone or OTP. It&apos;s handed to the courier within 48 hours.</p>
           </form>
         </section>
 
         <section aria-labelledby="faq" className="space-y-4">
-          <h2 id="faq" className="text-[28px]">Common questions</h2>
+          <h2 id="faq" className="text-[1.75rem]">Common questions</h2>
           <Accordion items={page.faq.map((f) => ({ q: f.q, a: f.a }))} />
         </section>
       </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { requireAuth } from "@/lib/auth/gate";
 import { useState } from "react";
 import { Link } from "@/lib/view-transitions";
 import { FileText, Heart, ShoppingCart } from "@/components/ui/icons";
@@ -57,8 +58,8 @@ export function MedicineCard({ medicine: m }: { medicine: Medicine }) {
           {m.rx && <span className="mc-badge mc-rx">Rx</span>}
           {off > 0 && <span className="mc-badge mc-off">-{off}%</span>}
         </div>
-        <button type="button" className="mc-heart" aria-pressed={wished} aria-label={`${wished ? "Remove" : "Add"} ${m.brand} ${wished ? "from" : "to"} wishlist`} onClick={() => { toggleWish(stripId); push(wished ? "Removed from wishlist" : "Saved to wishlist"); }}>
-          <Heart size={17} weight={wished ? "fill" : "regular"} aria-hidden="true" />
+        <button type="button" className="mc-heart" aria-pressed={wished} aria-label={`${wished ? "Remove" : "Add"} ${m.brand} ${wished ? "from" : "to"} wishlist`} onClick={() => { if (!requireAuth({ type: "wishlist", productId: stripId })) return; toggleWish(stripId); push(wished ? "Removed from wishlist" : "Saved to wishlist"); }}>
+          <Heart size="1.0625rem" weight={wished ? "fill" : "regular"} aria-hidden="true" />
         </button>
       </div>
       <div className="mc-body">
@@ -83,7 +84,7 @@ export function MedicineCard({ medicine: m }: { medicine: Medicine }) {
           )}
         </div>
         <button type="button" className="mc-add" data-busy={busy || undefined} disabled={busy} aria-busy={busy} onClick={add} aria-label={`${m.rx ? "Add, prescription needed: " : "Add to cart: "}${m.brand} ${m.strength}`}>
-          {busy ? <><CapsuleSpinner size={20} tone="onBrand" />Adding…</> : m.rx ? <><FileText size={18} aria-hidden="true" />Add · Rx needed</> : <><ShoppingCart size={18} aria-hidden="true" />Add to cart</>}
+          {busy ? <><CapsuleSpinner size="1.25rem" tone="onBrand" />Adding…</> : m.rx ? <><FileText size="1.125rem" aria-hidden="true" />Add · Rx needed</> : <><ShoppingCart size="1.125rem" aria-hidden="true" />Add to cart</>}
         </button>
       </div>
     </article>
