@@ -42,15 +42,15 @@ export function OrderActions({ order, canCancel, onCancel }: { order: Order; can
       aria-label={`Actions for order ${order.id}`}
       trigger={
         <button type="button" className="dd-trigger dd-icon-btn shrink-0" aria-label={`More actions for order ${order.id}`}>
-          <DotsThree size={20} weight="bold" aria-hidden="true" />
+          <DotsThree size="1.25rem" weight="bold" aria-hidden="true" />
         </button>
       }
     >
-      <DropdownItem href={`/track?id=${encodeURIComponent(order.id)}`} icon={<Truck size={16} />} label="Track order" />
-      <DropdownItem icon={<DownloadSimple size={16} />} label="Download invoice" onSelect={() => void download()} />
-      <DropdownItem icon={<ArrowCounterClockwise size={16} />} label="Buy again" onSelect={buyAgain} />
+      <DropdownItem href={`/track?id=${encodeURIComponent(order.id)}`} icon={<Truck size="1rem" />} label="Track order" />
+      <DropdownItem icon={<DownloadSimple size="1rem" />} label="Download invoice" onSelect={() => void download()} />
+      <DropdownItem icon={<ArrowCounterClockwise size="1rem" />} label="Buy again" onSelect={buyAgain} />
       <DropdownSeparator />
-      <DropdownItem danger icon={<Trash size={16} />} label="Cancel order" disabled={!canCancel} onSelect={onCancel} />
+      <DropdownItem danger icon={<Trash size="1rem" />} label="Cancel order" disabled={!canCancel} onSelect={onCancel} />
     </Dropdown>
   );
 }

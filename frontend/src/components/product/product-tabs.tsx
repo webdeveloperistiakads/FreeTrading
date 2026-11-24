@@ -19,7 +19,7 @@ function histogram(rating: number, total: number): [number, number, number, numb
 function Stars({ n }: { n: number }) {
   return (
     <span className="flex" role="img" aria-label={`${n} out of 5 stars`}>
-      {[1, 2, 3, 4, 5].map((i) => <Star key={i} size={14} weight={i <= n ? "fill" : "regular"} className={i <= n ? "text-star" : "text-line"} aria-hidden="true" />)}
+      {[1, 2, 3, 4, 5].map((i) => <Star key={i} size="0.875rem" weight={i <= n ? "fill" : "regular"} className={i <= n ? "text-star" : "text-line"} aria-hidden="true" />)}
     </span>
   );
 }
@@ -30,8 +30,8 @@ function ReviewsPanel({ product, reviews }: { product: Product; reviews: Review[
   return (
     <section aria-labelledby="reviews" className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="reviews" className="text-[22px]">Reviews</h2>
-        <span className="flex items-center gap-1.5 rounded-full bg-success-soft px-3 py-1 text-xs font-semibold text-success"><SealCheck size={16} weight="fill" aria-hidden="true" />Only from delivered orders</span>
+        <h2 id="reviews" className="text-[1.375rem]">Reviews</h2>
+        <span className="flex items-center gap-1.5 rounded-full bg-success-soft px-3 py-1 text-xs font-semibold text-success"><SealCheck size="1rem" weight="fill" aria-hidden="true" />Only from delivered orders</span>
       </div>
       <RatingHistogram score={product.rating} total={product.reviewCount} counts={histogram(product.rating, product.reviewCount)} />
       <SegmentedControl label="Filter reviews by stars" options={["All", "5★", "4★", "3★ & below"] as const} value={filter} onChange={setFilter} />
@@ -45,7 +45,7 @@ function ReviewsPanel({ product, reviews }: { product: Product; reviews: Review[
               </div>
               <Stars n={r.rating} />
               <p className="text-sm">{r.text}</p>
-              <span className="inline-flex items-center gap-1 rounded-full bg-page px-2.5 py-1 text-[11px] font-medium text-muted"><Check size={12} weight="bold" aria-hidden="true" />{r.tag}</span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-page px-2.5 py-1 text-[0.6875rem] font-medium text-muted"><Check size="0.75rem" weight="bold" aria-hidden="true" />{r.tag}</span>
             </li>
           ))}
         </ul>
@@ -59,7 +59,7 @@ function QuestionList({ questions }: { questions: Question[] }) {
     <section id="questions" aria-label="Questions and answers" className="space-y-4">
       {questions.map((q) => (
         <div key={q.id} className="rounded-card border border-line bg-surface p-4">
-          <p className="text-[15px] font-semibold">Q: {q.question}</p>
+          <p className="text-[0.9375rem] font-semibold">Q: {q.question}</p>
           <p className="mt-1 text-sm text-muted">A: {q.answer}</p>
         </div>
       ))}
@@ -83,12 +83,12 @@ export function ProductTabs({ product, seller, reviews, questions }: { product: 
   const aboutBlock = (
     <div className="space-y-6">
       <div>
-        <h2 className="mb-3 text-[22px]">About this product</h2>
+        <h2 className="mb-3 text-[1.375rem]">About this product</h2>
         <ul className="space-y-2 text-sm">
-          {about.map((a) => <li key={a} className="flex gap-2"><Check size={18} weight="bold" className="mt-0.5 shrink-0 text-brand" aria-hidden="true" />{a}</li>)}
+          {about.map((a) => <li key={a} className="flex gap-2"><Check size="1.125rem" weight="bold" className="mt-0.5 shrink-0 text-brand" aria-hidden="true" />{a}</li>)}
         </ul>
       </div>
-      <div><h3 className="mb-3 text-[17px]">Specifications</h3><SpecTable rows={specs} /></div>
+      <div><h3 className="mb-3 text-[1.0625rem]">Specifications</h3><SpecTable rows={specs} /></div>
     </div>
   );
   return (

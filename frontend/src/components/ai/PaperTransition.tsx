@@ -36,7 +36,8 @@ export interface PaperHandle {
 
 let threePromise: Promise<typeof import("three")> | null = null;
 /** three.js is a separate lazy chunk: it is only fetched when this is first called. */
-const loadThree = () => (threePromise ??= import("three"));
+/** A failed load (for example a stale dev build) is forgotten so the next call tries again. */
+const loadThree = () => (threePromise ??= import("three").catch((e) => { threePromise = null; throw e; }));
 
 /**
  * Full-screen transparent canvas used only while the chat opens or closes.
@@ -75,7 +76,7 @@ export const PaperTransition = forwardRef<PaperHandle>(function PaperTransition(
   };
 
   useImperativeHandle(ref, () => ({
-    preload: () => void loadThree(),
+    preload: () => void loadThree().catch(() => undefined),
 
     async prepare({ rect, snapshot, crumple }) {
       end();

@@ -472,7 +472,7 @@ export function useAiChatAnimation({ anchorRef, launcherRef, iconRef, puffRef, m
   const warm = useCallback(() => {
     if (reducedMotion()) return;
     paperRef.current?.preload();
-    void import("html-to-image").then(() => prime());
+    void import("html-to-image").then(() => prime()).catch(() => undefined);
   }, [paperRef, prime]);
 
   // While the chat is open, re-capture its snapshot a moment after anything inside changes, so Close can start at once.

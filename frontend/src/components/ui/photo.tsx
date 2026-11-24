@@ -50,7 +50,7 @@ export function Photo({
         />
       ) : (
         <div className="flex size-full items-center justify-center bg-gradient-to-br from-black/[0.04] to-black/[0.10] text-muted dark:from-white/[0.04] dark:to-white/[0.09]" role="img" aria-label={alt}>
-          <FallbackIcon size={32} weight="duotone" className="opacity-60" aria-hidden="true" />
+          <FallbackIcon size="2rem" weight="duotone" className="opacity-60" aria-hidden="true" />
         </div>
       )}
     </div>

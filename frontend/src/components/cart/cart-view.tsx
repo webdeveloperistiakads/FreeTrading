@@ -1,5 +1,7 @@
 "use client";
 
+import { TextInput } from "@/components/forms";
+import { Ticket } from "@phosphor-icons/react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useTransitionRouter } from "@/lib/view-transitions";
 import { applyVoucher, getCartRecommendations, getProductsByIds, getSellers } from "@/lib/api";
@@ -118,19 +120,19 @@ export function CartView() {
     <div className="space-y-4 rounded-card border border-line bg-surface p-5">
       <FreeDeliveryBar amount={sum.items} />
       <div className="border-t border-line pt-4">
-        <h2 className="mb-3 text-[20px]">Order summary</h2>
+        <h2 className="mb-3 text-[1.25rem]">Order summary</h2>
         <DeliveryAreaSelect />
         <div className="flex gap-2">
-          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Voucher code" aria-label="Voucher code" className="w-full rounded-control border border-line bg-surface px-3 py-2.5 text-sm" />
-          <LiquidButton type="button" variant="outline-light" onClick={onApply} loading={checking} className="min-w-[84px]">Apply</LiquidButton>
+          <div className="min-w-0 flex-1"><TextInput icon={Ticket} value={input} onChange={(e) => setInput(e.target.value)} placeholder="Voucher code" aria-label="Voucher code" /></div>
+          <LiquidButton type="button" variant="outline-light" onClick={onApply} loading={checking} className="min-w-[5.25rem]">Apply</LiquidButton>
         </div>
         {msg && (
-          <p role="status" className={`mt-2 flex items-center gap-1.5 text-[13px] font-medium ${msg.ok ? "text-success" : "text-danger"}`}>
-            {msg.ok ? <Check size={14} weight="bold" aria-hidden="true" /> : <WarningCircle size={14} weight="bold" aria-hidden="true" />}
+          <p role="status" className={`mt-2 flex items-center gap-1.5 text-[0.8125rem] font-medium ${msg.ok ? "text-success" : "text-danger"}`}>
+            {msg.ok ? <Check size="0.875rem" weight="bold" aria-hidden="true" /> : <WarningCircle size="0.875rem" weight="bold" aria-hidden="true" />}
             {msg.text}
           </p>
         )}
-        {voucher && !msg && <p className="mt-2 text-[13px] font-medium text-success">Voucher {voucher.code} applied</p>}
+        {voucher && !msg && <p className="mt-2 text-[0.8125rem] font-medium text-success">Voucher {voucher.code} applied</p>}
       </div>
       <dl className="space-y-2 text-sm">
         <div className="flex justify-between"><dt className="text-muted">Items ({selectedQty})</dt><dd><Money amount={sum.items} /></dd></div>
@@ -141,32 +143,32 @@ export function CartView() {
       </dl>
       <div className="border-t border-line pt-4">
         <div className="eyebrow text-muted">Pay on delivery</div>
-        <AnimatedMoney amount={sum.total} className="text-[34px] font-extrabold" />
+        <AnimatedMoney amount={sum.total} className="text-[2.125rem] font-extrabold" />
       </div>
       <LiquidButton type="button" variant="primary" size="lg" className="w-full" onClick={proceed}>Proceed to checkout</LiquidButton>
-      <p className="text-[13px] text-muted">No advance payment. Pay the rider when your parcel arrives.</p>
+      <p className="text-[0.8125rem] text-muted">No advance payment. Pay the rider when your parcel arrives.</p>
     </div>
   );
 
   const trust = (
-    <ul className="space-y-3 rounded-card border border-line bg-surface p-5 text-[13px]">
-      <li className="flex items-center gap-3"><FeatureIcon icon={SealCheck} size={22} className="size-9 rounded-lg" />Verified sellers</li>
-      <li className="flex items-center gap-3"><FeatureIcon icon={MoneyIcon} size={22} className="size-9 rounded-lg" />Cash on delivery</li>
-      <li className="flex items-center gap-3"><FeatureIcon icon={Receipt} size={22} className="size-9 rounded-lg" />Return window shown on every product</li>
-      <li className="flex items-center gap-3"><FeatureIcon icon={ArrowCounterClockwise} size={22} className="size-9 rounded-lg" />Refunds within 10 days</li>
+    <ul className="space-y-3 rounded-card border border-line bg-surface p-5 text-[0.8125rem]">
+      <li className="flex items-center gap-3"><FeatureIcon icon={SealCheck} size="1.375rem" className="size-9 rounded-lg" />Verified sellers</li>
+      <li className="flex items-center gap-3"><FeatureIcon icon={MoneyIcon} size="1.375rem" className="size-9 rounded-lg" />Cash on delivery</li>
+      <li className="flex items-center gap-3"><FeatureIcon icon={Receipt} size="1.375rem" className="size-9 rounded-lg" />Return window shown on every product</li>
+      <li className="flex items-center gap-3"><FeatureIcon icon={ArrowCounterClockwise} size="1.375rem" className="size-9 rounded-lg" />Refunds within 10 days</li>
     </ul>
   );
 
   const recsRow = recs.length > 0 && (
     <section aria-labelledby="rec" className="cart-rise space-y-3 overflow-x-clip" style={rise(4)}>
-      <h2 id="rec" className="text-[24px]">You may also like</h2>
+      <h2 id="rec" className="text-[1.5rem]">You may also like</h2>
       <ul className="no-scrollbar flex snap-x gap-3 overflow-x-auto pb-2">{recs.map((p) => <RecCard key={p.id} product={p} />)}</ul>
     </section>
   );
 
   const savedSection = saved.length > 0 && savedProducts.length > 0 && (
     <section aria-labelledby="saved" className="cart-rise space-y-3" style={rise(3)}>
-      <h2 id="saved" className="text-[24px]">Saved for later ({saved.length})</h2>
+      <h2 id="saved" className="text-[1.5rem]">Saved for later ({saved.length})</h2>
       <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
         {savedProducts.map((p) => (
           <SavedRow key={p.id} product={p} onMove={() => moveToCart(p.id)} onRemove={() => removeSaved(p.id)} />
@@ -177,10 +179,10 @@ export function CartView() {
 
   let body: React.ReactNode;
   if (intro === "pending") {
-    body = <div className="min-h-[360px]" />;
+    body = <div className="min-h-[22.5rem]" />;
   } else if (intro === "full" || intro === "short") {
     body = (
-      <div className="grid min-h-[360px] place-items-center">
+      <div className="grid min-h-[22.5rem] place-items-center">
         <CartAnimation mode={intro} ready={dataReady} onDone={() => setIntro("done")} />
       </div>
     );
@@ -189,7 +191,7 @@ export function CartView() {
       <div className="space-y-10">
         <div className="cart-rise flex flex-col items-center rounded-card border border-dashed border-line bg-surface px-6 py-10 text-center">
           <CartAnimation mode="idle" label={false} />
-          <h2 className="mt-2 text-[26px]">Your cart is empty</h2>
+          <h2 className="mt-2 text-[1.625rem]">Your cart is empty</h2>
           <p className="mt-1 text-muted">Find something you love</p>
           <ButtonLink href="/" size="lg" className="mt-5">Start shopping</ButtonLink>
         </div>
@@ -200,10 +202,10 @@ export function CartView() {
   } else {
     body = (
       <div className="space-y-10">
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23.75rem]">
           <div className="space-y-4">
             <div className="cart-rise flex flex-wrap items-center justify-between gap-2 rounded-card border border-line bg-surface px-4 py-3 text-sm" style={rise(0)}>
-              <span className="flex items-center gap-2 font-semibold"><MapPin size={20} weight="duotone" className="text-brand" aria-hidden="true" />Deliver to {loc.district} · {loc.area}</span>
+              <span className="flex items-center gap-2 font-semibold"><MapPin size="1.25rem" weight="duotone" className="text-brand" aria-hidden="true" />Deliver to {loc.district} · {loc.area}</span>
               <LiquidButton type="button" variant="soft" bare size="none" onClick={() => setPlace(true)} className="h-8 px-3 text-sm [--text:var(--brand)]">Change</LiquidButton>
             </div>
             <label className="cart-rise flex items-center gap-3 px-1 text-sm font-semibold" style={rise(1)}>
@@ -222,10 +224,10 @@ export function CartView() {
               const seller = sellers.find((s) => s.slug === parcel.sellerSlug);
               return (
                 <section key={parcel.sellerSlug} aria-label={`Parcel ${i + 1}`} data-parcel className="cart-rise overflow-hidden rounded-card border border-line" style={rise(i + 2)}>
-                  <header className="flex flex-wrap items-center justify-between gap-2 bg-page px-4 py-2.5 text-[13px]">
+                  <header className="flex flex-wrap items-center justify-between gap-2 bg-page px-4 py-2.5 text-[0.8125rem]">
                     <span className="flex items-center gap-2 font-semibold">
                       <Link href={`/s/${parcel.sellerSlug}`} className="hover:underline">{seller?.name ?? parcel.sellerSlug}</Link>
-                      {seller?.verified && <span className="flex items-center gap-1 font-medium text-success"><SealCheck size={15} weight="fill" aria-hidden="true" />Verified</span>}
+                      {seller?.verified && <span className="flex items-center gap-1 font-medium text-success"><SealCheck size="0.9375rem" weight="fill" aria-hidden="true" />Verified</span>}
                     </span>
                     <span className="text-muted">Parcel {i + 1} · delivery <Money amount={fee} /> · arrives {eta}</span>
                   </header>
@@ -253,7 +255,7 @@ export function CartView() {
   return (
     <div className={`container-page space-y-6 py-6 ${showMobileBar ? "pb-28 lg:pb-6" : ""}`}>
       <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Cart" }]} />
-      <h1 className="text-[34px] md:text-[40px]">
+      <h1 className="text-[2.125rem] md:text-[2.5rem]">
         My cart{mounted && totalQty > 0 && <span className="text-muted"> · {totalQty} {totalQty === 1 ? "item" : "items"}</span>}
       </h1>
       {body}

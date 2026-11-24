@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
  * changes colour as the water passes, the water drains on leave, and a click sends a small water-drop ripple from the
  * exact click point. All motion is `transform` (GPU only), so the button never changes size or shifts layout.
  * The look lives in globals.css (search "Liquid button"); colours come from CSS variables per variant
- * (--water, --on-water, ...), so the Deep and Matte themes can adjust them.
+ * (--water, --on-water, ...), so the Light and Dark themes can adjust them.
  *
  *  variant   primary | dark | outline-dark | outline-light | light-on-orange | soft | icon
  *  asChild   render the single child (for example a Next <Link>) instead of a <button>
@@ -21,9 +21,9 @@ import { cn } from "@/lib/utils";
 export type LiquidVariant = "primary" | "dark" | "outline-dark" | "outline-light" | "light-on-orange" | "soft" | "icon";
 
 const sizes = {
-  sm: "h-9 px-3 text-[13px]",
+  sm: "h-9 px-3 text-[0.8125rem]",
   md: "h-11 px-5 text-sm",
-  lg: "h-12 px-6 text-[15px]",
+  lg: "h-12 px-6 text-[0.9375rem]",
   icon: "size-10 p-0",
   none: "",
 } as const;

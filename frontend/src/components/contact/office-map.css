@@ -1,0 +1,33 @@
+/* Office map card. Map colours follow the theme. */
+:root {
+  --m-land: #eef0f3; --m-block: #e4e7ec; --m-bld: #d9dde3; --m-road: #ffffff; --m-main: #ffffff; --m-hw: #fce3c8;
+  --m-water: #bfddf2; --m-water2: #a9d0ec; --m-park: #d3ebd9; --m-tree: #b9dec4; --m-label: #7d8590;
+  --m-bubble: #ffffff; --m-bubble-line: #d7dbe1; --m-ink: #15181d;
+}
+:root[data-theme="dark"] {
+  --m-land: #1a1e24; --m-block: #20252c; --m-bld: #262c34; --m-road: #2b3139; --m-main: #3a414b; --m-hw: #4a4036;
+  --m-water: #132c40; --m-water2: #1a3a55; --m-park: #17302a; --m-tree: #1f4236; --m-label: #7c8490;
+  --m-bubble: #1a1d22; --m-bubble-line: #343a43; --m-ink: #f1f3f5;
+}
+.om-card { position: relative; height: 14rem; overflow: hidden; border: 1px solid var(--border); border-radius: 1.1rem; background: var(--m-land); }
+.om-card::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; box-shadow: inset 0 0 2.2rem rgb(0 0 0 / 0.18); }
+.om-zoom { position: absolute; inset: 0; transition: transform 0.4s var(--f-ease, ease); }
+.om-svg { display: block; width: 100%; height: 100%; }
+.om-pulse { transform-box: fill-box; transform-origin: center; animation: om-pulse 2.2s ease-out infinite; }
+@keyframes om-pulse { from { transform: scale(0.6); opacity: 0.9; } to { transform: scale(3.2); opacity: 0; } }
+.om-chip { position: absolute; left: 0.6rem; top: 0.6rem; z-index: 2; display: inline-flex; align-items: center; gap: 0.4rem; height: 1.75rem; padding: 0 0.7rem; border: 1px solid color-mix(in srgb, var(--border) 80%, transparent); border-radius: 62rem; background: color-mix(in srgb, var(--surface) 72%, transparent); backdrop-filter: blur(8px); font-size: 0.72rem; font-weight: 700; }
+.om-chip i { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--muted); }
+.om-chip i[data-open="true"] { background: var(--f-ok); }
+.om-ctrl { position: absolute; right: 0.6rem; top: 0.6rem; z-index: 2; display: grid; gap: 0.4rem; justify-items: end; }
+.om-zoombtns { display: grid; overflow: hidden; border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface); box-shadow: 0 6px 14px -8px rgb(0 0 0 / 0.5); }
+.om-zoombtns button, .om-recenter { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; transition: background 0.2s, color 0.2s; }
+.om-zoombtns button + button { border-top: 1px solid var(--border); }
+.om-zoombtns button:hover { background: color-mix(in srgb, var(--brand) 12%, transparent); color: var(--brand); }
+.om-recenter { border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface); color: var(--brand); box-shadow: 0 6px 14px -8px rgb(0 0 0 / 0.5); }
+.om-recenter:hover { background: color-mix(in srgb, var(--brand) 12%, var(--surface)); }
+.om-actions { display: grid; grid-template-columns: 1fr 1fr auto; gap: 0.6rem; }
+.om-actions .ff-btn { height: 2.75rem; padding: 0 1rem; font-size: 0.85rem; }
+.om-copy { width: 2.75rem; min-width: 0; padding: 0 !important; }
+.om-off { opacity: 0.45; cursor: not-allowed; filter: saturate(0.4); }
+@media (max-width: 640px) { .om-actions { grid-template-columns: 1fr auto; } .om-dir { grid-column: 1 / -1; } }
+@media (prefers-reduced-motion: reduce) { .om-pulse { animation: none; opacity: 0; } .om-zoom { transition: none; } }

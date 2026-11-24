@@ -39,8 +39,8 @@ export function NotFoundView({ chrome }: { chrome?: number }) {
       chips
       actions={
         <>
-          <Link href="/" className={`${btn} er-btn-primary`}><House size={18} aria-hidden="true" />Back to home</Link>
-          <Link href="/track" className={`${btn} er-btn-ghost`}><Truck size={18} aria-hidden="true" />Track an order</Link>
+          <Link href="/" className={`${btn} er-btn-primary`}><House size="1.125rem" aria-hidden="true" />Back to home</Link>
+          <Link href="/track" className={`${btn} er-btn-ghost`}><Truck size="1.125rem" aria-hidden="true" />Track an order</Link>
         </>
       }
       visual={
@@ -88,16 +88,16 @@ export function ServerErrorView({ digest, onRetry, chrome }: { digest?: string; 
       lead="Something broke on our side, not yours. Your cart and orders are safe. Please try again in a moment."
       actions={
         <>
-          <button type="button" onClick={onRetry} className={`${btn} er-btn-primary`}><ArrowClockwise size={18} aria-hidden="true" />Try again</button>
+          <button type="button" onClick={onRetry} className={`${btn} er-btn-primary`}><ArrowClockwise size="1.125rem" aria-hidden="true" />Try again</button>
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a full page load clears the broken state */}
-          <a href="/" className={`${btn} er-btn-ghost`}><House size={18} aria-hidden="true" />Back to home</a>
+          <a href="/" className={`${btn} er-btn-ghost`}><House size="1.125rem" aria-hidden="true" />Back to home</a>
         </>
       }
       extra={
         <div className="er-ref" style={{ marginTop: 0 }}>
           Error reference <code>{ref}</code>
           <button type="button" onClick={copy} aria-label="Copy error reference">
-            {copied ? <Check size={14} weight="bold" aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+            {copied ? <Check size="0.875rem" weight="bold" aria-hidden="true" /> : <Copy size="0.875rem" aria-hidden="true" />}
             {copied && <span role="status">Copied</span>}
           </button>
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a full page load, on purpose, from a crash screen */}
@@ -157,13 +157,13 @@ export function OfflineView({ chrome }: { chrome?: number }) {
       lead="Check your Wi-Fi or mobile data. We’ll reload this page automatically as soon as you’re back online."
       actions={
         <>
-          <button type="button" onClick={() => void probe()} className={`${btn} er-btn-primary`}><ArrowClockwise size={18} aria-hidden="true" className={checking ? "er-spin" : undefined} />Retry now</button>
-          <Link href="/cart" className={`${btn} er-btn-ghost`}><DeviceMobile size={18} aria-hidden="true" />View saved cart</Link>
+          <button type="button" onClick={() => void probe()} className={`${btn} er-btn-primary`}><ArrowClockwise size="1.125rem" aria-hidden="true" className={checking ? "er-spin" : undefined} />Retry now</button>
+          <Link href="/cart" className={`${btn} er-btn-ghost`}><DeviceMobile size="1.125rem" aria-hidden="true" />View saved cart</Link>
         </>
       }
       extra={
         <div className="er-ref" style={{ marginTop: 0 }} role="status">
-          <ArrowClockwise size={14} className="er-spin" aria-hidden="true" /> Reconnecting automatically…
+          <ArrowClockwise size="0.875rem" className="er-spin" aria-hidden="true" /> Reconnecting automatically…
         </div>
       }
       visual={
@@ -219,8 +219,8 @@ export function MaintenanceView({ end, chrome }: { end?: string; chrome?: number
       hint={undefined}
       actions={
         <>
-          <button type="button" onClick={() => setNotify((v) => !v)} aria-expanded={notify} className={`${btn} er-btn-primary`}><Bell size={18} aria-hidden="true" />Notify me</button>
-          <Link href="/track" className={`${btn} er-btn-ghost`}><Truck size={18} aria-hidden="true" />Track an order</Link>
+          <button type="button" onClick={() => setNotify((v) => !v)} aria-expanded={notify} className={`${btn} er-btn-primary`}><Bell size="1.125rem" aria-hidden="true" />Notify me</button>
+          <Link href="/track" className={`${btn} er-btn-ghost`}><Truck size="1.125rem" aria-hidden="true" />Track an order</Link>
         </>
       }
       extra={
@@ -288,8 +288,8 @@ export function GoneView({ product, similar, chrome }: { product: GoneProduct; s
       lead="The seller removed this listing or it sold out for good. Here are similar products from verified sellers."
       actions={
         <>
-          <Link href={`/c/${product.categorySlug}`} className={`${btn} er-btn-primary`}><MagnifyingGlass size={18} aria-hidden="true" />See similar products</Link>
-          <Link href="/" className={`${btn} er-btn-ghost`}><House size={18} aria-hidden="true" />Back to home</Link>
+          <Link href={`/c/${product.categorySlug}`} className={`${btn} er-btn-primary`}><MagnifyingGlass size="1.125rem" aria-hidden="true" />See similar products</Link>
+          <Link href="/" className={`${btn} er-btn-ghost`}><House size="1.125rem" aria-hidden="true" />Back to home</Link>
         </>
       }
       visual={

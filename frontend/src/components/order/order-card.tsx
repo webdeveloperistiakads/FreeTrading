@@ -34,7 +34,7 @@ export function TrackResult({ order }: { order: Order }) {
         <StatusChip tone={statusTone[order.status]} className="bg-surface text-ink">{statusLabel[order.status]}</StatusChip>
       </header>
       <div className="space-y-6 p-5">
-        <div className="overflow-x-auto"><div className="min-w-[560px]"><OrderTimeline events={order.events} orientation="horizontal" /></div></div>
+        <div className="overflow-x-auto"><div className="min-w-[35rem]"><OrderTimeline events={order.events} orientation="horizontal" /></div></div>
         <dl className="grid gap-3 text-sm sm:grid-cols-3">
           <div className="rounded-card bg-page p-3"><dt className="text-xs text-muted">Courier</dt><dd className="font-semibold">{order.courier ?? "Assigned after packing"}</dd></div>
           <div className="rounded-card bg-page p-3"><dt className="text-xs text-muted">Pay on delivery</dt><dd><Money amount={order.codAmount} className="font-bold text-brand" /></dd></div>

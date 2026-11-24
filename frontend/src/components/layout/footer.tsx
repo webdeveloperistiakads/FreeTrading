@@ -13,7 +13,7 @@ const columns = [
     links: [
       ["Help centre", "/help"],
       ["How to buy", "/how-to-buy"],
-      ["Track your order", "/track"],
+      ["Track your order", "/track-order"],
       ["Returns & refunds", "/returns"],
       ["Contact us", "/contact"],
     ],
@@ -31,10 +31,10 @@ const columns = [
   {
     title: t.footer.sell,
     links: [
-      ["Sell on Freya Trading", "/coming-soon"],
-      ["Seller Center login", "/coming-soon"],
-      ["Subscription plans", "/coming-soon"],
-      ["Seller policy", "/seller-policy"],
+      ["Sell on Freya Trading", "/sell"],
+      ["Seller Center login", "/seller/login"],
+      ["Subscription plans", "/seller/plans"],
+      ["Seller policy", "/seller/policy"],
     ],
   },
 ] as const;
@@ -47,10 +47,10 @@ const legal = [
   ["Terms", "/terms"],
   ["Privacy", "/privacy"],
   ["Refund policy", "/refund-policy"],
-  ["Cookies", "/privacy"],
+  ["Cookies", "/privacy#cookies"],
 ] as const;
 
-const label = "shrink-0 text-[11px] font-semibold uppercase tracking-wider text-white/50 lg:mb-1.5";
+const label = "shrink-0 text-[0.6875rem] font-semibold uppercase tracking-wider text-white/50 lg:mb-1.5";
 const group3 = "flex flex-wrap items-center gap-x-3 gap-y-1.5 lg:block";
 
 /**
@@ -86,16 +86,16 @@ export function Footer() {
         </motion.div>
       </div>
 
-      <div className="container-page relative pt-[84px] md:pt-[104px] lg:pt-14">
+      <div className="container-page relative pt-[5.25rem] md:pt-[6.5rem] lg:pt-14">
         {/* 1. glass newsletter band, overlapping the top edge by 38px */}
         <motion.div
           initial={{ opacity: 0, y: reduce ? 0 : 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={view}
           transition={{ duration: reduce ? 0.15 : 0.5, ease: [0.22, 1, 0.36, 1] }}
-          className="absolute inset-x-4 top-0 -translate-y-1/2 rounded-[18px] border border-white/10 px-4 py-4 shadow-[0_24px_48px_-28px_rgb(0_0_0/0.7)] backdrop-blur-xl md:px-6 lg:inset-x-12 lg:flex lg:h-[76px] lg:items-center"
+          className="absolute inset-x-4 top-0 mx-auto max-w-[56rem] -translate-y-1/2 overflow-hidden rounded-[1.375rem] border border-white/10 px-4 py-4 shadow-[0_24px_48px_-24px_rgb(0_0_0/0.8)] backdrop-blur-xl md:px-6 lg:flex lg:items-center"
           data-newsletter
-          style={{ background: "linear-gradient(rgb(255 255 255 / 0.04), rgb(255 255 255 / 0.04)), rgb(22 25 30 / 0.92)" }}
+          style={{ background: "radial-gradient(22rem 9rem at 0% 0%, rgb(248 107 27 / 0.22), transparent 70%), linear-gradient(rgb(255 255 255 / 0.04), rgb(255 255 255 / 0.04)), rgb(22 25 30 / 0.94)" }}
         >
           <Newsletter />
         </motion.div>
@@ -103,22 +103,22 @@ export function Footer() {
         {/* 2. one row: brand, three link columns, contact */}
         <motion.div variants={group} initial="hidden" whileInView="show" viewport={view} className="grid gap-x-8 gap-y-2 md:gap-y-4 md:grid-cols-6 lg:grid-cols-[1.3fr_1fr_1fr_1fr_1.2fr] lg:gap-y-0">
           <motion.div variants={item} className="order-1 space-y-3 md:col-span-3 lg:col-span-1">
-            <Logo variant="dark" className="[&_img]:size-7 [&>span:last-child]:text-[18px]" />
-            <p className="line-clamp-3 max-w-none text-[13px] leading-[1.55] sm:max-w-[260px]">{t.footer.tagline}</p>
+            <Logo variant="dark" className="[&_img]:size-7 [&>span:last-child]:text-[1.125rem]" />
+            <p className="line-clamp-3 max-w-none text-[0.8125rem] leading-[1.55] sm:max-w-[16.25rem]">{t.footer.tagline}</p>
             <div className="flex items-center gap-3 sm:block">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-white/50 sm:mb-2">Follow us</div>
+              <div className="text-[0.6875rem] font-semibold uppercase tracking-wider text-white/50 sm:mb-2">Follow us</div>
               <div className="flex gap-2">
                 {socials.map((s) => (
-                  <SocialTile key={s.key} kind={s.key} href={s.href} size={36} />
+                  <SocialTile key={s.key} kind={s.key} href={s.href} size="2.25rem" />
                 ))}
               </div>
             </div>
           </motion.div>
 
           <motion.div variants={item} className="order-2 md:col-span-3 lg:order-5 lg:col-span-1">
-            <h2 className="mb-3 font-sans text-[12px] font-bold uppercase tracking-wider text-white">Contact us</h2>
+            <h2 className="mb-3 font-sans text-[0.75rem] font-bold uppercase tracking-wider text-white">Contact us</h2>
             <div className="space-y-2 lg:space-y-3">
-              <ContactRow kind="call" href={`tel:${placeholders.hotline}`} title="Call us" value={placeholders.hotline} sub="Sat–Thu, 9 AM – 9 PM" />
+              <ContactRow kind="call" href={`tel:${placeholders.hotline}`} title="Call us" value={placeholders.hotline} sub="Sat–Thu, 9 AM – 10 PM" />
               <ContactRow kind="whatsapp" external href={`https://wa.me/${digits(placeholders.whatsapp)}`} title="WhatsApp" value={placeholders.whatsapp} sub="Chat with support" />
               <ContactRow kind="email" href={`mailto:${placeholders.supportEmail}`} title="Email" value={placeholders.supportEmail} sub="We reply within 24 hours" />
             </div>
@@ -144,19 +144,19 @@ export function Footer() {
           <motion.div variants={item} className={group3}>
             <div className={label}>{t.footer.registered}</div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex h-6 items-center rounded-full border border-white/20 px-2.5 text-[11px] font-semibold text-white/90">DBID: {placeholders.dbid}</span>
-              <FooterLink href="/contact" className="text-[12px] font-semibold">{t.footer.ccms}</FooterLink>
+              <span className="inline-flex h-6 items-center rounded-full border border-white/20 px-2.5 text-[0.6875rem] font-semibold text-white/90">DBID: {placeholders.dbid}</span>
+              <FooterLink href="/contact" className="text-[0.75rem] font-semibold">{t.footer.ccms}</FooterLink>
             </div>
           </motion.div>
         </motion.div>
 
         {/* 4. bottom bar, 48px, above the watermark */}
-        <div className="relative mt-3 flex flex-col-reverse items-center justify-between gap-2 border-t border-white/[0.08] py-2.5 text-[12.5px] sm:h-12 sm:flex-row sm:py-0">
+        <div className="relative mt-3 flex flex-col-reverse items-center justify-between gap-2 border-t border-white/[0.08] py-2.5 text-[0.7812rem] sm:h-12 sm:flex-row sm:py-0">
           <span>© 2026 {site.name} · {site.domain}</span>
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
             <nav aria-label="Legal" className="f-links flex flex-wrap justify-center gap-x-5 gap-y-1">
               {legal.map(([text, href]) => (
-                <FooterLink key={text} href={href} className="text-[13px]">{text}</FooterLink>
+                <FooterLink key={text} href={href} className="text-[0.8125rem]">{text}</FooterLink>
               ))}
             </nav>
             <BackToTop />
@@ -177,7 +177,7 @@ export function FooterCompact() {
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
           <div className="flex gap-2 pt-5" aria-label="Follow us">
             {socials.map((s) => (
-              <SocialTile key={s.key} kind={s.key} href={s.href} size={36} />
+              <SocialTile key={s.key} kind={s.key} href={s.href} size="2.25rem" />
             ))}
           </div>
           <nav aria-label="Legal" className="flex flex-wrap gap-4">

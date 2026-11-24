@@ -1,7 +1,7 @@
 /* The invoice: white paper in BOTH themes. Port of the approved design (class names prefixed inv-). */
 .inv-printer { position: relative; text-align: left; }
 .inv-slot { position: relative; z-index: 3; height: 18px; border-radius: 12px; background: linear-gradient(#0b0c0f, #1e2127); box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.8), 0 1px 0 rgb(255 255 255 / 0.06); margin: 0 -14px; }
-:root[data-theme="matte"] .inv-slot { background: linear-gradient(#2a2e35, #3a3f47); }
+:root[data-theme="light"] .inv-slot { background: linear-gradient(#2a2e35, #3a3f47); }
 .inv-slot::after { content: ""; position: absolute; left: 14px; right: 14px; top: 8px; height: 2px; border-radius: 2px; background: #000; opacity: 0.9; }
 .inv-feed { position: relative; overflow: hidden; margin-top: -9px; padding: 0 0 40px; }
 .inv-sheet { position: relative; max-width: 860px; margin: 0 auto; background: #fff; color: #1f2329; border-radius: 0 0 6px 6px; box-shadow: 0 1px 0 #e6e7ea, 0 30px 60px -20px rgb(0 0 0 / 0.45); font-size: 12.5px; line-height: 1.5; font-family: var(--font-jakarta), system-ui, sans-serif; }

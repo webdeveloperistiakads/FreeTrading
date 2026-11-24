@@ -84,7 +84,7 @@ export function DropdownCombobox({
         >
           {icon}
           <span className={current ? undefined : "dd-ph"}>{current ? current.label : placeholder}</span>
-          <ChevronDown size={16} className="dd-chev" aria-hidden="true" />
+          <ChevronDown size="1rem" className="dd-chev" aria-hidden="true" />
         </button>
       </Popover.Trigger>
       <Popover.Portal>
@@ -109,7 +109,7 @@ export function DropdownCombobox({
             onValueChange={(v) => setActive(v)}
           >
             <DropdownRow className="dd-search" index={0}>
-              <MagnifyingGlass size={16} aria-hidden="true" />
+              <MagnifyingGlass size="1rem" aria-hidden="true" />
               <Command.Input value={query} onValueChange={setQuery} placeholder={searchPlaceholder} aria-label={searchPlaceholder} autoFocus />
             </DropdownRow>
             <Command.List id={listId} className="dd-scroll" {...fades}>

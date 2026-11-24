@@ -13,7 +13,7 @@ export function TrustStrip() {
           <FeatureIcon icon={icons[i] ?? SealCheck} />
           <div>
             <h3>{item.title}</h3>
-            <p className="mt-0.5 text-[13px] leading-snug text-muted">{item.body}</p>
+            <p className="mt-0.5 text-[0.8125rem] leading-snug text-muted">{item.body}</p>
           </div>
         </div>
       ))}

@@ -26,7 +26,7 @@ export function StatusChip({
   className?: string;
 }) {
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold", chipTone[tone], className)}>
+    <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold", chipTone[tone], className)}>
       {children}
     </span>
   );
@@ -50,11 +50,11 @@ export function QuantityStepper({
   return (
     <div role="group" aria-label={label} className="inline-flex items-center rounded-control border border-line bg-surface p-0.5">
       <LiquidButton type="button" variant="soft" bare size="none" className={btn} onClick={() => onChange(value - 1)} disabled={value <= min} aria-label="Decrease quantity">
-        <Minus size={18} />
+        <Minus size="1.125rem" />
       </LiquidButton>
       <output className="w-9 text-center text-sm font-semibold tabular-nums" aria-live="polite">{value}</output>
       <LiquidButton type="button" variant="soft" bare size="none" className={btn} onClick={() => onChange(value + 1)} disabled={value >= max} aria-label="Increase quantity">
-        <Plus size={18} />
+        <Plus size="1.125rem" />
       </LiquidButton>
     </div>
   );
@@ -99,7 +99,7 @@ export function RadioCard({
           {title}
           {badge && <StatusChip>{badge}</StatusChip>}
         </span>
-        {description && <span className="mt-0.5 block text-[13px] text-muted">{description}</span>}
+        {description && <span className="mt-0.5 block text-[0.8125rem] text-muted">{description}</span>}
       </span>
     </LiquidButton>
   );
@@ -128,7 +128,7 @@ export function SegmentedControl<T extends string>({
           role="radio"
           aria-checked={o === value}
           onClick={() => onChange(o)}
-          className="rounded-full px-4 py-1.5 text-[13px]"
+          className="rounded-full px-4 py-1.5 text-[0.8125rem]"
         >
           {o}
         </LiquidButton>
@@ -180,13 +180,13 @@ export function OrderTimeline({
             animate={{ scale: 1 }}
             transition={{ type: "spring", stiffness: 500, damping: 18, delay: base + i * step }}
           >
-            {done && <Check size={14} weight="bold" />}
+            {done && <Check size="0.875rem" weight="bold" />}
             {current && <span className="size-2 rounded-full bg-brand" />}
           </motion.span>
         );
         const text = (
           <span className={cn("block", horizontal && "mt-2")}>
-            <span className={cn("block text-[13px] font-semibold", !done && !current && "text-muted")}>{e.label}</span>
+            <span className={cn("block text-[0.8125rem] font-semibold", !done && !current && "text-muted")}>{e.label}</span>
             <span className="block text-xs text-muted">{e.at ? formatDateTime(e.at) : current ? "Next" : "Pending"}</span>
           </span>
         );

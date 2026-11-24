@@ -16,7 +16,7 @@ import { trackOrder } from "@/lib/api";
 import { LiquidButton } from "@/components/ui/LiquidButton";
 import { addToCartWithFeedback } from "@/lib/cart-actions";
 
-const sizeClass = { Small: "text-[13px]", Medium: "text-sm", Large: "text-base" } as const;
+const sizeClass = { Small: "text-[0.8125rem]", Medium: "text-sm", Large: "text-base" } as const;
 
 function Compare({ products }: { products: Product[] }) {
   return (
@@ -157,12 +157,12 @@ export function ChatTab() {
         <form onSubmit={(e) => { e.preventDefault(); void send(text); }} className="flex items-center gap-2">
           <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={onFile} />
           <input ref={galRef} type="file" accept="image/*" hidden onChange={onFile} />
-          <LiquidButton type="button" variant="icon" onClick={() => camRef.current?.click()} aria-label="Take a photo" className="shrink-0 [--text:#fff]" style={{ background: settings.accent }}><Camera size={20} aria-hidden="true" /></LiquidButton>
-          <LiquidButton type="button" variant="icon" onClick={() => galRef.current?.click()} aria-label="Choose from gallery" className="shrink-0"><GalleryIcon size={20} aria-hidden="true" /></LiquidButton>
+          <LiquidButton type="button" variant="icon" onClick={() => camRef.current?.click()} aria-label="Take a photo" className="shrink-0 [--text:#fff]" style={{ background: settings.accent }}><Camera size="1.25rem" aria-hidden="true" /></LiquidButton>
+          <LiquidButton type="button" variant="icon" onClick={() => galRef.current?.click()} aria-label="Choose from gallery" className="shrink-0"><GalleryIcon size="1.25rem" aria-hidden="true" /></LiquidButton>
           <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Type what you're looking for…" aria-label="Message" className="min-w-0 flex-1 rounded-full border border-line bg-surface px-4 py-2.5 text-sm" />
-          <LiquidButton type="submit" variant="icon" aria-label="Send" className="shrink-0 [--base:var(--strong)] [--text:#fff]"><PaperPlaneTilt size={20} weight="fill" aria-hidden="true" /></LiquidButton>
+          <LiquidButton type="submit" variant="icon" aria-label="Send" className="shrink-0 [--base:var(--strong)] [--text:#fff]"><PaperPlaneTilt size="1.25rem" weight="fill" aria-hidden="true" /></LiquidButton>
         </form>
-        <p className="mt-2 text-center text-[11px] text-muted">AI can make mistakes. Check price and stock on the product page.</p>
+        <p className="mt-2 text-center text-[0.6875rem] text-muted">AI can make mistakes. Check price and stock on the product page.</p>
       </div>
     </div>
   );

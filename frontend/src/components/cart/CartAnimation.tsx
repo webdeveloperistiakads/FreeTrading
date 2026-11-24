@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
  *
  * Every part is its own SVG group (ground, speed lines, cart, wheels, items). GSAP tweens plain numbers in one state
  * object and render() writes them as SVG transform attributes, so the origin of every rotation is explicit.
- * Colours come from the theme tokens: ink (var(--ink)) flips to white in the Deep theme.
+ * Colours come from the theme tokens: ink (var(--ink)) flips to white in the Dark theme.
  */
 export type CartAnimMode = "full" | "short" | "exit" | "idle";
 
@@ -234,7 +234,7 @@ export function CartAnimation({ mode, ready = true, onDone, label = true, classN
 
   return (
     <div className={cn("cart-scene flex flex-col items-center", className)} data-cart-scene={mode}>
-      <svg ref={root} viewBox={`0 0 ${W} 160`} className="h-[160px] w-[min(520px,100%)]" role="img" aria-label="Shopping cart animation" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <svg ref={root} viewBox={`0 0 ${W} 160`} className="h-[10rem] w-[min(32.5rem,100%)]" role="img" aria-label="Shopping cart animation" fill="none" strokeLinecap="round" strokeLinejoin="round">
         {/* ground and speed streaks */}
         <g data-ground>
           <line x1="0" y1="139" x2={W} y2="139" className="cart-ground" strokeWidth="2" />

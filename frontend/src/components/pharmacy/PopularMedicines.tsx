@@ -1,3 +1,4 @@
+import { ViewAllButton } from "@/components/ui/ViewAllButton";
 import { Link } from "@/lib/view-transitions";
 import { MedicineCard } from "@/components/pharmacy/MedicineCard";
 import { medicineProductId, medicineProducts, medicines } from "@/mock/medicines";
@@ -11,8 +12,8 @@ export function PopularMedicines() {
   return (
     <section aria-labelledby="popular-medicine" className="space-y-4">
       <div className="flex items-end justify-between">
-        <h2 id="popular-medicine" className="text-[26px]">Popular in Medicine</h2>
-        <Link href="/medicine" className="text-sm font-semibold text-brand hover:underline">View all →</Link>
+        <h2 id="popular-medicine" className="text-[1.625rem]">Popular in Medicine</h2>
+        <ViewAllButton href="/medicine" />
       </div>
       <div className="mc-row5">{top.map((m) => <MedicineCard key={m.id} medicine={m} />)}</div>
     </section>

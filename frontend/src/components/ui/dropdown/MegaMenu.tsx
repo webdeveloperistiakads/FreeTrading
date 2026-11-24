@@ -1,5 +1,6 @@
 "use client";
 
+import { ViewAllButton } from "@/components/ui/ViewAllButton";
 import * as Popover from "@radix-ui/react-popover";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@/lib/view-transitions";
@@ -131,7 +132,7 @@ export function MegaMenu({
                       <Link key={l.label} href={l.href} onClick={() => setOpen(false)}>{l.label}</Link>
                     ))}
                     {k === c.columns.length - 1 && (
-                      <Link href={c.href} className="dd-viewall" onClick={() => setOpen(false)}>View all →</Link>
+                      <ViewAllButton href={c.href} size="sm" onClick={() => setOpen(false)} />
                     )}
                   </div>
                 ))}
@@ -140,7 +141,7 @@ export function MegaMenu({
                     <small>{c.promo.kicker}</small>
                     <b>{c.promo.title}</b>
                   </div>
-                  <span>{c.promo.cta ?? "Shop now"} <ArrowRight size={14} aria-hidden="true" /></span>
+                  <span>{c.promo.cta ?? "Shop now"} <ArrowRight size="0.875rem" aria-hidden="true" /></span>
                 </Link>
               </div>
             ))}
@@ -167,7 +168,7 @@ function MegaRow({ cat, active, onActive, refFn }: { cat: MegaCategory; active: 
       <span className="dd-tile" aria-hidden="true">{cat.icon}</span>
       <span className="dd-tx"><span>{cat.label}</span></span>
       {cat.count !== undefined && <span className="dd-meta">{cat.count}</span>}
-      <ArrowRight size={14} className="dd-meta" aria-hidden="true" />
+      <ArrowRight size="0.875rem" className="dd-meta" aria-hidden="true" />
     </Link>
   );
 }

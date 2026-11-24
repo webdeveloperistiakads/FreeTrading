@@ -1,0 +1,48 @@
+.cn-bar { --spring: cubic-bezier(0.34, 1.56, 0.64, 1); --ease: cubic-bezier(0.22, 1, 0.36, 1); position: relative; z-index: 20; border-bottom: 1px solid var(--border); background: var(--surface); }
+.cn-row { display: flex; align-items: center; gap: 0.375rem; height: 3.25rem; }
+.cn-bar[data-ready="false"] .cn-track, .cn-bar[data-ready="false"] .cn-more { visibility: hidden; }
+.cn-div { width: 1px; height: 1.375rem; background: var(--border); flex: none; margin-inline: 0.125rem; }
+.cn-region { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.375rem; }
+
+.cn-all { display: inline-flex; align-items: center; gap: 0.5rem; height: 2.25rem; padding: 0 0.75rem; border-radius: 0.625rem; font-size: 0.8438rem; font-weight: 600; white-space: nowrap; flex: none; transition: background 0.2s, color 0.2s; }
+.cn-all:hover, .cn-all[data-state="open"] { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.cn-all-home { color: var(--brand); }
+
+.cn-track { position: relative; display: flex; align-items: center; gap: 0.375rem; min-width: 0; }
+.cn-item { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 0.4375rem; height: 2.25rem; padding: 0 0.75rem; flex: none; white-space: nowrap; font-size: 0.8438rem; font-weight: 600; color: var(--muted); border-radius: 0.625rem; transition: color 0.2s; }
+.cn-item:hover, .cn-item:focus-visible { color: var(--ink); }
+.cn-item[aria-current="page"] { color: var(--ink); }
+.cn-item[aria-current="page"] .ci { color: var(--brand); }
+.cn-item:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+
+.cn-pill, .cn-ghost { position: absolute; left: 0; top: 50%; height: 2.25rem; margin-top: -1.125rem; border-radius: 0.625rem; pointer-events: none; opacity: 0; }
+.cn-pill { z-index: 0; background: var(--bg); border: 1px solid var(--border); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 6px -2px rgba(0, 0, 0, 0.18); transition: transform 0.5s var(--spring), width 0.5s var(--spring), opacity 0.2s; }
+.cn-pill::after { content: ""; position: absolute; left: 50%; bottom: -0.5rem; width: 1.375rem; height: 0.125rem; margin-left: -0.6875rem; border-radius: 0.125rem; background: var(--brand); }
+.cn-ghost { z-index: 0; background: color-mix(in srgb, var(--ink) 5%, transparent); transition: transform 0.3s var(--ease), width 0.3s var(--ease), opacity 0.2s; }
+
+.cn-more { cursor: pointer; }
+.cn-more[data-open] { color: var(--ink); }
+.cn-count { display: inline-grid; place-items: center; min-width: 1.125rem; height: 1.125rem; padding: 0 0.3125rem; border-radius: 0.5625rem; background: var(--brand); color: #fff; font-size: 0.6875rem; font-weight: 700; }
+.cn-caret { transition: transform 0.3s var(--ease); }
+.cn-more[data-open] .cn-caret, .cn-more[aria-expanded="true"] .cn-caret { transform: rotate(180deg); }
+.cn-measure { position: absolute; left: 0; top: 0; display: flex; gap: 0.375rem; visibility: hidden; pointer-events: none; height: 0; overflow: hidden; width: max-content; }
+
+.cn-flash { position: relative; display: inline-flex; align-items: center; gap: 0.375rem; flex: none; height: 2.125rem; padding: 0 0.75rem 0 0.625rem; border-radius: 62.4375rem; background: rgba(248, 107, 27, 0.12); color: var(--brand); font-size: 0.8125rem; font-weight: 700; transition: background 0.2s; }
+.cn-flash:hover { background: rgba(248, 107, 27, 0.2); }
+.cn-live { width: 0.375rem; height: 0.375rem; border-radius: 50%; background: var(--brand); animation: cn-live 1.6s ease-out infinite; }
+@keyframes cn-live { 0% { box-shadow: 0 0 0 0 rgba(248, 107, 27, 0.6); } 100% { box-shadow: 0 0 0 7px rgba(248, 107, 27, 0); } }
+
+@media (max-width: 760px) {
+  .cn-row { gap: 0.25rem; }
+  .cn-all { width: 2.5rem; height: 2.5rem; padding: 0; justify-content: center; border: 1px solid var(--border); border-radius: 0.625rem; }
+  .cn-all-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .cn-flash, .cn-more { display: none; }
+  .cn-track { overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 36px), transparent); padding: 0 max(0.75rem, calc(50% - 3.75rem)) 0 0.75rem; }
+  .cn-track::-webkit-scrollbar { display: none; }
+  .cn-item { scroll-snap-align: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cn-pill, .cn-ghost { transition: opacity 0.1s; }
+  .cn-live { animation: none; }
+  .cn-caret { transition: none; }
+}

@@ -22,7 +22,7 @@ function IconButton({ label, onClick, children }: { label: string; onClick: () =
   return (
     <LiquidButton type="button" variant="icon" bare size="none" onClick={onClick} aria-label={label} title={label} className="group size-9 [--text:rgb(255_255_255/0.9)]">
       {children}
-      <span role="tooltip" className="pointer-events-none absolute right-0 top-full z-10 mt-1.5 whitespace-nowrap rounded-md bg-ink px-2 py-1 text-[11px] font-semibold text-surface opacity-0 shadow-float transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+      <span role="tooltip" className="pointer-events-none absolute right-0 top-full z-10 mt-1.5 whitespace-nowrap rounded-md bg-ink px-2 py-1 text-[0.6875rem] font-semibold text-surface opacity-0 shadow-float transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
         {label}
       </span>
     </LiquidButton>
@@ -73,7 +73,7 @@ export function AiModal({ modalRef, active, onClose }: { modalRef: RefObject<HTM
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 whitespace-nowrap font-bold">
               <span className="truncate">{settings.name}</span>
-              <span className="shrink-0 rounded bg-brand px-1.5 py-0.5 text-[10px] font-bold">BETA</span>
+              <span className="shrink-0 rounded bg-brand px-1.5 py-0.5 text-[0.625rem] font-bold">BETA</span>
             </div>
             <div className="flex items-center gap-1.5 whitespace-nowrap text-xs text-white/75">
               <span className="size-2 shrink-0 rounded-full bg-success" aria-hidden="true" />
@@ -82,13 +82,13 @@ export function AiModal({ modalRef, active, onClose }: { modalRef: RefObject<HTM
           </div>
           <div className="flex shrink-0 items-center gap-0.5">
             <IconButton label="Customise" onClick={() => setCustomising(!customising)}>
-              <SlidersHorizontal size={20} aria-hidden="true" />
+              <SlidersHorizontal size="1.25rem" aria-hidden="true" />
             </IconButton>
             <IconButton label="New chat" onClick={newChat}>
-              <NotePencil size={20} aria-hidden="true" />
+              <NotePencil size="1.25rem" aria-hidden="true" />
             </IconButton>
             <LiquidButton type="button" variant="icon" size="none" data-ai-close onClick={onClose} aria-label="Close chat" className="size-9 [--base:rgb(255_255_255/0.15)] [--edge:transparent] [--text:#fff]">
-              <X size={20} weight="bold" aria-hidden="true" />
+              <X size="1.25rem" weight="bold" aria-hidden="true" />
             </LiquidButton>
           </div>
         </div>

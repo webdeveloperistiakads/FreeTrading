@@ -153,7 +153,7 @@ export function Listing({ base, sellers, categories, lockSeller }: Props) {
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
+    <div className="grid gap-6 lg:grid-cols-[15rem_1fr]">
       <aside className="hidden lg:block" aria-label="Filters">
         <div className="sticky top-4 rounded-card border border-line bg-surface p-5">{filters}</div>
       </aside>
@@ -163,7 +163,7 @@ export function Listing({ base, sellers, categories, lockSeller }: Props) {
           <p className="text-sm text-muted" aria-live="polite">{loading ? "Loading…" : `${data?.total ?? 0} products`}</p>
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" className="lg:hidden" onClick={() => setSheet(true)}>
-              <SlidersHorizontal size={18} aria-hidden="true" /> Filters
+              <SlidersHorizontal size="1.125rem" aria-hidden="true" /> Filters
             </Button>
             <DropdownSelect aria-label="Sort by" prefix="Sort:" variant="pill" align="end" label="Sort by" value={sort} onValueChange={(v) => change(setSort)(v as Sort)} options={sorts} />
           </div>
@@ -200,11 +200,11 @@ export function Listing({ base, sellers, categories, lockSeller }: Props) {
 
         {totalPages > 1 && (
           <nav aria-label="Pagination" className="flex items-center justify-center gap-2 pt-2">
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} aria-label="Previous page"><CaretLeft size={18} /></Button>
+            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} aria-label="Previous page"><CaretLeft size="1.125rem" /></Button>
             {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
               <LiquidButton key={n} type="button" variant={n === page ? "dark" : "soft"} size="none" onClick={() => setPage(n)} aria-current={n === page ? "page" : undefined} className="size-9 p-0 text-sm">{n}</LiquidButton>
             ))}
-            <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} aria-label="Next page"><CaretRight size={18} /></Button>
+            <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} aria-label="Next page"><CaretRight size="1.125rem" /></Button>
           </nav>
         )}
       </div>
@@ -220,7 +220,7 @@ export function PageHead({ title, crumbs, sub }: { title: string; crumbs: React.
   return (
     <div className="mb-6 space-y-2">
       {crumbs}
-      <h1 className="title-in text-[34px] md:text-[40px]">{title}</h1>
+      <h1 className="title-in text-[2.125rem] md:text-[2.5rem]">{title}</h1>
       {sub && <p className="text-muted">{sub}</p>}
     </div>
   );

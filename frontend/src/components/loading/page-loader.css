@@ -1,0 +1,99 @@
+/* Page loaders: 14 line-art icons. Only transform, opacity and stroke-dashoffset animate. */
+.pl { position: fixed; inset: 0; z-index: 10000; display: none; align-items: center; justify-content: center; background: var(--bg) radial-gradient(560px 300px at 50% 46%, rgba(248, 107, 27, 0.07), transparent 70%); color: var(--ink); }
+html[data-pl] .pl { display: flex; }
+html[data-pl] { overflow: hidden; }
+.pl-col { display: flex; flex-direction: column; align-items: center; gap: 1.5rem; }
+.pl-svg { width: 7.5rem; height: 7.5rem; overflow: visible; }
+@media (max-width: 640px) { .pl-svg { width: 6rem; height: 6rem; } }
+.pl-label { font-size: 0.875rem; font-weight: 700; }
+.pl-label b { color: var(--brand); font-weight: 700; }
+.pl-track { width: 9.25rem; height: 0.125rem; border-radius: 0.125rem; background: color-mix(in srgb, var(--ink) 10%, transparent); overflow: hidden; }
+.pl-track i { display: block; height: 100%; background: var(--brand); transform-origin: left; transform: scaleX(0); animation: pl-bar 1.6s var(--eio, cubic-bezier(.65, 0, .35, 1)) forwards; }
+.pl-cap { font-size: 0.75rem; color: var(--muted); }
+.pl.leave { animation: pl-out 0.5s ease forwards; }
+.pl.leave .pl-svg { animation: pl-icon-out 0.5s ease forwards; }
+@keyframes pl-bar { to { transform: scaleX(0.72); } }
+@keyframes pl-out { to { opacity: 0; } }
+@keyframes pl-icon-out { to { transform: translateY(-0.625rem) scale(0.94); opacity: 0; } }
+
+.pls { --e: cubic-bezier(.65, 0, .35, 1); }
+.pls .s, .pls .o, .pls .t, .pls .wal, .pls .belt { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.pls .s { stroke: currentColor; stroke-width: 1.6; stroke-dasharray: 1; stroke-dashoffset: 1; animation: pl-draw 0.9s var(--e) forwards; }
+.pls .t { stroke: currentColor; stroke-width: 1.6; }
+.pls .m { stroke: color-mix(in srgb, currentColor 40%, transparent); }
+.pls .o { stroke: #f86b1b; stroke-width: 1.8; }
+.pls .fo { fill: #f86b1b; stroke: none; }
+.pls .d1 { animation-delay: 0.12s; } .pls .d2 { animation-delay: 0.24s; } .pls .d3 { animation-delay: 0.36s; } .pls .d4 { animation-delay: 0.48s; }
+.pls .late { opacity: 0; animation: pl-fade 0.4s ease 0.75s forwards; }
+@keyframes pl-draw { to { stroke-dashoffset: 0; } }
+@keyframes pl-fade { to { opacity: 1; } }
+.pls * { transform-box: fill-box; transform-origin: center; }
+
+/* 1 help */
+.pls .ring { fill: none; stroke: #f86b1b; stroke-width: 8.5; stroke-dasharray: 16.9 16.9; opacity: 0; animation: pl-fade 0.4s ease 0.9s forwards, pl-rot 2.4s linear 0.9s infinite; }
+@keyframes pl-rot { to { transform: rotate(360deg); } }
+/* 2 howto */
+.pls .nf { opacity: 0; animation: pl-node 2s ease-in-out 1s infinite; }
+@keyframes pl-node { 0%, 12% { opacity: 0; } 25%, 70% { opacity: 1; } 85%, 100% { opacity: 0; } }
+/* 3 track */
+.pls .route { animation-duration: 1.1s; }
+.pls .pin { animation: pl-drop 2.2s var(--e) 0.9s infinite; opacity: 0; }
+@keyframes pl-drop { 0% { transform: translateY(-1.625rem); opacity: 0; } 22% { transform: translateY(0); opacity: 1; } 30% { transform: translateY(-0.25rem); } 38%, 82% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(0); opacity: 0; } }
+.pls .ripple { opacity: 0; animation: pl-ripple 2.2s ease-out 1s infinite; }
+@keyframes pl-ripple { 0%, 18% { transform: scale(0.4); opacity: 0; } 24% { opacity: 0.8; } 70% { transform: scale(2.6); opacity: 0; } 100% { opacity: 0; } }
+/* 4 returns */
+.pls .ccw { animation: pl-ccw 2.6s var(--e) 1s infinite; transform-origin: 48px 48px; transform-box: view-box; }
+@keyframes pl-ccw { to { transform: rotate(-360deg); } }
+/* 5 contact */
+.pls .dot { opacity: 0.4; animation: pl-type 1.1s ease-in-out 0.9s infinite; }
+@keyframes pl-type { 0%, 60%, 100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-0.3125rem); opacity: 1; } }
+/* 6 about */
+.pls .mdash { fill: none; stroke: color-mix(in srgb, currentColor 40%, transparent); stroke-width: 1.4; stroke-dasharray: 2 4; }
+.pls .logo-in { opacity: 0; animation: pl-fade 0.5s ease 0.6s forwards; }
+.pls .orbit { transform-origin: 48px 48px; transform-box: view-box; animation: pl-rot 3s linear infinite; }
+/* 7 terms */
+.pls .wr { stroke-width: 1.8; stroke-dasharray: 1; stroke-dashoffset: 1; animation: pl-write 2.4s var(--e) infinite; }
+.pls .wr.t { stroke: currentColor; }
+@keyframes pl-write { 0% { stroke-dashoffset: 1; } 35%, 60% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1; } }
+/* 8 privacy + 12 login scan */
+.pls .scan { animation: pl-scan 1.8s ease-in-out 0.9s infinite; opacity: 0; }
+@keyframes pl-scan { 0% { transform: translateY(0); opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { transform: translateY(4.125rem); opacity: 0; } }
+/* 9 refund */
+.pls .fall { animation: pl-fall 1.8s ease-in 0.5s infinite; }
+.pls .flip { animation: pl-flip 1.8s linear 0.5s infinite; }
+@keyframes pl-fall { 0% { transform: translateY(-0.875rem); opacity: 0; } 12% { opacity: 1; } 78% { transform: translateY(2.5rem); opacity: 1; } 100% { transform: translateY(2.5rem); opacity: 0; } }
+@keyframes pl-flip { 0% { transform: scaleX(1); } 25% { transform: scaleX(-1); } 50% { transform: scaleX(1); } 78%, 100% { transform: scaleX(0.1); } }
+.pls .wal { stroke-dasharray: 1; stroke-dashoffset: 1; animation: pl-draw 0.9s var(--e) forwards; }
+/* 10 ship */
+.pls .belt { stroke: color-mix(in srgb, currentColor 40%, transparent); stroke-width: 1.6; stroke-dasharray: 4 10; animation: pl-belt 0.5s linear infinite; }
+@keyframes pl-belt { to { stroke-dashoffset: -14; } }
+.pls .spoke { stroke: color-mix(in srgb, currentColor 55%, transparent); stroke-width: 1.4; fill: none; animation: pl-rot 0.8s linear infinite; }
+.pls .parcel { animation: pl-slide 1.8s linear infinite; opacity: 0; }
+@keyframes pl-slide { 0% { transform: translate(-1.25rem, 3.125rem); opacity: 0; } 8% { opacity: 1; } 50% { transform: translate(3rem, 2.9375rem); } 92% { opacity: 1; } 100% { transform: translate(7.25rem, 3.125rem); opacity: 0; } }
+/* 11 sell */
+.pls .awn { fill: #f86b1b; fill-opacity: 0; }
+.pls .awn.a0, .pls .awn.a1, .pls .awn.a2 { animation: pl-draw 0.9s var(--e) forwards, pl-awn 1.8s ease-in-out 1s infinite; }
+.pls .awn.a1 { animation-delay: 0s, 1.6s; } .pls .awn.a2 { animation-delay: 0s, 2.2s; }
+@keyframes pl-awn { 0%, 100% { fill-opacity: 0; } 20%, 45% { fill-opacity: 0.9; } }
+.pls .open { animation: pl-glow 1.6s ease-in-out infinite; }
+@keyframes pl-glow { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+/* 13 plans */
+.pls .bar { transform-origin: bottom; transform-box: fill-box; animation: pl-bar-rise 2s var(--e) infinite; }
+@keyframes pl-bar-rise { 0% { transform: scaleY(0.25); } 40%, 65% { transform: scaleY(1); } 100% { transform: scaleY(0.25); } }
+/* 14 spolicy */
+.pls .tick { stroke-dasharray: 1; stroke-dashoffset: 1; animation: pl-tick 2.4s ease-in-out infinite; }
+@keyframes pl-tick { 0% { stroke-dashoffset: 1; } 25%, 80% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 1; } }
+
+.pli { width: 1.75rem; height: 1.75rem; flex: none; color: currentColor; overflow: visible; }
+
+/* reduced motion: the finished icon, nothing moves */
+@media (prefers-reduced-motion: reduce) {
+  .pls *, .pl-track i { animation: none !important; }
+  .pls .s, .pls .wr, .pls .tick { stroke-dashoffset: 0; }
+  .pls .late, .pls .logo-in, .pls .ring, .pls .nf, .pls .pin, .pls .parcel, .pls .dot { opacity: 1; }
+  .pls .nf { opacity: 0; } .pls .parcel { transform: translate(3rem, 3.125rem); } .pls .awn.a0 { fill-opacity: .9; } .pls .fall { transform: translateY(1.875rem); } .pls .scan, .pls .ripple { opacity: 0; }
+  .pls .bar { transform: none; }
+  .pl-track i { transform: scaleX(1); }
+  .pl.leave { animation: pl-out 0.2s ease forwards !important; }
+  .pl.leave .pl-svg { animation: none !important; }
+}

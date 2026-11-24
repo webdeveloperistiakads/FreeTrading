@@ -42,7 +42,7 @@ export function LogoLoader({
           aria-hidden="true"
         />
       </span>
-      {size === "lg" && label ? <span className="logo-loader-text inline-block w-[260px] text-center text-sm text-muted">Loading Freya Trading…</span> : <span className="sr-only">Loading</span>}
+      {size === "lg" && label ? <span className="logo-loader-text inline-block w-[16.25rem] text-center text-sm text-muted">Loading Freya Trading…</span> : <span className="sr-only">Loading</span>}
     </span>
   );
 }

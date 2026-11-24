@@ -12,11 +12,11 @@ import "./globals.css";
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => console.error(error), [error]);
   return (
-    <html lang="en" data-theme="matte" suppressHydrationWarning>
+    <html lang="en" data-theme="dark" suppressHydrationWarning>
       <head>
         <title>Something went wrong · Freya Trading</title>
         <meta name="robots" content="noindex,nofollow" />
-        <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("ft-theme");if(t==="deep"||t==="matte")document.documentElement.dataset.theme=t}catch(e){}` }} />
+        <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("freya-theme"),r=t==="light"||t==="dark"?t:t==="system"&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=r}catch(e){}` }} />
       </head>
       <body style={{ background: "var(--bg)", color: "var(--ink)", fontFamily: "system-ui, sans-serif" }} suppressHydrationWarning>
         <MinimalChrome>

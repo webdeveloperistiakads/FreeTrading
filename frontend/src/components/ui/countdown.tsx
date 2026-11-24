@@ -31,9 +31,9 @@ function Digit({ value, animate }: { value: string; animate: boolean }) {
 }
 
 const sizes = {
-  sm: { box: "h-7 w-9 text-[13px]", label: "text-[9px]", gap: "gap-1" },
-  md: { box: "h-9 w-12 text-base", label: "text-[10px]", gap: "gap-1.5" },
-  lg: { box: "h-14 w-[4.25rem] text-3xl", label: "text-[10px]", gap: "gap-2" },
+  sm: { box: "h-7 w-9 text-[0.8125rem]", label: "text-[0.5625rem]", gap: "gap-1" },
+  md: { box: "h-9 w-12 text-base", label: "text-[0.625rem]", gap: "gap-1.5" },
+  lg: { box: "h-14 w-[4.25rem] text-3xl", label: "text-[0.625rem]", gap: "gap-2" },
 } as const;
 
 /**

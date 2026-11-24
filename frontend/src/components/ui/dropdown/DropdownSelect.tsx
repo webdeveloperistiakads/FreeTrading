@@ -97,7 +97,7 @@ export function DropdownSelect({
             {current ? (current.triggerLabel ?? current.label) : placeholder}
           </span>
         )}
-        <ChevronDown size={16} className="dd-chev" aria-hidden="true" />
+        <ChevronDown size="1rem" className="dd-chev" aria-hidden="true" />
       </Select.Trigger>
       <Select.Portal>
         <Select.Content

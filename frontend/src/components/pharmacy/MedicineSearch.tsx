@@ -43,14 +43,14 @@ export function MedicineSearch({ query, onQuery }: { query: string; onQuery: (q:
   return (
     <div className="mp-search" ref={box}>
       <form role="search" onSubmit={(e) => { e.preventDefault(); setOpen(false); onQuery(q); }}>
-        <MagnifyingGlass size={20} aria-hidden="true" />
+        <MagnifyingGlass size="1.25rem" aria-hidden="true" />
         <input value={text} onChange={(e) => { setText(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} placeholder="Search medicine, generic name or brand" aria-label="Search medicine" autoComplete="off" />
         <button type="submit">Search</button>
       </form>
       {open && q && (
         <div className="mp-results" role="listbox" aria-label="Medicine suggestions">
           {busy ? (
-            <div className="mp-note" role="status"><CapsuleSpinner size={18} />Searching medicine for “{q}”…</div>
+            <div className="mp-note" role="status"><CapsuleSpinner size="1.125rem" />Searching medicine for “{q}”…</div>
           ) : found.length === 0 ? (
             <div className="mp-note">No medicine found for “{q}”.</div>
           ) : (

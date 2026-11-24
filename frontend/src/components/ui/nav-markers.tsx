@@ -15,7 +15,7 @@ export function pageType(pathname: string): PageType {
   if (pathname === "/track") return "track";
   if (pathname.startsWith("/account")) return "account";
   if (/^\/(c|s)\//.test(pathname) || ["/search", "/flash-sale", "/wishlist", "/categories", "/cart"].includes(pathname)) return "listing";
-  if (/^\/(help|how-to-buy|how-cod-works|returns|about|contact|terms|privacy|refund-policy|shipping-policy|seller-policy|coming-soon)$/.test(pathname)) return "static";
+  if (/^\/(help|how-to-buy|how-cod-works|track-order|returns|about|contact|terms|privacy|refund-policy|shipping-policy|seller-policy|seller\/(policy|login|plans)|sell|coming-soon)$/.test(pathname)) return "static";
   return "other";
 }
 

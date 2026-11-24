@@ -1,0 +1,19 @@
+.vab { --spring: cubic-bezier(0.34, 1.56, 0.64, 1); --ease: cubic-bezier(0.22, 1, 0.36, 1); position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; gap: 0.625rem; height: 2.375rem; padding: 0 0.3125rem 0 1rem; flex: none; border-radius: 62.4375rem; background: rgba(248, 107, 27, 0.07); border: 1px solid rgba(248, 107, 27, 0.32); color: var(--brand); font-size: 0.84375rem; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; transition: transform 0.45s var(--spring), box-shadow 0.35s var(--ease), color 0.3s, border-color 0.3s; }
+.vab-fill { position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #f86b1b, #ff8a3d); transform: scaleX(0); transform-origin: left; transition: transform 0.5s var(--ease); }
+.vab-arrow { position: relative; overflow: hidden; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--brand); color: #fff; font-size: 0.9375rem; transition: transform 0.45s var(--spring), background 0.3s, color 0.3s; }
+.vab-arrow span { position: absolute; inset: 0; display: grid; place-items: center; transition: transform 0.45s var(--ease); }
+.vab-a2 { transform: translateX(-120%); }
+.vab:hover, .vab:focus-visible { transform: translateY(-1px); color: #fff; border-color: transparent; box-shadow: 0 10px 22px -10px rgba(248, 107, 27, 0.75); }
+.vab:hover .vab-fill, .vab:focus-visible .vab-fill { transform: scaleX(1); }
+.vab:hover .vab-arrow, .vab:focus-visible .vab-arrow { background: #fff; color: var(--brand); transform: rotate(-45deg); }
+.vab:hover .vab-a1, .vab:focus-visible .vab-a1 { transform: translateX(120%); }
+.vab:hover .vab-a2, .vab:focus-visible .vab-a2 { transform: none; }
+.vab:active { transform: scale(0.96); }
+.vab:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(248, 107, 27, 0.25), 0 10px 22px -10px rgba(248, 107, 27, 0.75); }
+.vab-sm { height: 2rem; padding-left: 0.8125rem; font-size: 0.78125rem; gap: 0.5rem; }
+.vab-sm .vab-arrow { width: 1.4375rem; height: 1.4375rem; font-size: 0.8125rem; }
+@media (prefers-reduced-motion: reduce) {
+  .vab, .vab-fill, .vab-arrow, .vab-arrow span { transition: color 0.2s, background 0.2s; }
+  .vab:hover, .vab:focus-visible, .vab:active { transform: none; }
+  .vab:hover .vab-arrow, .vab:focus-visible .vab-arrow { transform: none; }
+}

@@ -1,0 +1,5 @@
+.ci { --ci-a: 22%; overflow: visible; }
+:root:not([data-theme="dark"]) .ci { --ci-a: 16%; }
+.ci-fill { fill: color-mix(in srgb, currentColor var(--ci-a), transparent); stroke: none; transition: fill 0.3s; }
+.ci-stroke { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ci-dot { fill: currentColor; stroke: none; }

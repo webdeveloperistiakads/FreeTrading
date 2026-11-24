@@ -1,5 +1,6 @@
 "use client";
 
+import { requireAuth } from "@/lib/auth/gate";
 import { Link } from "@/lib/view-transitions";
 import { useLayoutEffect, useRef, useState } from "react";
 import { ArrowCounterClockwise, Check, Heart, Plus, SealCheck, ShoppingBagOpen, Star, Truck } from "@/components/ui/icons";
@@ -100,8 +101,8 @@ export function ProductCard({ product, seller, variant = "default" }: Props) {
   return (
     <article className={`pc${soldOut ? " pc-soldout" : ""}`}>
       <div ref={shared.ref} className={`pc-media${second ? " pc-has-2" : ""}`}>
-        <Photo src={product.images?.[0]} alt="" fallbackFor={product.categorySlug} sizes="(min-width: 1280px) 20vw, (min-width: 768px) 25vw, 50vw" className="pc-img pc-img-1" />
-        {second && <Photo src={second} alt="" fallbackFor={product.categorySlug} sizes="(min-width: 1280px) 20vw, (min-width: 768px) 25vw, 50vw" className="pc-img pc-img-2" />}
+        <Photo src={product.images?.[0]} alt="" fallbackFor={product.categorySlug} sizes="(max-width: 760px) 50vw, (max-width: 1100px) 33vw, (max-width: 1600px) 20vw, 16vw" className="pc-img pc-img-1" />
+        {second && <Photo src={second} alt="" fallbackFor={product.categorySlug} sizes="(max-width: 760px) 50vw, (max-width: 1100px) 33vw, (max-width: 1600px) 20vw, 16vw" className="pc-img pc-img-2" />}
         {badge && <span className={`pc-badge${badge.kind === "off" ? " pc-badge-off" : ""}`}>{badge.text}</span>}
         <button
           type="button"
@@ -110,25 +111,26 @@ export function ProductCard({ product, seller, variant = "default" }: Props) {
           aria-label={`${on ? "Remove" : "Add"} ${product.title} ${on ? "from" : "to"} wishlist`}
           onClick={(e) => {
             e.preventDefault();
+            if (!requireAuth({ type: "wishlist", productId: product.id, preview: { title: product.title, image: product.images?.[0] } })) return;
             toggle(product.id);
             push(on ? "Removed from wishlist" : "Saved to wishlist");
           }}
         >
-          <Heart key={String(on)} size={17} weight={on ? "fill" : "regular"} aria-hidden="true" />
+          <Heart key={String(on)} size="1.0625rem" weight={on ? "fill" : "regular"} aria-hidden="true" />
         </button>
         <button type="button" className="pc-quick" disabled={soldOut} aria-label={`Add ${product.title} to cart`} onClick={add}>
-          {added ? <Check size={17} weight="bold" aria-hidden="true" /> : <ShoppingBagOpen size={17} aria-hidden="true" />}
+          {added ? <Check size="1.0625rem" weight="bold" aria-hidden="true" /> : <ShoppingBagOpen size="1.0625rem" aria-hidden="true" />}
           {added ? "Added" : "Add to cart"}
         </button>
         <button type="button" className="pc-plus" disabled={soldOut} aria-label={`Add ${product.title} to cart`} onClick={add}>
-          {added ? <Check size={18} weight="bold" aria-hidden="true" /> : <Plus size={18} weight="bold" aria-hidden="true" />}
+          {added ? <Check size="1.125rem" weight="bold" aria-hidden="true" /> : <Plus size="1.125rem" weight="bold" aria-hidden="true" />}
         </button>
       </div>
 
       <div className="pc-body">
         {seller && (
           <div className="pc-seller">
-            <SealCheck size={13} weight="fill" color="#f86b1b" aria-hidden="true" />
+            <SealCheck size="0.8125rem" weight="fill" color="#f86b1b" aria-hidden="true" />
             <span>{seller.name}</span>
             <span className="sr-only">verified seller</span>
           </div>
@@ -139,7 +141,7 @@ export function ProductCard({ product, seller, variant = "default" }: Props) {
           </Link>
         </h3>
         <div className="pc-rating">
-          <Star size={13} weight="fill" color="#f5a524" aria-hidden="true" />
+          <Star size="0.8125rem" weight="fill" color="#f5a524" aria-hidden="true" />
           <b>{product.rating}</b>
           <span>· {product.reviewCount} sold</span>
         </div>
@@ -164,11 +166,11 @@ export function ProductCard({ product, seller, variant = "default" }: Props) {
         )}
         <div className="pc-meta">
           <span>
-            <Truck size={14} aria-hidden="true" />
+            <Truck size="0.875rem" aria-hidden="true" />
             <Money amount={site.deliveryFee.dhaka} /> Dhaka
           </span>
           <span>
-            <ArrowCounterClockwise size={14} aria-hidden="true" />
+            <ArrowCounterClockwise size="0.875rem" aria-hidden="true" />
             {product.returnDays}-day return
           </span>
         </div>
