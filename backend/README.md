@@ -1,7 +1,8 @@
 # Freya Trading API
 
 The Python backend for Freya Trading. Frontend: [`../frontend`](../frontend) (Next.js).
-This is the **skeleton**: folders, settings, tooling, `/health` and the core helpers. Business
+Phase 1 (foundation) is built: settings, database, errors, logging, Sentry, rate limit, cache,
+idempotency, events, the foundation tables, and the public `/api/v1/locations` endpoints. Business
 logic arrives phase by phase (see `docs/architecture.md`).
 
 ## Stack
@@ -15,10 +16,11 @@ Celery, Meilisearch, S3 / Cloudflare R2 (MinIO locally), pytest, ruff, mypy, Doc
 cd backend
 cp .env.example .env
 make dev            # API, worker, beat, PostgreSQL, Redis, Meilisearch, MinIO
-make migrate        # inside docker use: docker compose exec api alembic upgrade head
+docker compose exec api alembic upgrade head
+docker compose exec api python -m scripts.import_locations
 ```
 
-Open http://localhost:8000/docs. Health: http://localhost:8000/health and /health/ready.
+Open http://localhost:8010/docs (the port is `API_PORT`). Health: http://localhost:8010/health and /health/ready.
 
 ## Run without Docker
 
@@ -32,13 +34,20 @@ uv sync
 #   CREATE ROLE freya LOGIN PASSWORD 'freya' CREATEDB;
 #   CREATE DATABASE freya OWNER freya;
 uv run alembic upgrade head
-uv run uvicorn app.main:app --reload
+uv run python -m scripts.import_locations   # 8 divisions, 64 districts, all upazilas
+uv run uvicorn app.main:app --reload --port 8010   # same as: make run
 ```
 
 Redis, Meilisearch and MinIO are optional here. The app starts without them, `/health/ready`
 reports them as `down` (and returns 503 while Redis or the database is down), the fake SMS, email
 and courier providers still work, and the tests use fakes. Without `make`, run the commands from
 the `Makefile` directly (for example `uv run pytest`).
+
+## Staging
+
+`docker-compose.staging.yml` runs the same services built like production, with nginx in front and
+migrations run first: `cp .env.staging.example .env.staging`, fill in real values, then `make staging`.
+Staging refuses to start with the placeholder `JWT_SECRET` or with `DEV_FIXED_OTP` set.
 
 ## Test and check
 

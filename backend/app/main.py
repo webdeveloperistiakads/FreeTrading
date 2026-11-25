@@ -4,6 +4,8 @@ Phase: 1
 """
 
 import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 import httpx
 from fastapi import FastAPI
@@ -15,8 +17,9 @@ from sqlalchemy import text
 from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.database import engine
-from app.core.errors import register_exception_handlers
-from app.core.logging import RequestIdMiddleware, configure_logging
+from app.core.errors import ERROR_RESPONSES, register_exception_handlers
+from app.core.logging import RequestIdMiddleware, configure_logging, configure_sentry
+from app.core.redis import close_redis
 
 VERSION = "0.1.0"
 
@@ -50,13 +53,21 @@ async def _check_http(url: str) -> str:
         return "down"
 
 
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    yield
+    await close_redis()
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings.DEBUG)
+    configure_sentry(settings.SENTRY_DSN, settings.ENV)
     is_dev = settings.ENV == "development"
 
     app = FastAPI(
         title="Freya Trading API",
+        lifespan=lifespan,
         version=VERSION,
         docs_url="/docs" if is_dev else None,
         redoc_url=None,
@@ -71,7 +82,7 @@ def create_app() -> FastAPI:
     )
     app.add_middleware(RequestIdMiddleware)
     register_exception_handlers(app)
-    app.include_router(api_router, prefix="/api/v1")
+    app.include_router(api_router, prefix="/api/v1", responses=ERROR_RESPONSES)
 
     @app.get("/health", tags=["health"])
     async def health() -> dict[str, str]:

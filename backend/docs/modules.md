@@ -85,3 +85,14 @@ Admin only endpoints: KYC review, moderation, reports, audit log.
 ## webhooks
 
 Courier, SMS and payment webhooks (verified, stored, then processed).
+
+## locations
+
+Divisions, districts and upazilas of Bangladesh with English and Bangla names, and which of them count
+as Inside Dhaka. Loaded by `python -m scripts.import_locations` from `scripts/data/locations.json`;
+the Inside Dhaka places are set in `scripts/data/inside_dhaka.json`. Public read endpoints under `/locations`.
+
+## Foundation tables (Phase 1)
+
+`audit_logs` (admin), `notifications` (notifications), `webhooks_inbox` (webhooks), `delivery_zones`
+(shipping), `divisions`, `districts`, `upazilas` (locations) and `idempotency_keys` (`app/core/idempotency.py`).

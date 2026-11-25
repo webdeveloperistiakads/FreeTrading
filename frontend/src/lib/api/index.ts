@@ -10,6 +10,8 @@ import bannersJson from "@/mock/banners.json";
 import { products as allProducts } from "@/mock/products";
 import { photo } from "@/mock/photos";
 import { districts } from "@/mock/districts";
+import { apiEnabled } from "./client";
+import { fetchDistricts } from "./locations";
 import { landingPages, questionsFor, reviewsFor, seedOrders } from "@/mock/content";
 import { checkVoucher, deliveryFee, etaLabel, etaRange, makeOrderId, splitParcels, totals, type VoucherResult } from "@/lib/pricing";
 import type { AssistantReply, Banner, CartItem, Category, District, FlashSale, LandingPage, Order, Product, Question, Review, Seller } from "@/types";
@@ -155,6 +157,13 @@ export async function getQuestions(productId: string): Promise<Question[]> {
 }
 
 export async function getDistricts(): Promise<District[]> {
+  if (apiEnabled) {
+    try {
+      return await fetchDistricts();
+    } catch (error) {
+      console.warn("Locations API failed, using mock districts", error);
+    }
+  }
   await delay(60);
   return districts;
 }

@@ -1,0 +1,22 @@
+{
+  "_help": "Neighbourhoods in the checkout area picker, in the order shown (same as the storefront list). \"under\" is the Dhaka city corporation they sit in. Admin editing arrives in Phase 6. Re-run: python -m scripts.import_locations",
+  "district": "Dhaka",
+  "is_inside_dhaka": true,
+  "areas": [
+    {"name": "Uttara", "under": "Dhaka North City Corporation"},
+    {"name": "Mirpur", "under": "Dhaka North City Corporation"},
+    {"name": "Dhanmondi", "under": "Dhaka South City Corporation"},
+    {"name": "Gulshan", "under": "Dhaka North City Corporation"},
+    {"name": "Banani", "under": "Dhaka North City Corporation"},
+    {"name": "Mohammadpur", "under": "Dhaka North City Corporation"},
+    {"name": "Motijheel", "under": "Dhaka South City Corporation"},
+    {"name": "Badda", "under": "Dhaka North City Corporation"},
+    {"name": "Rampura", "under": "Dhaka South City Corporation"},
+    {"name": "Bashundhara", "under": "Dhaka North City Corporation"},
+    {"name": "Tejgaon", "under": "Dhaka North City Corporation"},
+    {"name": "Old Dhaka", "under": "Dhaka South City Corporation"},
+    {"name": "Khilgaon", "under": "Dhaka South City Corporation"},
+    {"name": "Jatrabari", "under": "Dhaka South City Corporation"},
+    {"name": "Savar", "under": "Dhaka North City Corporation"}
+  ]
+}

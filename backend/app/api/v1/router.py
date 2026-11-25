@@ -14,6 +14,7 @@ from app.modules.content.router import router as content_router
 from app.modules.engagement.router import router as engagement_router
 from app.modules.invoices.router import router as invoices_router
 from app.modules.ledger.router import router as ledger_router
+from app.modules.locations.router import router as locations_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.orders.router import router as orders_router
 from app.modules.payments.router import router as payments_router
@@ -50,3 +51,5 @@ api_router.include_router(invoices_router, prefix="/invoices", tags=["invoices"]
 api_router.include_router(notifications_router, prefix="/notifications", tags=["notifications"])
 api_router.include_router(admin_router, prefix="/admin", tags=["admin"])
 api_router.include_router(webhooks_router, prefix="/webhooks", tags=["webhooks"])
+
+api_router.include_router(locations_router, prefix="/locations", tags=["locations"])

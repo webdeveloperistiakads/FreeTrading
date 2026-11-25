@@ -30,6 +30,23 @@ that appears in every log line.
 9. Secrets only in environment variables. `.env.example` has safe values only.
 10. New module: copy `app/modules/_template/`, rename the classes, add it to `app/api/v1/router.py` and to `migrations/env.py`, list it in `docs/modules.md`.
 
+## Events and Celery
+
+`core/events.py` holds events published during a request until the database commit succeeds (`get_db`
+commits, then flushes). If the request fails they are dropped. Handlers queue Celery tasks, so a task never
+runs for data that was rolled back.
+
+## Shared infrastructure (Phase 1)
+
+| Helper | What it does |
+| --- | --- |
+| `core/redis.py` | One shared Redis client (tests swap in fakeredis). |
+| `core/rate_limit.py` | `limit(key, max, window)` sliding window, 429 with Retry-After. Fails open if Redis is down unless `fail_open=False`. |
+| `core/cache.py` | `get_json`, `set_json`, `delete_prefix`, `@cached(ttl, key)`. The cache never breaks a request. |
+| `core/idempotency.py` | `idempotency_keys` table and `with_idempotency_key`. Hourly Celery job deletes keys older than 24 hours. |
+| `core/phone.py` | Normalise Bangladesh phone numbers to E.164 and mask them for logs. |
+| `core/logging.py` | JSON logs, request log line with user id, secrets and phone numbers scrubbed, Sentry when `SENTRY_DSN` is set. |
+
 ## Integrations pattern
 
 Each folder in `app/integrations/` has a `base.py` interface, a working `fake.py` (or `local.py`)

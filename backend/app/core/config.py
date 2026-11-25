@@ -4,9 +4,9 @@ Phase: 1
 """
 
 from functools import lru_cache
-from typing import Annotated
+from typing import Annotated, Self
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -15,11 +15,16 @@ class Settings(BaseSettings):
 
     ENV: str = "development"
     DEBUG: bool = True
-    API_BASE_URL: str = "http://localhost:8000"
+    API_PORT: int = 8010
+    API_BASE_URL: str = "http://localhost:8010"
     FRONTEND_URL: str = "http://localhost:3000"
     CORS_ORIGINS: Annotated[list[str], NoDecode] = ["http://localhost:3000"]
 
     DATABASE_URL: str = "postgresql+asyncpg://freya:freya@localhost:5432/freya"
+    DATABASE_READ_URL: str = ""
+    DB_POOL_SIZE: int = 10
+    DB_MAX_OVERFLOW: int = 20
+    DB_STATEMENT_TIMEOUT_MS: int = 10_000
     REDIS_URL: str = "redis://localhost:6379/0"
     CELERY_BROKER_URL: str = "redis://localhost:6379/1"
     CELERY_RESULT_BACKEND: str = "redis://localhost:6379/2"
@@ -30,31 +35,53 @@ class Settings(BaseSettings):
     STORAGE_BACKEND: str = "local"
     S3_ENDPOINT: str = "http://localhost:9000"
     S3_BUCKET: str = "freya-dev"
+    S3_PUBLIC_BUCKET: str = "freya-public"
+    S3_PRIVATE_BUCKET: str = "freya-private"
     S3_ACCESS_KEY: str = "minio"
     S3_SECRET_KEY: str = "minio12345"  # noqa: S105  (dev placeholder)
     S3_REGION: str = "auto"
+    CDN_BASE_URL: str = ""
+    SIGNED_URL_SECONDS: int = 300
 
     JWT_SECRET: str = "change-me-to-a-long-random-string"  # noqa: S105  (dev placeholder)
     ACCESS_TOKEN_MINUTES: int = 15
     REFRESH_TOKEN_DAYS: int = 30
     COOKIE_DOMAIN: str = "localhost"
     COOKIE_SECURE: bool = False
+    CSRF_ENABLED: bool = True
+    DEV_FIXED_OTP: str = ""
+    GOOGLE_ENABLED: bool = False
+    GOOGLE_CLIENT_ID: str = ""
 
     SMS_PROVIDER: str = "fake"
+    SMS_FALLBACK_PROVIDER: str = ""
     SMS_API_KEY: str = ""
     SMS_SENDER_ID: str = "FREYA"
     EMAIL_PROVIDER: str = "fake"
     EMAIL_FROM: str = "no-reply@example.com"
 
     COURIER_DEFAULT: str = "fake"
+    PATHAO_BASE_URL: str = ""
+    PATHAO_STORE_ID: str = ""
     PATHAO_CLIENT_ID: str = ""
     PATHAO_CLIENT_SECRET: str = ""
+    PATHAO_WEBHOOK_SECRET: str = ""
     STEADFAST_API_KEY: str = ""
     STEADFAST_SECRET: str = ""
+    STEADFAST_WEBHOOK_TOKEN: str = ""
     REDX_TOKEN: str = ""
+    REDX_WEBHOOK_SECRET: str = ""
 
     PAYMENT_BKASH_ENABLED: bool = False
     PAYMENT_NAGAD_ENABLED: bool = False
+
+    # Placeholders until the owner confirms the real values.
+    RETURN_WINDOW_DAYS: int = 7
+    MIN_PAYOUT_POISHA: int = 50_000
+    PAYOUT_WEEKDAY: str = "sunday"
+    INSIDE_DHAKA_FEE_POISHA: int = 6000
+    OUTSIDE_DHAKA_FEE_POISHA: int = 12000
+    DEFAULT_COMMISSION_BPS: int = 1000
 
     TIMEZONE: str = "Asia/Dhaka"
     CURRENCY: str = "BDT"
@@ -66,6 +93,15 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             return [item.strip() for item in value.split(",") if item.strip()]
         return value
+
+    @model_validator(mode="after")
+    def _safe_outside_development(self) -> Self:
+        if self.ENV != "development":
+            if self.DEV_FIXED_OTP:
+                raise ValueError("DEV_FIXED_OTP is only allowed when ENV=development")
+            if self.JWT_SECRET.startswith("change-me"):
+                raise ValueError("JWT_SECRET must be set to a real secret outside development")
+        return self
 
 
 @lru_cache

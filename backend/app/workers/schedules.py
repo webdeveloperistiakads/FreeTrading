@@ -1,11 +1,17 @@
 """Timed jobs: weekly payouts, expire carts, retry failed SMS.
 
-Phase: 6
+Phase: 1 (cleanup job); the others arrive in later phases
 """
 
 from typing import Any
 
+from celery.schedules import crontab
+
 beat_schedule: dict[str, Any] = {
+    "cleanup-idempotency-keys": {
+        "task": "maintenance.cleanup_idempotency_keys",
+        "schedule": crontab(minute=0),
+    },
     # "weekly-payouts": {
     #     "task": "payouts.run_weekly",
     #     "schedule": crontab(day_of_week="sunday", hour=3, minute=0),

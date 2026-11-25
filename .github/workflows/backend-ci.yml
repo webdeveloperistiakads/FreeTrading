@@ -1,8 +1,10 @@
-name: CI
+name: Backend CI
 
 on:
   push:
+    paths: ["backend/**", ".github/workflows/backend-ci.yml"]
   pull_request:
+    paths: ["backend/**", ".github/workflows/backend-ci.yml"]
 
 jobs:
   check:
@@ -38,4 +40,11 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy app
       - run: uv run alembic upgrade head
+      - run: uv run python -m scripts.import_locations
       - run: uv run pytest --cov=app
+      - name: Health checks (database and Redis are real here)
+        run: |
+          uv run uvicorn app.main:app --port 8010 &
+          for i in $(seq 1 30); do curl -sf http://localhost:8010/health && break; sleep 1; done
+          curl -sf http://localhost:8010/health
+          curl -sf http://localhost:8010/health/ready

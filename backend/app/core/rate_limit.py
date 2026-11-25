@@ -1,9 +1,69 @@
-"""Redis rate limits for OTP, login, tracking, checkout.
+"""Redis sliding window rate limits for OTP, login, tracking, checkout.
 
-Phase: 2
+Phase: 1
 """
 
+import logging
+import math
+import time
+import uuid
 
-async def limit(key: str, max_requests: int, window_seconds: int) -> None:
-    """Raise a 429 AppError when the key went over max_requests in the window."""
-    raise NotImplementedError("Phase 2")
+from redis.exceptions import RedisError
+from starlette.requests import Request
+
+from app.core.errors import AppError
+from app.core.redis import get_redis
+
+logger = logging.getLogger("freya.rate_limit")
+
+
+def client_ip(request: Request) -> str:
+    """The caller's IP. Behind nginx the first X-Forwarded-For entry is the real client."""
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+async def limit(
+    key: str,
+    max_requests: int,
+    window_seconds: int,
+    *,
+    fail_open: bool = True,
+    now: float | None = None,
+) -> None:
+    """Allow at most max_requests per key in any window_seconds (sliding window).
+
+    Raises a 429 AppError with a Retry-After header when the limit is passed. Blocked calls
+    are not counted. If Redis is down the call is allowed (fail_open) and a warning is logged;
+    pass fail_open=False for security sensitive limits to answer 503 instead.
+    """
+    redis = get_redis()
+    redis_key = f"rl:{key}"
+    moment = time.time() if now is None else now
+    member = f"{moment}:{uuid.uuid4().hex}"
+    try:
+        async with redis.pipeline(transaction=True) as pipe:
+            pipe.zremrangebyscore(redis_key, 0, moment - window_seconds)
+            pipe.zadd(redis_key, {member: moment})
+            pipe.zcard(redis_key)
+            pipe.zrange(redis_key, 0, 0, withscores=True)
+            pipe.expire(redis_key, window_seconds + 1)
+            results = await pipe.execute()
+        count: int = results[2]
+        if count > max_requests:
+            await redis.zrem(redis_key, member)
+            oldest = float(results[3][0][1])
+            retry_after = max(1, math.ceil(oldest + window_seconds - moment))
+            raise AppError(
+                "rate_limited",
+                f"Too many requests. Try again in {retry_after} seconds.",
+                429,
+                {"retry_after_seconds": retry_after},
+                headers={"Retry-After": str(retry_after)},
+            )
+    except RedisError as exc:
+        logger.warning("rate limit store unavailable", extra={"error": str(exc)})
+        if not fail_open:
+            raise AppError("service_unavailable", "Please try again in a moment.", 503) from exc

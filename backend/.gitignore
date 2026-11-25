@@ -1,4 +1,6 @@
 .env
+.env.staging
+.env.production
 .venv
 __pycache__/
 *.pyc

@@ -24,6 +24,7 @@ dependencies = [
     "python-multipart",
     "email-validator",
     "phonenumbers",
+    "sentry-sdk[fastapi]>=3.0.0",
 ]
 
 [dependency-groups]
@@ -35,6 +36,7 @@ dev = [
     "mypy",
     "pre-commit",
     "factory-boy",
+    "fakeredis>=2.41.0",
 ]
 
 [tool.uv]
@@ -46,10 +48,12 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "N"]
+# Module errors are named for what went wrong (OutOfStock), not with an Error suffix.
+ignore = ["N818"]
 
 [tool.ruff.lint.per-file-ignores]
-"**/tests/**" = ["S101"]
-"tests/**" = ["S101"]
+"**/tests/**" = ["S101", "S105", "S106"]
+"tests/**" = ["S101", "S105", "S106"]
 "migrations/versions/*" = ["N999"]
 
 [tool.mypy]
@@ -75,3 +79,4 @@ filterwarnings = ["ignore::DeprecationWarning"]
 
 [tool.coverage.run]
 source = ["app"]
+concurrency = ["greenlet", "thread"]

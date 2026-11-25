@@ -1,17 +1,73 @@
 """Small in-app events (order_placed, order_delivered) other modules listen to.
 
-Phase: 4
+Phase: 1
+
+Events published during a request are held until the database commit succeeds
+(see get_db in core/database.py), then handlers run. If the request fails, the
+events are dropped. Outside a request (for example in a Celery task) publish()
+runs the handlers immediately.
+
+Handlers must be quick. Slow work belongs in a Celery task that the handler queues.
+A failing handler is logged and never breaks the publisher or the other handlers.
 """
 
+import logging
+from collections import defaultdict
 from collections.abc import Awaitable, Callable
+from contextvars import ContextVar
 from typing import Any
 
+logger = logging.getLogger("freya.events")
+
 Handler = Callable[[dict[str, Any]], Awaitable[None]]
+PendingEvents = list[tuple[str, dict[str, Any]]]
+
+_handlers: dict[str, list[Handler]] = defaultdict(list)
+_collector: ContextVar[PendingEvents | None] = ContextVar("event_collector", default=None)
 
 
 def subscribe(name: str, handler: Handler) -> None:
-    raise NotImplementedError("Phase 4")
+    if handler not in _handlers[name]:
+        _handlers[name].append(handler)
+
+
+def clear_handlers() -> None:
+    """For tests."""
+    _handlers.clear()
+
+
+def start_collecting() -> PendingEvents:
+    """Begin holding events until flush() or discard() (called by get_db)."""
+    pending: PendingEvents = []
+    _collector.set(pending)
+    return pending
+
+
+def discard(pending: PendingEvents) -> None:
+    pending.clear()
+    _collector.set(None)
+
+
+async def flush(pending: PendingEvents) -> None:
+    """Run the held events. Call only after the database commit succeeded."""
+    _collector.set(None)
+    held = list(pending)
+    pending.clear()
+    for name, payload in held:
+        await _dispatch(name, payload)
 
 
 async def publish(name: str, payload: dict[str, Any]) -> None:
-    raise NotImplementedError("Phase 4")
+    pending = _collector.get()
+    if pending is not None:
+        pending.append((name, payload))
+        return
+    await _dispatch(name, payload)
+
+
+async def _dispatch(name: str, payload: dict[str, Any]) -> None:
+    for handler in list(_handlers.get(name, [])):
+        try:
+            await handler(dict(payload))
+        except Exception:
+            logger.exception("event handler failed", extra={"event": name})

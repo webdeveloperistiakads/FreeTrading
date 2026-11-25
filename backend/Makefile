@@ -1,7 +1,10 @@
-.PHONY: dev down test lint format typecheck migrate migration seed shell logs
+.PHONY: dev run down test lint format typecheck migrate migration seed import-locations shell logs staging staging-down
 
 dev: ## Start API, worker, beat, PostgreSQL, Redis, Meilisearch and MinIO
 	docker compose up --build
+
+run: ## Run the API without Docker on API_PORT (default 8010)
+	uv run uvicorn app.main:app --reload --port $${API_PORT:-8010}
 
 down: ## Stop everything
 	docker compose down
@@ -29,8 +32,17 @@ migration: ## Create a migration: make migration name=add_products
 seed: ## Load demo data
 	uv run python -m scripts.seed
 
+import-locations: ## Load divisions, districts and upazilas (safe to repeat)
+	uv run python -m scripts.import_locations
+
 shell: ## Python shell inside the api container
 	docker compose exec api python
 
 logs: ## Follow the logs of every service
 	docker compose logs -f
+
+staging: ## Start the staging stack (needs .env.staging)
+	docker compose -f docker-compose.staging.yml --env-file .env.staging up -d --build
+
+staging-down: ## Stop the staging stack
+	docker compose -f docker-compose.staging.yml --env-file .env.staging down

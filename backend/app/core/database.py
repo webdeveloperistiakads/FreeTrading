@@ -9,9 +9,15 @@ from datetime import datetime
 
 from sqlalchemy import DateTime, MetaData, func
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+from app.core import events
 from app.core.config import get_settings
 
 NAMING_CONVENTION = {
@@ -39,16 +45,35 @@ class IdTimestampMixin:
     )
 
 
-engine = create_async_engine(get_settings().DATABASE_URL, pool_pre_ping=True)
+def _make_engine(url: str) -> AsyncEngine:
+    s = get_settings()
+    return create_async_engine(
+        url,
+        pool_size=s.DB_POOL_SIZE,
+        max_overflow=s.DB_MAX_OVERFLOW,
+        pool_pre_ping=True,
+        connect_args={"server_settings": {"statement_timeout": str(s.DB_STATEMENT_TIMEOUT_MS)}},
+    )
+
+
+engine = _make_engine(get_settings().DATABASE_URL)
 SessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 
 
 async def get_db() -> AsyncIterator[AsyncSession]:
-    """One session per request: commit when the request succeeds, roll back on error."""
+    """One session per request.
+
+    Commits when the request succeeds and rolls back on error. Events published during
+    the request (core/events.py) run only after the commit, and are dropped on rollback.
+    """
     async with SessionLocal() as session:
+        collector = events.start_collecting()
         try:
             yield session
             await session.commit()
-        except Exception:
+        except BaseException:
             await session.rollback()
+            events.discard(collector)
             raise
+        else:
+            await events.flush(collector)

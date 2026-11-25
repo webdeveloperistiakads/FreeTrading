@@ -9,6 +9,7 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.logging import request_id_var
@@ -23,7 +24,36 @@ _HTTP_CODES = {
     405: "method_not_allowed",
     409: "conflict",
     410: "gone",
-    429: "too_many_requests",
+    429: "rate_limited",
+}
+
+
+class ErrorBody(BaseModel):
+    code: str
+    message: str
+    details: dict[str, Any] = {}
+    request_id: str | None = None
+
+
+class ErrorResponse(BaseModel):
+    """The one error shape of the whole API."""
+
+    error: ErrorBody
+
+
+# Shared OpenAPI documentation for the error answers every endpoint can give.
+ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
+    status: {"model": ErrorResponse, "description": description}
+    for status, description in {
+        400: "Bad input",
+        401: "Not logged in",
+        403: "Not allowed",
+        404: "Not found",
+        409: "Conflict (duplicate or wrong state)",
+        422: "Validation error",
+        429: "Rate limited (see Retry-After)",
+        500: "Unknown error",
+    }.items()
 }
 
 
@@ -36,12 +66,14 @@ class AppError(Exception):
         message: str = "Something went wrong.",
         status_code: int = 400,
         details: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
     ) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
         self.status_code = status_code
         self.details = details or {}
+        self.headers = headers or {}
 
 
 def _request_id(request: Request) -> str | None:
@@ -54,6 +86,7 @@ def error_response(
     code: str,
     message: str,
     details: dict[str, Any] | None = None,
+    headers: dict[str, str] | None = None,
 ) -> JSONResponse:
     request_id = _request_id(request)
     response = JSONResponse(
@@ -66,6 +99,7 @@ def error_response(
                 "request_id": request_id,
             }
         },
+        headers=headers,
     )
     if request_id:
         response.headers["X-Request-ID"] = request_id
@@ -74,13 +108,15 @@ def error_response(
 
 async def app_error_handler(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, AppError)  # noqa: S101
-    return error_response(request, exc.status_code, exc.code, exc.message, exc.details)
+    return error_response(request, exc.status_code, exc.code, exc.message, exc.details, exc.headers)
 
 
 async def http_error_handler(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, StarletteHTTPException)  # noqa: S101
     code = _HTTP_CODES.get(exc.status_code, "http_error")
-    return error_response(request, exc.status_code, code, str(exc.detail))
+    return error_response(
+        request, exc.status_code, code, str(exc.detail), headers=dict(exc.headers or {})
+    )
 
 
 async def validation_error_handler(request: Request, exc: Exception) -> JSONResponse:

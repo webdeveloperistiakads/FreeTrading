@@ -1,8 +1,9 @@
-name: Deploy
+name: Backend Deploy
 
 on:
   push:
     branches: [main]
+    paths: ["backend/**", ".github/workflows/backend-deploy.yml"]
 
 jobs:
   build:

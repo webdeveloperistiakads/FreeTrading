@@ -17,7 +17,9 @@ from app.core.database import Base
 # Every module's models must be imported here so autogenerate sees all tables.
 # New module: add its models path to this list.
 MODEL_MODULES = [
+    "app.core.idempotency",
     "app.modules.auth.models",
+    "app.modules.locations.models",
     "app.modules.users.models",
     "app.modules.catalog.models",
     "app.modules.search.models",
