@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getCategories, getHomeData, getSellers } from "@/lib/api";
 import { Listing } from "@/components/product/listing";
 import { Breadcrumb } from "@/components/ui/overlays";
-import { Countdown } from "@/components/ui/countdown";
+import { FlashCountdown } from "@/components/countdown/FlashCountdown";
 import { Lightning } from "@/components/ui/icons";
 
 export const metadata: Metadata = { title: "Flash sale", description: "Limited-stock deals from verified sellers. Pay the rider in cash." };
@@ -18,7 +18,7 @@ export default async function FlashSalePage() {
             <Lightning size="2.125rem" weight="fill" className="text-brand" aria-hidden="true" /> Flash sale
           </h1>
           <span className="text-sm text-muted">Ending in</span>
-          <Countdown endsAt={home.flashSale.endsAt} />
+          <FlashCountdown endsAt={home.flashSale.endsAt} />
         </div>
         <p className="text-muted">Up to {home.flashSale.upToPercent}% off while stock lasts. A per-order limit applies on every deal.</p>
       </div>

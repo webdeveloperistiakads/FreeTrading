@@ -12,7 +12,8 @@ import { HeroCarousel } from "@/components/home/hero-carousel";
 import { BestSellers } from "@/components/home/best-sellers";
 import { TrustStrip } from "@/components/layout/trust-strip";
 import { ProductCard } from "@/components/product/ProductCard";
-import { Countdown } from "@/components/ui/countdown";
+import { FlashCountdown } from "@/components/countdown/FlashCountdown";
+import { FlashBarText, FlashLivePill } from "@/components/countdown/FlashStatus";
 import { FloatCard } from "@/components/ui/float-card";
 import { Reveal } from "@/components/ui/reveal";
 import { ButtonLink } from "@/components/ui/button";
@@ -41,15 +42,12 @@ export default async function HomePage() {
               <span aria-hidden="true" className="pointer-events-none absolute -bottom-16 -left-10 size-48 rounded-full bg-black/10 blur-2xl" />
               <div className="relative flex items-center justify-between">
                 <span className="eyebrow flex items-center gap-1.5"><Lightning size="1rem" weight="fill" aria-hidden="true" />{t.hero.flashEyebrow}</span>
-                <span className="flex items-center gap-1.5 rounded-full bg-black/20 px-2.5 py-1 text-[0.625rem] font-bold uppercase tracking-wider backdrop-blur">
-                  <span className="size-2 rounded-full bg-white" />
-                  Live
-                </span>
+                <FlashLivePill endsAt={home.flashSale.endsAt} />
               </div>
-              <div className="relative my-5"><Countdown endsAt={home.flashSale.endsAt} size="lg" surface="onBrand" labels /></div>
+              <div className="relative my-5"><FlashCountdown endsAt={home.flashSale.endsAt} size="lg" surface="onBrand" labels /></div>
               <LiquidButton asChild variant="light-on-orange" size="none" className="relative w-full justify-between rounded-full px-4 py-2.5 text-sm backdrop-blur">
                 <span>
-                  <span>Up to {home.flashSale.upToPercent}% off · limited stock</span>
+                  <FlashBarText endsAt={home.flashSale.endsAt} upToPercent={home.flashSale.upToPercent} />
                   <ArrowRight size="1.125rem" aria-hidden="true" />
                 </span>
               </LiquidButton>
@@ -105,7 +103,7 @@ export default async function HomePage() {
           <div className="flex flex-wrap items-center gap-3">
             <h2 id="flash-sale" className="flex items-center gap-2 text-[1.75rem]"><Lightning size="1.75rem" weight="fill" className="text-brand" aria-hidden="true" /> {t.sections.flashSale}</h2>
             <span className="text-sm text-muted">{t.sections.flashEnding}</span>
-            <Countdown endsAt={home.flashSale.endsAt} size="sm" />
+            <FlashCountdown endsAt={home.flashSale.endsAt} size="sm" />
           </div>
           <ViewAllButton href="/flash-sale" label={t.sections.seeAllDeals} />
         </div>

@@ -1,0 +1,130 @@
+/* "Ribbon Slice": a changing digit is cut into 3 horizontal ribbons. Only transform and opacity animate. */
+
+.slot {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  width: 0.64em;
+  height: 1.15em;
+  line-height: 1.15em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.digit {
+  display: block;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+}
+
+.slice {
+  position: absolute;
+  inset: 0;
+  display: block;
+  line-height: 1.15em;
+  text-align: center;
+  /* Only while a slice exists (that is, while it animates). Static digits have no slices. */
+  will-change: transform, opacity;
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: both;
+}
+
+/* The bands overlap by 1% so no hairline gap shows on high-DPI screens. */
+.s1 {
+  -webkit-clip-path: inset(0% 0% 66% 0%);
+  clip-path: inset(0% 0% 66% 0%);
+  animation-delay: 0ms;
+}
+.s2 {
+  -webkit-clip-path: inset(33% 0% 33% 0%);
+  clip-path: inset(33% 0% 33% 0%);
+  animation-delay: 35ms;
+}
+.s3 {
+  -webkit-clip-path: inset(66% 0% 0% 0%);
+  clip-path: inset(66% 0% 0% 0%);
+  animation-delay: 70ms;
+}
+
+.out .s1,
+.out .s3 {
+  animation-name: ribbonOutLeft;
+}
+.out .s2 {
+  animation-name: ribbonOutRight;
+}
+.in .s1,
+.in .s3 {
+  animation-name: ribbonInFromRight;
+}
+.in .s2 {
+  animation-name: ribbonInFromLeft;
+}
+
+@keyframes ribbonOutLeft {
+  from {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(-110%, 0, 0);
+    opacity: 0;
+  }
+}
+@keyframes ribbonOutRight {
+  from {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(110%, 0, 0);
+    opacity: 0;
+  }
+}
+@keyframes ribbonInFromRight {
+  from {
+    transform: translate3d(110%, 0, 0);
+    opacity: 0;
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+@keyframes ribbonInFromLeft {
+  from {
+    transform: translate3d(-110%, 0, 0);
+    opacity: 0;
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+@keyframes ribbonFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Reduced motion: no slicing. The new digit fades in over 150ms in the same place; same layout, same cleanup. */
+@media (prefers-reduced-motion: reduce) {
+  .out {
+    display: none;
+  }
+  .in .s1,
+  .in .s2,
+  .in .s3 {
+    animation-name: ribbonFade;
+    animation-duration: 150ms;
+    animation-delay: 0ms;
+    animation-timing-function: ease-out;
+  }
+}

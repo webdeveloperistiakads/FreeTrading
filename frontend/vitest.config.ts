@@ -11,5 +11,6 @@ export default defineConfig({
       { find: "@", replacement: path.resolve(__dirname, "src") },
     ],
   },
-  test: { include: ["tests/**/*.test.ts"] },
+  esbuild: { jsx: "automatic" },
+  test: { include: ["tests/**/*.test.{ts,tsx}"] },
 });

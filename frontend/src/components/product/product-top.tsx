@@ -14,7 +14,7 @@ import { placeholders, site } from "@/config/site";
 import { useCart, useLocation } from "@/lib/stores";
 import { Money, MoneyText } from "@/components/ui/money";
 import { Photo } from "@/components/ui/photo";
-import { Countdown } from "@/components/ui/countdown";
+import { FlashCountdown } from "@/components/countdown/FlashCountdown";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Modal } from "@/components/ui/overlays";
 import { QuantityStepper, StatusChip } from "@/components/ui/primitives";
@@ -196,7 +196,7 @@ export function ProductTop({ product, seller, flashEndsAt }: { product: Product;
             {product.flash && (
               <div className="flex items-center justify-between bg-brand px-4 py-2.5 text-white">
                 <span className="flex items-center gap-1.5 text-sm font-bold"><Lightning size="1.125rem" weight="fill" aria-hidden="true" /> Flash sale</span>
-                <span className="flex items-center gap-2 text-xs font-semibold">Ends in <Countdown endsAt={flashEndsAt} size="sm" surface="onBrand" /></span>
+                <span className="flex items-center gap-2 text-xs font-semibold">Ends in <FlashCountdown endsAt={flashEndsAt} size="sm" surface="onBrand" /></span>
               </div>
             )}
             <div className="p-4">

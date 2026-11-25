@@ -12,7 +12,7 @@ import { site } from "@/config/site";
 import { formatMoney } from "@/lib/format";
 import { Money } from "@/components/ui/money";
 import { Button } from "@/components/ui/button";
-import { Countdown } from "@/components/ui/countdown";
+import { FlashCountdown } from "@/components/countdown/FlashCountdown";
 import { Photo } from "@/components/ui/photo";
 import { Accordion, Modal } from "@/components/ui/overlays";
 import { QuantityStepper, RadioCard } from "@/components/ui/primitives";
@@ -89,7 +89,7 @@ export function LandingView({ page, product, endsAt }: { page: LandingPage; prod
               <Money amount={product.price} className="text-4xl font-extrabold" />
               {product.oldPrice && <Money amount={product.oldPrice} className="text-lg text-white/60 line-through" />}
             </div>
-            <p className="mt-4 flex flex-wrap items-center gap-2 text-sm font-semibold">Offer ends in <Countdown endsAt={endsAt} size="sm" surface="onBrand" /></p>
+            <p className="mt-4 flex flex-wrap items-center gap-2 text-sm font-semibold">Offer ends in <FlashCountdown endsAt={endsAt} size="sm" surface="onBrand" /></p>
             <LiquidButton asChild variant="primary" size="none" className={`mt-6 h-14 w-full gap-2 text-lg font-bold md:w-auto md:px-10 ${scrolled ? "" : "attention-pulse"}`}>
               <a href="#order">Order now <ArrowRight size="1.375rem" aria-hidden="true" /></a>
             </LiquidButton>
