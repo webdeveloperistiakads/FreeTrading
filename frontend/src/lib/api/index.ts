@@ -33,17 +33,14 @@ export interface HomeData {
 }
 
 export async function getCategories(): Promise<Category[]> {
-  await delay();
   return categories;
 }
 
 export async function getSellers(): Promise<Seller[]> {
-  await delay();
   return sellers;
 }
 
 export async function getSeller(slug: string): Promise<Seller | null> {
-  await delay();
   return sellers.find((s) => s.slug === slug) ?? null;
 }
 
@@ -71,7 +68,6 @@ export interface ProductPage {
 }
 
 export async function getProducts({ filters = {}, sort = "best", page = 1, pageSize = 10 }: ProductQuery = {}): Promise<ProductPage> {
-  await delay();
   const q = filters.q?.trim().toLowerCase();
   let list = (filters.category === "medicine" ? allProducts : shopProducts).filter(
     (p) =>
@@ -99,25 +95,21 @@ export async function getProducts({ filters = {}, sort = "best", page = 1, pageS
 }
 
 export async function searchProducts(q: string): Promise<Product[]> {
-  await delay(80);
   const term = q.trim().toLowerCase();
   if (!term) return [];
   return shopProducts.filter((p) => p.title.toLowerCase().includes(term)).slice(0, 6);
 }
 
 export async function getProduct(slug: string): Promise<Product | null> {
-  await delay();
   return allProducts.find((p) => p.slug === slug) ?? null;
 }
 
 export async function getProductsByIds(ids: string[]): Promise<Product[]> {
-  await delay(60);
   return ids.map((id) => allProducts.find((p) => p.id === id)).filter((p): p is Product => Boolean(p));
 }
 
 /** "You may also like" under the cart: same categories as what is in the cart first, then the best sellers. */
 export async function getCartRecommendations(cartProductIds: string[], limit = 8): Promise<Product[]> {
-  await delay(100);
   const inCart = new Set(cartProductIds);
   const cats = new Set(allProducts.filter((p) => inCart.has(p.id)).map((p) => p.categorySlug));
   const pool = allProducts.filter((p) => !inCart.has(p.id) && p.images && p.images.length > 0);
@@ -126,7 +118,6 @@ export async function getCartRecommendations(cartProductIds: string[], limit = 8
 }
 
 export async function getHomeData(): Promise<HomeData> {
-  await delay();
   const flashProducts = shopProducts.filter((p) => p.flash).slice(0, 6);
   return {
     banners,
@@ -147,12 +138,10 @@ export async function getHomeData(): Promise<HomeData> {
 /* ------------------------------------------------------------------ */
 
 export async function getReviews(productId: string): Promise<Review[]> {
-  await delay();
   return reviewsFor(productId);
 }
 
 export async function getQuestions(productId: string): Promise<Question[]> {
-  await delay();
   return questionsFor(productId);
 }
 
@@ -164,7 +153,6 @@ export async function getDistricts(): Promise<District[]> {
       console.warn("Locations API failed, using mock districts", error);
     }
   }
-  await delay(60);
   return districts;
 }
 
@@ -177,7 +165,6 @@ export interface DeliveryQuote {
 }
 
 export async function getDeliveryQuote(district: string, sellerIds: string[]): Promise<DeliveryQuote> {
-  await delay(60);
   const parcels = new Set(sellerIds).size || 1;
   const perParcel = deliveryFee(district);
   return { perParcel, parcels, total: perParcel * parcels, eta: etaLabel(district), etaDates: etaRange(district) };
@@ -280,7 +267,6 @@ export async function getMyOrders(): Promise<Order[]> {
 }
 
 export async function getLandingPage(slug: string): Promise<(LandingPage & { product: Product }) | null> {
-  await delay(60);
   const page = landingPages.find((l) => l.slug === slug);
   const product = page && allProducts.find((p) => p.id === page.productId);
   return page && product ? { ...page, product } : null;

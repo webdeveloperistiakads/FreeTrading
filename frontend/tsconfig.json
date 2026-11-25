@@ -45,10 +45,12 @@
     ".next-check/types/**/*.ts",
     ".next-devcheck/types/**/*.ts",
     ".next/types/**/*.ts",
+    ".next-dev/types/**/*.ts",
     "next-env.d.ts",
     ".next-check2/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    ".next-dev"
   ]
 }

@@ -9,6 +9,9 @@ import { Breadcrumb } from "@/components/ui/overlays";
 import { GoneView } from "@/components/errors/ErrorViews";
 import removed from "../../../../../mock/removed-products.json";
 
+// Mock data today; refreshed in the background once a minute when the real API replaces it.
+export const revalidate = 60;
+
 export async function generateStaticParams() {
   return (await getAllSlugs()).products.map((slug) => ({ slug }));
 }

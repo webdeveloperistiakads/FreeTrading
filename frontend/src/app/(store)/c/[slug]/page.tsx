@@ -4,6 +4,9 @@ import { getAllSlugs, getCategories, getSellers } from "@/lib/api";
 import { Listing, PageHead } from "@/components/product/listing";
 import { Breadcrumb } from "@/components/ui/overlays";
 
+// Mock data today; refreshed in the background once a minute when the real API replaces it.
+export const revalidate = 60;
+
 export async function generateStaticParams() {
   return (await getAllSlugs()).categories.map((slug) => ({ slug }));
 }
