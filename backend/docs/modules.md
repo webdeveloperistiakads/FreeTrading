@@ -96,3 +96,15 @@ the Inside Dhaka places are set in `scripts/data/inside_dhaka.json`. Public read
 
 `audit_logs` (admin), `notifications` (notifications), `webhooks_inbox` (webhooks), `delivery_zones`
 (shipping), `divisions`, `districts`, `upazilas` (locations) and `idempotency_keys` (`app/core/idempotency.py`).
+
+## users
+
+`users`, `user_roles`, `addresses` (saved delivery addresses, soft deleted, one default each). `phone` is empty
+only for accounts made with Google. `UsersService` is the only entry point for other modules.
+
+## auth
+
+`user_sessions` (one row per logged in device; a refresh makes a new row and marks the old one `rotated`, which is
+how a stolen refresh token is noticed). One time codes are in Redis, not a table (`otp.py`). The code is texted by the
+Celery task `sms.send_sms`, queued after the commit through `core/events.py` (`auth/events.py`).
+`api/deps.py` has `get_current_user`, `get_optional_user`, `require_role(...)` and `require_seller_member`.

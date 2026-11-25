@@ -25,6 +25,7 @@ dependencies = [
     "email-validator",
     "phonenumbers",
     "sentry-sdk[fastapi]>=3.0.0",
+    "cryptography>=50.0.2",
 ]
 
 [dependency-groups]

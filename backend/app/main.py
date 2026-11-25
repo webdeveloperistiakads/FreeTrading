@@ -18,8 +18,10 @@ from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.database import engine
 from app.core.errors import ERROR_RESPONSES, register_exception_handlers
+from app.core.http_security import CsrfMiddleware, SecurityHeadersMiddleware
 from app.core.logging import RequestIdMiddleware, configure_logging, configure_sentry
 from app.core.redis import close_redis
+from app.modules.auth.events import register_event_handlers
 
 VERSION = "0.1.0"
 
@@ -73,6 +75,9 @@ def create_app() -> FastAPI:
         redoc_url=None,
         openapi_url="/openapi.json" if is_dev else None,
     )
+    # Added first = runs last (closest to the routes).
+    app.add_middleware(CsrfMiddleware)
+    app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.CORS_ORIGINS,
@@ -82,6 +87,7 @@ def create_app() -> FastAPI:
     )
     app.add_middleware(RequestIdMiddleware)
     register_exception_handlers(app)
+    register_event_handlers()
     app.include_router(api_router, prefix="/api/v1", responses=ERROR_RESPONSES)
 
     @app.get("/health", tags=["health"])

@@ -31,7 +31,7 @@ from app.modules.webhooks.router import router as webhooks_router
 api_router = APIRouter()
 
 api_router.include_router(auth_router, prefix="/auth", tags=["auth"])
-api_router.include_router(users_router, prefix="/users", tags=["users"])
+api_router.include_router(users_router, prefix="/me", tags=["me"])
 api_router.include_router(catalog_router, prefix="/catalog", tags=["catalog"])
 api_router.include_router(search_router, prefix="/search", tags=["search"])
 api_router.include_router(promotions_router, prefix="/promotions", tags=["promotions"])

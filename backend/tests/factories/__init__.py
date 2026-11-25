@@ -1,4 +1,164 @@
-"""Ready-made test users, sellers, products, orders.
+"""Ready-made test data: users, a little geography, one time codes, CSRF headers.
 
 Phase: 2
 """
+
+import itertools
+import re
+import uuid
+from dataclasses import dataclass
+
+import httpx
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.permissions import Role
+from app.modules.locations.repository import LocationsRepository
+from app.modules.locations.service import LocationsService
+from app.modules.users.models import User
+from app.modules.users.repository import UsersRepository
+from app.modules.users.service import UsersService
+
+DEFAULT_PASSWORD = "correct-horse-1"
+_counter = itertools.count(10_000_000)
+
+
+def next_phone() -> str:
+    """A fresh valid Bangladesh mobile number in E.164 form."""
+    return f"+88017{next(_counter)}"
+
+
+def users_service(session: AsyncSession) -> UsersService:
+    return UsersService(UsersRepository(session), LocationsService(LocationsRepository(session)))
+
+
+async def create_user(
+    session: AsyncSession,
+    *,
+    name: str = "Test Customer",
+    phone: str | None = None,
+    email: str | None = None,
+    password: str | None = DEFAULT_PASSWORD,
+    roles: tuple[Role, ...] = (Role.CUSTOMER,),
+    status: str = "active",
+    phone_verified: bool = True,
+) -> User:
+    user = await users_service(session).create_user(
+        name=name,
+        phone=phone or next_phone(),
+        email=email,
+        password=password,
+        phone_verified=phone_verified,
+        roles=list(roles),
+    )
+    if status != "active":
+        user.status = status
+        await session.flush()
+    return user
+
+
+@dataclass
+class Geo:
+    division_id: uuid.UUID
+    dhaka_district_id: uuid.UUID
+    other_district_id: uuid.UUID
+    other_division_id: uuid.UUID
+    north_id: uuid.UUID  # Dhaka North City Corporation (inside Dhaka)
+    savar_id: uuid.UUID  # an upazila of Dhaka district that is NOT inside Dhaka
+    other_upazila_id: uuid.UUID
+
+
+async def seed_geo(session: AsyncSession) -> Geo:
+    """Two divisions, two districts, a few upazilas and Dhaka neighbourhoods."""
+    data = {
+        "divisions": [
+            {
+                "name_en": "Dhaka",
+                "name_bn": "ঢাকা",
+                "bbs_code": "30",
+                "districts": [
+                    {
+                        "name_en": "Dhaka",
+                        "name_bn": "ঢাকা",
+                        "bbs_code": "3026",
+                        "upazilas": [{"name_en": "Savar", "name_bn": "সাভার", "bbs_code": "302656"}],
+                    }
+                ],
+            },
+            {
+                "name_en": "Chattogram",
+                "name_bn": "চট্টগ্রাম",
+                "bbs_code": "20",
+                "districts": [
+                    {
+                        "name_en": "Cumilla",
+                        "name_bn": "কুমিল্লা",
+                        "bbs_code": "2019",
+                        "upazilas": [
+                            {"name_en": "Debidwar", "name_bn": "দেবিদ্বার", "bbs_code": "201918"}
+                        ],
+                    }
+                ],
+            },
+        ]
+    }
+    inside = {
+        "extra_areas": {
+            "Dhaka": [{"name_en": "Dhaka North City Corporation", "name_bn": "ঢাকা উত্তর"}]
+        },
+        "extra_areas_inside_dhaka": True,
+    }
+    areas = {
+        "district": "Dhaka",
+        "areas": [{"name": "Uttara", "under": "Dhaka North City Corporation"}],
+    }
+    locations = LocationsService(LocationsRepository(session))
+    await locations.import_locations(data, inside, areas)
+    divisions = {d.name_en: d for d in await locations.list_divisions()}
+    dhaka = next(d for d in await locations.list_districts(divisions["Dhaka"].id))
+    cumilla = next(d for d in await locations.list_districts(divisions["Chattogram"].id))
+    dhaka_upazilas = {u.name_en: u for u in await locations.list_upazilas(dhaka.id)}
+    cumilla_upazila = (await locations.list_upazilas(cumilla.id))[0]
+    return Geo(
+        division_id=divisions["Dhaka"].id,
+        dhaka_district_id=dhaka.id,
+        other_district_id=cumilla.id,
+        other_division_id=divisions["Chattogram"].id,
+        north_id=dhaka_upazilas["Dhaka North City Corporation"].id,
+        savar_id=dhaka_upazilas["Savar"].id,
+        other_upazila_id=cumilla_upazila.id,
+    )
+
+
+def address_payload(geo: Geo, **overrides: object) -> dict[str, object]:
+    """A valid POST /me/addresses body (Uttara, Inside Dhaka)."""
+    body: dict[str, object] = {
+        "label": "Home",
+        "recipient_name": "Rafiq Hasan",
+        "phone": "01712345678",
+        "division_id": str(geo.division_id),
+        "district_id": str(geo.dhaka_district_id),
+        "upazila_id": str(geo.north_id),
+        "area": "Uttara",
+        "address_line": "House 12, Road 7, Sector 4",
+    }
+    body.update(overrides)
+    return body
+
+
+def code_from_sms(text: str) -> str:
+    match = re.search(r"code is (\d{6})", text)
+    assert match, text  # noqa: S101
+    return match.group(1)
+
+
+def last_code(outbox: list[tuple[str, str]], phone: str) -> str:
+    """The six digit code of the most recent SMS sent to this phone."""
+    for to, text in reversed(outbox):
+        if to == phone:
+            return code_from_sms(text)
+    raise AssertionError(f"no SMS was sent to {phone}")
+
+
+def csrf_headers(client: httpx.AsyncClient) -> dict[str, str]:
+    """What the website does: copy the freya_csrf cookie into the X-CSRF-Token header."""
+    return {"X-CSRF-Token": client.cookies.get("freya_csrf") or ""}

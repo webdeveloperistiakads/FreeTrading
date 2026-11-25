@@ -12,6 +12,10 @@ beat_schedule: dict[str, Any] = {
         "task": "maintenance.cleanup_idempotency_keys",
         "schedule": crontab(minute=0),
     },
+    "cleanup-sessions": {
+        "task": "maintenance.cleanup_sessions",
+        "schedule": crontab(hour=3, minute=30),
+    },
     # "weekly-payouts": {
     #     "task": "payouts.run_weekly",
     #     "schedule": crontab(day_of_week="sunday", hour=3, minute=0),

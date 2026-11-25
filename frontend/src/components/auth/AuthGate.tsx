@@ -7,7 +7,7 @@ import { ArrowRight, Handbag, Heart, Lock, Key, User, X } from "@phosphor-icons/
 import { Checkbox, PasswordInput, SegmentedTabs, SubmitButton, TextInput } from "@/components/forms";
 import { Link } from "@/lib/view-transitions";
 import { Money } from "@/components/ui/money";
-import { login, signup } from "@/lib/auth/mockApi";
+import { login, signup } from "@/lib/auth/api";
 import { useAuthStore } from "@/lib/auth/store";
 import { AuthError } from "@/lib/auth/types";
 import { GoogleButton } from "./AuthShell";
@@ -42,7 +42,7 @@ function PasswordLogin({ onDone }: { onDone: (u: Parameters<typeof finishAuth>[0
       setTimeout(() => onDone(u), 350);
     } catch (x) {
       setStatus("idle");
-      setErrs(x instanceof AuthError && x.code === "no_account" ? { id: "No account found for this number." } : { pw: "Wrong password. Try again or log in with a code." });
+      setErrs(x instanceof AuthError && x.code === "no_account" ? { id: "No account found for this number." } : { pw: x instanceof AuthError ? x.message : "Wrong password. Try again or log in with a code." });
     }
   };
   return (

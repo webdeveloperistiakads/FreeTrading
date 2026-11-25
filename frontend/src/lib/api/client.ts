@@ -1,9 +1,14 @@
 /**
  * Typed HTTP client for the Freya backend (FastAPI). Types come from the backend's OpenAPI schema:
- * run `npm run api:types` with the backend running on NEXT_PUBLIC_API_URL to refresh schema.d.ts.
- * Cookies are sent on every call (credentials: "include"); tokens never touch localStorage.
+ * run `npm run api:types` with the backend running on http://localhost:8010 to refresh schema.d.ts.
+ * Cookies are sent with every call (credentials: "include"); tokens never touch localStorage.
+ *
+ * Two jobs besides making calls:
+ *  - copies the freya_csrf cookie into the X-CSRF-Token header on every call that changes data;
+ *  - when the 15 minute login cookie ran out ("token_expired"), refreshes it once (all calls wait
+ *    for the same refresh) and repeats the call, so the shopper never notices.
  */
-import createClient from "openapi-fetch";
+import createClient, { type Middleware } from "openapi-fetch";
 import type { paths } from "./schema";
 
 /**
@@ -15,7 +20,62 @@ const DEFAULT_API_URL = process.env.NODE_ENV === "production" ? "" : "http://loc
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_URL).replace(/\/$/, "");
 export const apiEnabled = API_URL !== "";
 
+export const CSRF_COOKIE = "freya_csrf";
+
+/** The CSRF cookie is readable on purpose. Its presence also tells us "someone may be logged in". */
+export function readCookie(name: string): string | null {
+  if (typeof document === "undefined") return null;
+  const hit = document.cookie.split("; ").find((c) => c.startsWith(`${name}=`));
+  return hit ? decodeURIComponent(hit.slice(name.length + 1)) : null;
+}
+
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+let refreshing: Promise<boolean> | null = null;
+
+/** Swap the refresh cookie for new cookies. True when the session continues. */
+export function refreshSession(): Promise<boolean> {
+  refreshing ??= fetch(`${API_URL}/api/v1/auth/refresh`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "X-CSRF-Token": readCookie(CSRF_COOKIE) ?? "" },
+  })
+    // 409 = another tab refreshed a moment ago: its new cookies are already in place.
+    .then((r) => r.ok || r.status === 409)
+    .catch(() => false)
+    .finally(() => {
+      refreshing = null;
+    });
+  return refreshing;
+}
+
+const copies = new Map<string, Request>();
+
+const sessionMiddleware: Middleware = {
+  onRequest({ request, id }) {
+    if (!SAFE_METHODS.has(request.method)) {
+      const token = readCookie(CSRF_COOKIE);
+      if (token) request.headers.set("X-CSRF-Token", token);
+    }
+    copies.set(id, request.clone());
+    return request;
+  },
+  async onResponse({ request, response, id }) {
+    const copy = copies.get(id);
+    copies.delete(id);
+    if (response.status !== 401 || !copy || new URL(request.url).pathname.includes("/auth/")) return undefined;
+    const body = (await response.clone().json().catch(() => null)) as { error?: { code?: string } } | null;
+    if (body?.error?.code !== "token_expired" || !(await refreshSession())) return undefined;
+    const token = readCookie(CSRF_COOKIE);
+    if (token && !SAFE_METHODS.has(copy.method)) copy.headers.set("X-CSRF-Token", token);
+    return fetch(copy);
+  },
+  onError({ id }) {
+    copies.delete(id);
+  },
+};
+
 export const api = createClient<paths>({ baseUrl: API_URL, credentials: "include" });
+if (typeof window !== "undefined") api.use(sessionMiddleware);
 
 /** The backend's one error shape: { error: { code, message, details, request_id } }. */
 export class ApiError extends Error {
@@ -24,12 +84,13 @@ export class ApiError extends Error {
     message: string,
     public readonly status: number,
     public readonly requestId?: string | null,
+    public readonly details: Record<string, unknown> = {},
   ) {
     super(message);
   }
 }
 
 export function toApiError(error: unknown, status: number): ApiError {
-  const e = (error as { error?: { code?: string; message?: string; request_id?: string | null } } | undefined)?.error;
-  return new ApiError(e?.code ?? "unknown_error", e?.message ?? "Something went wrong.", status, e?.request_id);
+  const e = (error as { error?: { code?: string; message?: string; request_id?: string | null; details?: Record<string, unknown> } } | undefined)?.error;
+  return new ApiError(e?.code ?? "unknown_error", e?.message ?? "Something went wrong.", status, e?.request_id, e?.details);
 }

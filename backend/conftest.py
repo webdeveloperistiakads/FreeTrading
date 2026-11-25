@@ -1,12 +1,13 @@
-"""Shared test fixtures: test database, app client, fake Redis, logged in users.
+"""Shared test fixtures: test database, app client, fake Redis, SMS outbox, logged in users.
 
-Phase: 1
+Phase: 2
 """
 
 import importlib
 import os
 import pkgutil
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
+from dataclasses import dataclass
 
 import asyncpg
 import fakeredis
@@ -28,8 +29,13 @@ from app.api.deps import get_db
 from app.core import events
 from app.core.config import get_settings
 from app.core.database import Base
+from app.core.permissions import Role
 from app.core.redis import set_redis
+from app.integrations.sms.fake import FakeSmsProvider
 from app.main import create_app
+from app.modules.users.models import User
+from app.workers.tasks.sms import send_sms
+from tests.factories import DEFAULT_PASSWORD, create_user
 
 TEST_DB_NAME = "freya_test"
 
@@ -81,6 +87,38 @@ def fake_redis() -> Iterator[fakeredis.FakeAsyncRedis]:
 
 
 @pytest.fixture(autouse=True)
+def sms_outbox(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str]]:
+    """Never talk to Celery or a real SMS gateway in tests. Every SMS the app tries to send
+    through the Celery task lands in this list as (phone, text)."""
+    outbox: list[tuple[str, str]] = []
+    FakeSmsProvider.outbox.clear()
+    monkeypatch.setattr(send_sms, "delay", lambda phone, text: outbox.append((phone, text)))
+    return outbox
+
+
+class Clock:
+    """A controllable clock for rate limit tests."""
+
+    def __init__(self, now: float) -> None:
+        self.now = now
+
+    def time(self) -> float:
+        return self.now
+
+    def advance(self, seconds: float) -> None:
+        self.now += seconds
+
+
+@pytest.fixture
+def clock(monkeypatch: pytest.MonkeyPatch) -> Clock:
+    import time as real_time
+
+    fake = Clock(real_time.time())
+    monkeypatch.setattr("app.core.rate_limit.time.time", fake.time)
+    return fake
+
+
+@pytest.fixture(autouse=True)
 def clean_event_handlers() -> Iterator[None]:
     events.clear_handlers()
     yield
@@ -97,6 +135,8 @@ async def db_engine() -> AsyncIterator[AsyncEngine]:
         pytest.skip(f"test database not available: {exc}")
     engine = create_async_engine(url)
     async with engine.begin() as conn:
+        for extension in ("pgcrypto", "citext", "pg_trgm"):
+            await conn.execute(text(f"CREATE EXTENSION IF NOT EXISTS {extension}"))
         await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
     yield engine
@@ -142,7 +182,15 @@ async def client() -> AsyncIterator[httpx.AsyncClient]:
 
 @pytest_asyncio.fixture(loop_scope="session")
 async def db_client(db_session: AsyncSession) -> AsyncIterator[httpx.AsyncClient]:
-    """App client whose requests use the rolled-back test session."""
+    """App client whose requests use the rolled-back test session (no automatic CSRF header)."""
+    http = _build_client(db_session, auto_csrf=False)
+    yield http
+    await http.aclose()
+
+
+def _build_client(db_session: AsyncSession, *, auto_csrf: bool) -> httpx.AsyncClient:
+    """An app client on the rolled-back test session. auto_csrf copies the freya_csrf cookie into
+    the X-CSRF-Token header like the website does."""
     app = create_app()
 
     async def override_db() -> AsyncIterator[AsyncSession]:
@@ -150,20 +198,69 @@ async def db_client(db_session: AsyncSession) -> AsyncIterator[httpx.AsyncClient
 
     app.dependency_overrides[get_db] = override_db
     transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
-    async with httpx.AsyncClient(transport=transport, base_url="http://test") as http:
-        yield http
+    http = httpx.AsyncClient(transport=transport, base_url="http://test")
+    http.app = app  # type: ignore[attr-defined]  # so tests can override dependencies
+    if auto_csrf:
+
+        async def add_csrf(request: httpx.Request) -> None:
+            token = http.cookies.get("freya_csrf")
+            if token and request.method not in ("GET", "HEAD", "OPTIONS"):
+                request.headers["X-CSRF-Token"] = token
+
+        http.event_hooks["request"].append(add_csrf)
+    return http
 
 
-@pytest.fixture
-def customer_user() -> None:
-    pytest.skip("Phase 2: logged in customer")
+@pytest_asyncio.fixture(loop_scope="session")
+async def new_client(
+    db_session: AsyncSession,
+) -> AsyncIterator[Callable[[], httpx.AsyncClient]]:
+    """Make more clients (for example a second device). Each has its own cookies."""
+    made: list[httpx.AsyncClient] = []
+
+    def factory() -> httpx.AsyncClient:
+        http = _build_client(db_session, auto_csrf=True)
+        made.append(http)
+        return http
+
+    yield factory
+    for http in made:
+        await http.aclose()
 
 
-@pytest.fixture
-def seller_user() -> None:
-    pytest.skip("Phase 2: logged in seller")
+@dataclass
+class LoggedIn:
+    """A real user who logged in through POST /auth/login. `client` carries the cookies."""
+
+    user: User
+    password: str
+    client: httpx.AsyncClient
 
 
-@pytest.fixture
-def admin_user() -> None:
-    pytest.skip("Phase 2: logged in admin")
+async def _logged_in(db_session: AsyncSession, role: Role) -> AsyncIterator[LoggedIn]:
+    user = await create_user(db_session, roles=(role,))
+    http = _build_client(db_session, auto_csrf=True)
+    response = await http.post(
+        "/api/v1/auth/login", json={"identifier": user.phone, "password": DEFAULT_PASSWORD}
+    )
+    assert response.status_code == 200, response.text  # noqa: S101
+    yield LoggedIn(user=user, password=DEFAULT_PASSWORD, client=http)
+    await http.aclose()
+
+
+@pytest_asyncio.fixture(loop_scope="session")
+async def customer_user(db_session: AsyncSession) -> AsyncIterator[LoggedIn]:
+    async for item in _logged_in(db_session, Role.CUSTOMER):
+        yield item
+
+
+@pytest_asyncio.fixture(loop_scope="session")
+async def seller_user(db_session: AsyncSession) -> AsyncIterator[LoggedIn]:
+    async for item in _logged_in(db_session, Role.SELLER_OWNER):
+        yield item
+
+
+@pytest_asyncio.fixture(loop_scope="session")
+async def admin_user(db_session: AsyncSession) -> AsyncIterator[LoggedIn]:
+    async for item in _logged_in(db_session, Role.ADMIN):
+        yield item

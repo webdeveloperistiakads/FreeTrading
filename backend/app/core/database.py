@@ -6,7 +6,9 @@ Phase: 1
 import uuid
 from collections.abc import AsyncIterator
 from datetime import datetime
+from typing import Annotated
 
+from fastapi import Depends
 from sqlalchemy import DateTime, MetaData, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.ext.asyncio import (
@@ -77,3 +79,6 @@ async def get_db() -> AsyncIterator[AsyncSession]:
             raise
         else:
             await events.flush(collector)
+
+
+DbSession = Annotated[AsyncSession, Depends(get_db, scope="function")]

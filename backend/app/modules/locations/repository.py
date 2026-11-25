@@ -35,6 +35,27 @@ class LocationsRepository:
             query = query.where(Area.upazila_id == upazila_id)
         return list((await self.session.execute(query)).scalars())
 
+    async def get_district(self, district_id: uuid.UUID) -> District | None:
+        return (
+            await self.session.execute(select(District).where(District.id == district_id))
+        ).scalar_one_or_none()
+
+    async def get_upazila(self, upazila_id: uuid.UUID) -> Upazila | None:
+        return (
+            await self.session.execute(select(Upazila).where(Upazila.id == upazila_id))
+        ).scalar_one_or_none()
+
+    async def area_inside_dhaka(self, name: str, upazila_id: uuid.UUID | None) -> bool:
+        """True when an active Inside Dhaka area has this name (under this upazila if given)."""
+        query = select(Area.id).where(
+            func.lower(Area.name) == name.lower(),
+            Area.is_active.is_(True),
+            Area.is_inside_dhaka.is_(True),
+        )
+        if upazila_id is not None:
+            query = query.where(Area.upazila_id == upazila_id)
+        return (await self.session.execute(query.limit(1))).first() is not None
+
     async def get_area(self, area_id: uuid.UUID) -> Area | None:
         return (
             await self.session.execute(select(Area).where(Area.id == area_id))

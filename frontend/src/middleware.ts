@@ -20,7 +20,10 @@ export function middleware(req: NextRequest) {
   }
 
   // Only these need an account. Everything else (browse, search, products, Medicine, help, track order) stays open.
-  if (/^\/(checkout|cart|account|orders|invoices|wishlist)(\/|$)/.test(pathname) && !req.cookies.get("freya-session")) {
+  // The login cookie (freya_access) lasts 15 minutes, the CSRF cookie as long as the 30 day session. A page
+  // is let in with either: with only the CSRF cookie the page refreshes the login on load (see AuthProvider).
+  const loggedIn = req.cookies.has("freya_access") || req.cookies.has("freya_csrf");
+  if (/^\/(checkout|cart|account|orders|invoices|wishlist)(\/|$)/.test(pathname) && !loggedIn) {
     const url = req.nextUrl.clone();
     url.pathname = "/login";
     url.search = `?next=${encodeURIComponent(pathname + req.nextUrl.search)}`;

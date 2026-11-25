@@ -7,7 +7,7 @@ import { z } from "zod";
 import { ArrowRight, Check, DeviceMobile, EnvelopeSimple, ShieldCheck, User } from "@phosphor-icons/react";
 import { Link } from "@/lib/view-transitions";
 import { Button, Checkbox, FormSuccess, PasswordInput, PhoneInput, SubmitButton, TextInput, useFormKit } from "@/components/forms";
-import { requestOtp, signup } from "@/lib/auth/mockApi";
+import { requestOtp, signup } from "@/lib/auth/api";
 import { AuthError } from "@/lib/auth/types";
 import type { PendingResult } from "@/lib/auth/pendingAction";
 import { readPending } from "@/lib/auth/pendingAction";

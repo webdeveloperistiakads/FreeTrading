@@ -65,6 +65,31 @@ class LocationsService:
         area = await self.repo.get_area(area_id)
         return None if area is None else area.is_inside_dhaka
 
+    async def location_chain_is_valid(
+        self, division_id: uuid.UUID, district_id: uuid.UUID, upazila_id: uuid.UUID | None
+    ) -> bool:
+        """The district belongs to the division and the upazila (if given) to the district."""
+        district = await self.repo.get_district(district_id)
+        if district is None or district.division_id != division_id:
+            return False
+        if upazila_id is None:
+            return True
+        upazila = await self.repo.get_upazila(upazila_id)
+        return upazila is not None and upazila.district_id == district_id
+
+    async def is_delivery_inside_dhaka(
+        self, district_id: uuid.UUID, upazila_id: uuid.UUID | None, area: str
+    ) -> bool:
+        """Inside Dhaka when the district or upazila is flagged, or the area is a Dhaka one."""
+        district = await self.repo.get_district(district_id)
+        if district is not None and district.is_inside_dhaka:
+            return True
+        if upazila_id is not None:
+            upazila = await self.repo.get_upazila(upazila_id)
+            if upazila is not None and upazila.is_inside_dhaka:
+                return True
+        return await self.repo.area_inside_dhaka(area, upazila_id)
+
     async def is_inside_dhaka(self, upazila_id: uuid.UUID) -> bool:
         """True when the upazila (or area), or its whole district, counts as Inside Dhaka."""
         found = await self.repo.get_upazila_with_district(upazila_id)

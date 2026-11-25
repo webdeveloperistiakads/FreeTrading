@@ -57,3 +57,39 @@ Names come in English (`name_en`, used on the site) and Bangla (`name_bn`).
 ## Auth
 
 httpOnly cookies for access and refresh tokens (Phase 2).
+
+## Accounts (Phase 2)
+
+Everything under `/api/v1/auth` is public and rate limited. Everything under `/api/v1/me` needs a login.
+
+**Cookies** (all SameSite=Lax; `COOKIE_DOMAIN` and `COOKIE_SECURE` come from settings, `localhost` means a host-only cookie):
+
+| Cookie | Who can read it | Path | Lives |
+| --- | --- | --- | --- |
+| `freya_access` (signed token) | server only (httpOnly) | `/` | 15 minutes |
+| `freya_refresh` (random, stored hashed) | server only (httpOnly) | `/api/v1/auth` | 30 days, or until the browser closes when `remember_me` is false |
+| `freya_csrf` | JavaScript | `/` | same as refresh |
+
+**CSRF.** A call that changes data (not GET/HEAD/OPTIONS) and carries a login cookie must send the
+`freya_csrf` value in the `X-CSRF-Token` header, else `403 csrf_failed`. `GET /auth/csrf` issues a fresh one.
+Provider callbacks under `/webhooks` are not checked. Every answer has `X-Content-Type-Options`,
+`Referrer-Policy`, `frame-ancestors 'none'` (and HSTS when cookies are Secure).
+
+| Endpoint | What it does / errors |
+| --- | --- |
+| `POST /auth/otp/request {phone, purpose}` | purpose `login`, `signup`, `reset_password`. 3 per phone per 15 min, 10 per IP per hour, 60 s between sends (`429 rate_limited` + `Retry-After`). `404 no_account` (login), `409 phone_taken` (signup). Reset never reveals whether the number has an account. |
+| `POST /auth/otp/verify {phone, code, purpose}` | login: logs in. signup: returns `signup_token` (10 min, single use). reset_password: only checks the code (used up by `/password/reset`). `400 wrong_code` (`details.attempts_left`), `400 code_expired`, 5 wrong codes: code deleted, phone blocked 10 min, `429 too_many_tries`. |
+| `POST /auth/signup` | `name` (2-60 letters), `phone`, `email?`, `password?` (8+), `marketing_sms`, `accepted_terms` (must be true), `signup_token`. Creates a customer and logs in. `409 email_taken`. |
+| `POST /auth/login {identifier, password, remember_me}` | identifier is phone or email. 5 tries per identifier per 15 min. `404 no_account`, `401 wrong_password`, `400 no_password`, `403 account_blocked`. |
+| `POST /auth/refresh` | Rotates the refresh cookie. An old token coming back after 10 seconds ends every session of that person (`401 session_revoked`). Within 10 seconds `409 refresh_in_progress` (a second tab). |
+| `POST /auth/logout`, `POST /auth/logout-all` | This device / every device. |
+| `POST /auth/password/forgot {phone}`, `POST /auth/password/reset {phone, code, new_password}` | Reset logs in and ends all other sessions. |
+| `POST /auth/google {id_token}` | Behind `GOOGLE_ENABLED` (else `404 google_disabled`). Links only by a verified email; a new account has no phone (`phone_verified: false`). |
+| `GET /me`, `PATCH /me {name, email, marketing_sms}`, `PATCH /me/preferences {theme_pref}` | The profile. |
+| `POST /me/password {current_password?, new_password}` | Current password needed only if one is set. Ends the other sessions. |
+| `GET/POST /me/addresses`, `PATCH/DELETE /me/addresses/{id}`, `POST /me/addresses/{id}/default` | Up to 10 saved addresses. The first is the default. Phone must be a Bangladesh mobile. Answers include `delivery_zone` (`inside_dhaka` / `outside_dhaka`). `422 invalid_location` when division, district and upazila do not match. |
+| `GET /me/sessions`, `DELETE /me/sessions/{id}` | Devices that are logged in. |
+| `GET /admin/ping` | Admin only (`403` for others). The real admin routes come in Phase 6. |
+
+In development set `DEV_FIXED_OTP=123456` in `.env` so every code is 123456 (refused outside development).
+Codes live in Redis, so Redis must be running for login by code.

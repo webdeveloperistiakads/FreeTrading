@@ -7,7 +7,7 @@ import { z } from "zod";
 import { ArrowRight, Key, Phone, User } from "@phosphor-icons/react";
 import { Link } from "@/lib/view-transitions";
 import { Checkbox, PasswordInput, SegmentedTabs, SubmitButton, TextInput, useFormKit } from "@/components/forms";
-import { login } from "@/lib/auth/mockApi";
+import { login } from "@/lib/auth/api";
 import { AuthError } from "@/lib/auth/types";
 import { phoneOrEmail } from "@/lib/validation";
 import { AuthLockup, AuthShell, GoogleButton } from "./AuthShell";
@@ -28,7 +28,7 @@ function PasswordForm({ onDone }: { onDone: (u: Awaited<ReturnType<typeof login>
       } catch (x) {
         if (x instanceof AuthError) {
           if (x.code === "no_account") { setNoAccount(true); form.setError("id", { message: "No account found for this number." }); }
-          else form.setError("pw", { message: "Wrong password. Try again or log in with a code." });
+          else form.setError("pw", { message: x.message });
         }
         throw x;
       }
