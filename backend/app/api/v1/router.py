@@ -1,0 +1,52 @@
+"""Collects every module router under /api/v1.
+
+Phase: 1
+"""
+
+from fastapi import APIRouter
+
+from app.modules.admin.router import router as admin_router
+from app.modules.auth.router import router as auth_router
+from app.modules.cart.router import router as cart_router
+from app.modules.catalog.router import router as catalog_router
+from app.modules.checkout.router import router as checkout_router
+from app.modules.content.router import router as content_router
+from app.modules.engagement.router import router as engagement_router
+from app.modules.invoices.router import router as invoices_router
+from app.modules.ledger.router import router as ledger_router
+from app.modules.notifications.router import router as notifications_router
+from app.modules.orders.router import router as orders_router
+from app.modules.payments.router import router as payments_router
+from app.modules.pharmacy.router import router as pharmacy_router
+from app.modules.promotions.router import router as promotions_router
+from app.modules.returns.router import router as returns_router
+from app.modules.search.router import router as search_router
+from app.modules.sellers.router import router as sellers_router
+from app.modules.shipping.router import router as shipping_router
+from app.modules.support.router import router as support_router
+from app.modules.users.router import router as users_router
+from app.modules.webhooks.router import router as webhooks_router
+
+api_router = APIRouter()
+
+api_router.include_router(auth_router, prefix="/auth", tags=["auth"])
+api_router.include_router(users_router, prefix="/users", tags=["users"])
+api_router.include_router(catalog_router, prefix="/catalog", tags=["catalog"])
+api_router.include_router(search_router, prefix="/search", tags=["search"])
+api_router.include_router(promotions_router, prefix="/promotions", tags=["promotions"])
+api_router.include_router(cart_router, prefix="/cart", tags=["cart"])
+api_router.include_router(checkout_router, prefix="/checkout", tags=["checkout"])
+api_router.include_router(orders_router, prefix="/orders", tags=["orders"])
+api_router.include_router(shipping_router, prefix="/shipping", tags=["shipping"])
+api_router.include_router(payments_router, prefix="/payments", tags=["payments"])
+api_router.include_router(returns_router, prefix="/returns", tags=["returns"])
+api_router.include_router(sellers_router, prefix="/sellers", tags=["sellers"])
+api_router.include_router(ledger_router, prefix="/ledger", tags=["ledger"])
+api_router.include_router(pharmacy_router, prefix="/pharmacy", tags=["pharmacy"])
+api_router.include_router(engagement_router, prefix="/engagement", tags=["engagement"])
+api_router.include_router(support_router, prefix="/support", tags=["support"])
+api_router.include_router(content_router, prefix="/content", tags=["content"])
+api_router.include_router(invoices_router, prefix="/invoices", tags=["invoices"])
+api_router.include_router(notifications_router, prefix="/notifications", tags=["notifications"])
+api_router.include_router(admin_router, prefix="/admin", tags=["admin"])
+api_router.include_router(webhooks_router, prefix="/webhooks", tags=["webhooks"])

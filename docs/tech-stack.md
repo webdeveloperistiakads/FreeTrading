@@ -1,24 +1,29 @@
 # Tech Stack
 
-Languages, frameworks and tooling. The repository has **no manifests** (`package.json`, `composer.json`), so nothing is installed or version-pinned. Everything below is **Planned**, taken from the owner's instructions.
-
 | Area | Technology | Status |
 | --- | --- | --- |
-| Frontend framework | Next.js (React, TypeScript expected) | Planned |
-| Styling | Tailwind CSS | Planned |
+| Frontend framework | Next.js (React, TypeScript) | Implemented |
+| Styling | Tailwind CSS | Implemented |
 | UI components | shadcn/ui | Planned |
-| Backend framework | Laravel (PHP) | Planned |
-| Database | PostgreSQL | Planned |
+| Backend language | Python 3.12 (pinned with `uv python pin 3.12`) | Skeleton |
+| Backend framework | FastAPI, Pydantic v2 | Skeleton |
+| ORM and migrations | SQLAlchemy 2 (async) + asyncpg, Alembic | Skeleton |
+| Database | PostgreSQL 16 | Skeleton |
+| Cache, rate limits, queue broker | Redis 7 | Skeleton |
+| Background jobs | Celery (Redis broker) | Skeleton |
+| Search | Meilisearch | Planned (Phase 3) |
+| File storage | S3 / Cloudflare R2 (MinIO locally) | Planned (Phase 3) |
+| Backend packages | uv | Implemented |
+| Backend quality | ruff, mypy (strict), pytest | Implemented |
+| Containers | Docker, docker-compose | Written, not yet run |
 
 ## Hints in the repository
 
-`.gitignore` ignores `.next/`, `node_modules/`, `*.tsbuildinfo` and `.env.vercel.example`. This is consistent with Next.js and npm, and possibly Vercel hosting, but it is only a hint. It does not confirm a package manager or host.
+`.gitignore` ignores `.next/`, `node_modules/`, `*.tsbuildinfo` and `.env.vercel.example`, consistent with Next.js and possibly Vercel hosting.
 
 ## Open decisions
 
-- Package managers (npm, pnpm, yarn, or others) and the Node.js and PHP versions.
-- Whether TypeScript strict mode, ESLint and Prettier (frontend) and Pint or PHPStan (backend) are used.
-- Test frameworks (see [folder.md](folder.md) for test locations).
+- Frontend package manager and Node version.
 - Hosting and deployment target.
 
-Record outcomes in [decisions.md](decisions.md). Add version requirements only after a manifest specifies them. Add commands only after they exist.
+Record outcomes in [decisions.md](decisions.md).

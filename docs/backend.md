@@ -1,35 +1,35 @@
 # Backend
 
-Where backend, API and database work belongs. The backend is **Planned**: only empty directories exist under `backend/` (see [folder.md](folder.md)). Laravel is not installed, so there is no entry point, route file, migration or test.
+The Python API in `backend/`. Status: **Skeleton Implemented** (folders, settings, tooling, `/health`, core helpers, fake integrations). Business logic arrives phase by phase. Full details live in `backend/README.md` and `backend/docs/` (architecture, modules, api, runbook).
 
-## Layers (directories Implemented, empty)
+## Layers
 
 | Concern | Location |
 | --- | --- |
-| Routes | `backend/routes/` |
-| API controllers (v1) | `backend/app/Http/Controllers/Api/V1/` |
-| Request validation | `backend/app/Http/Requests/` |
-| Response shaping | `backend/app/Http/Resources/` |
-| Middleware | `backend/app/Http/Middleware/` |
-| Authorization | `backend/app/Policies/` |
-| Data models | `backend/app/Models/` |
-| Migrations, seeders, factories | `backend/database/migrations/`, `seeders/`, `factories/` |
-| Tests | `backend/tests/Feature/`, `backend/tests/Unit/` |
+| App entry, middleware, health | `backend/app/main.py` |
+| HTTP routing (`/api/v1`), shared dependencies | `backend/app/api/` |
+| Shared building blocks (config, database, errors, logging, money, pagination) | `backend/app/core/` |
+| Business areas, one folder each (router, schemas, models, repository, service) | `backend/app/modules/` |
+| Outside services behind interfaces (SMS, couriers, payments, storage, email, search) | `backend/app/integrations/` |
+| Background jobs (Celery) | `backend/app/workers/` |
+| Database migrations (Alembic) | `backend/migrations/` |
+| Tests | `backend/tests/` and `tests/` inside each module |
 
-The `Api/V1` folder reflects the owner's choice of a versioned API under Laravel. Authentication, pagination and error format for the API are undecided.
+## Rules
 
-## Adding a backend feature (Proposed)
+Router handles HTTP only; business rules live in `service.py`; queries live in `repository.py`; modules call each other only through `service.py`; money is an integer in poisha; times are UTC; slow work goes to Celery; every database change is an Alembic migration. See `backend/docs/architecture.md`.
 
-1. Migration in `backend/database/migrations/`, plus a model in `backend/app/Models/`.
-2. Form request for validation and a policy for authorization.
-3. Controller in `Api/V1/`, a resource for the response, and a route in `backend/routes/`.
-4. Feature tests in `backend/tests/Feature/`; unit tests in `Unit/` for isolated logic.
-5. Keep thin controllers. Add a `backend/app/Services/` folder (not created) only if business logic outgrows controllers and models.
+## Adding a backend feature
+
+1. Pick the module in `backend/app/modules/` (or copy `_template/` for a new one and register it).
+2. Add models in `models.py`, then create a migration: `make migration name=...`.
+3. Add queries to `repository.py`, rules to `service.py`, schemas to `schemas.py`, endpoints to `router.py`.
+4. Add tests in the module's `tests/`.
 
 ## Database
 
-PostgreSQL is **Planned**. Schema changes go through migrations only. Seed data and factories belong in `backend/database/`. Tenant isolation is an open decision ([architecture.md](architecture.md)).
+PostgreSQL 16, accessed through async SQLAlchemy 2 with Alembic migrations. Schema changes go through migrations only.
 
 ## Open decisions
 
-API authentication, error and pagination conventions, queue and job use, and the multi-company data model. See [decisions.md](decisions.md).
+Multi-company data model and tenant isolation. See [decisions.md](decisions.md).

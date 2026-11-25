@@ -14,7 +14,7 @@ Not documented in the repository. The project name is "Freya Trading"; the works
 
 **Planned** (from the owner's instructions, not from repository files):
 
-- A web application with a Next.js frontend and a Laravel backend/API, using PostgreSQL. See [tech-stack.md](tech-stack.md).
+- A web application with a Next.js frontend and a Python (FastAPI) backend/API, using PostgreSQL. See [tech-stack.md](tech-stack.md).
 - A multi-company application (several companies in one system). See [architecture.md](architecture.md).
 - Candidate modules: authentication, accounts, companies, employees, departments, designations. The owner described these in an earlier instruction as examples; scope is not confirmed in the repository.
 
