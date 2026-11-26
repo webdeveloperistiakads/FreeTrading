@@ -38,3 +38,23 @@ class FlashSoldOut(PromotionsError):
         super().__init__(
             "sold_out", message, 409, {"variant_id": str(variant_id), "available": left}
         )
+
+
+class FlashSaleNotFound(PromotionsError):
+    def __init__(self) -> None:
+        super().__init__("flash_sale_not_found", "That flash sale does not exist.", 404)
+
+
+class CouponNotFound(PromotionsError):
+    def __init__(self) -> None:
+        super().__init__("coupon_not_found", "That voucher does not exist.", 404)
+
+
+class CouponCodeTaken(PromotionsError):
+    def __init__(self) -> None:
+        super().__init__("coupon_code_taken", "Another voucher already has this code.", 409)
+
+
+class InvalidPromotion(PromotionsError):
+    def __init__(self, message: str) -> None:
+        super().__init__("invalid_promotion", message, 400)

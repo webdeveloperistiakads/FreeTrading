@@ -237,3 +237,48 @@ class SellableVariant(BaseModel):
     active: bool
     needs_prescription: bool
     return_days: int
+
+
+class CategoryAdminIn(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    slug: str = Field(min_length=2, max_length=120, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+    parent_id: uuid.UUID | None = None
+    icon_key: str | None = Field(default=None, max_length=60)
+    image_key: str | None = Field(default=None, max_length=255, pattern=r"^images/[\w./-]+$")
+    tint: str = Field(default="sand", max_length=20)
+    show_in_nav: bool = False
+    sort_order: int = Field(default=0, ge=0, le=10_000)
+    is_active: bool = True
+
+
+class CategoryAdminOut(CategoryAdminIn):
+    id: uuid.UUID
+    product_count: int
+
+
+class BrandAdminIn(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    slug: str = Field(min_length=2, max_length=120, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+    logo_key: str | None = Field(default=None, max_length=255, pattern=r"^images/[\w./-]+$")
+
+
+class BrandAdminOut(BrandAdminIn):
+    id: uuid.UUID
+    product_count: int
+
+
+class ProductReasonIn(BaseModel):
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class AdminProductRow(BaseModel):
+    id: uuid.UUID
+    name: str
+    slug: str
+    status: str
+    seller_id: uuid.UUID
+    shop_name: str
+    price_poisha: int
+    price_display: str
+    image_url: str | None
+    updated_at: datetime

@@ -43,7 +43,12 @@ from app.modules.shipping.exceptions import (
 from app.modules.shipping.labels import label_html
 from app.modules.shipping.models import OPEN_STATUSES, Shipment, ShipmentEvent
 from app.modules.shipping.repository import ShippingRepository
-from app.modules.shipping.schemas import COURIER_LABELS, LabelLinkOut, ShipmentOut
+from app.modules.shipping.schemas import (
+    COURIER_LABELS,
+    BookingCost,
+    LabelLinkOut,
+    ShipmentOut,
+)
 
 if TYPE_CHECKING:
     from app.modules.catalog.service import CatalogService
@@ -96,6 +101,13 @@ class ShippingService:
 
     async def zone_key_for(self, inside_dhaka: bool) -> str:
         return INSIDE_DHAKA if inside_dhaka else OUTSIDE_DHAKA
+
+    async def booking_cost(self, seller_order_id: uuid.UUID) -> BookingCost | None:
+        """Who carried a parcel and what it cost. None when no courier was ever booked."""
+        row = await self.repo.for_parcel(seller_order_id)
+        if row is None or row.status == "cancelled" or not row.tracking_code:
+            return None
+        return BookingCost(courier=row.courier, delivery_charge_poisha=row.delivery_charge_poisha)
 
 
 SHIPMENT_REQUESTED = "shipment_requested"

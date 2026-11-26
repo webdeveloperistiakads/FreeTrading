@@ -66,3 +66,8 @@ class WebhookOk(BaseModel):
 
 class ShipmentRef(BaseModel):
     shipment_id: uuid.UUID
+
+
+class BookingCost(BaseModel):
+    courier: str
+    delivery_charge_poisha: int

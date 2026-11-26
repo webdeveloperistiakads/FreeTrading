@@ -130,3 +130,25 @@ class PromotionsRepository:
         await self.session.execute(
             delete(CouponRedemption).where(CouponRedemption.order_id == order_id)
         )
+
+    # ------------------------------------------------------------------ admin
+    async def all_sales(self) -> list[FlashSale]:
+        query = select(FlashSale).order_by(FlashSale.starts_at.desc(), FlashSale.id)
+        return list((await self.session.execute(query.limit(200))).scalars())
+
+    async def sale(self, sale_id: uuid.UUID) -> FlashSale | None:
+        return await self.session.get(FlashSale, sale_id, with_for_update=True)
+
+    async def remove_item(self, item: FlashSaleItem) -> None:
+        await self.session.delete(item)
+        await self.session.flush()
+
+    async def all_coupons(self) -> list[Coupon]:
+        query = select(Coupon).order_by(Coupon.created_at.desc(), Coupon.code)
+        return list((await self.session.execute(query.limit(500))).scalars())
+
+    async def coupon(self, coupon_id: uuid.UUID) -> Coupon | None:
+        return await self.session.get(Coupon, coupon_id, with_for_update=True)
+
+    async def flush(self) -> None:
+        await self.session.flush()

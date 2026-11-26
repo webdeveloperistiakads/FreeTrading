@@ -8,7 +8,9 @@ from typing import Annotated
 from fastapi import Depends
 
 from app.core.database import DbSession
+from app.modules.admin.dependencies import build_admin_service
 from app.modules.catalog.dependencies import build_catalog_service
+from app.modules.content.admin_service import ContentAdminService
 from app.modules.content.repository import ContentRepository
 from app.modules.content.service import ContentService
 from app.modules.promotions.repository import PromotionsRepository
@@ -24,3 +26,10 @@ def get_content_service(session: DbSession) -> ContentService:
 
 
 ContentSvc = Annotated[ContentService, Depends(get_content_service)]
+
+
+def get_content_admin(session: DbSession) -> ContentAdminService:
+    return ContentAdminService(ContentRepository(session), build_admin_service(session))
+
+
+ContentAdmin = Annotated[ContentAdminService, Depends(get_content_admin)]

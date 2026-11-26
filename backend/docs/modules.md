@@ -46,7 +46,8 @@ Payments and refunds (COD now, bKash and Nagad later).
 
 ## returns
 
-Return requests, pickup, refund decisions.
+`refunds` (Phase 6): an admin refunds a delivered item that came back; paying it charges the shop's ledger.
+Customer return requests and pickup are Phase 7.
 
 ## sellers
 
@@ -57,7 +58,8 @@ Plans and subscriptions are a later phase.
 
 ## ledger
 
-Seller money: sales, commission, fees, balance, payouts.
+`seller_ledger_entries` (never changed or removed) and `payouts`. `LedgerService` writes delivery entries,
+balances, weekly payouts, plan fees and corrections. Plans and subscriptions live in `sellers`.
 
 ## pharmacy
 
@@ -85,7 +87,8 @@ SMS and email messages, templates, delivery log.
 
 ## admin
 
-Admin only endpoints: KYC review, moderation, reports, audit log.
+The audit log and reports. Each module keeps its own admin endpoints in `admin_router.py`, with the
+rules in `admin_service.py` (or `service.py`).
 
 ## webhooks
 

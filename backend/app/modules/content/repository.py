@@ -3,6 +3,7 @@
 Phase: 3
 """
 
+import uuid
 from datetime import datetime
 from typing import Any
 
@@ -52,7 +53,7 @@ class ContentRepository:
     async def sections(self) -> list[HomeSection]:
         query = (
             select(HomeSection)
-            .where(HomeSection.is_active.is_(True))
+            .where(HomeSection.is_active.is_(True), HomeSection.deleted_at.is_(None))
             .order_by(HomeSection.sort_order)
         )
         return list((await self.session.execute(query)).scalars())
@@ -60,4 +61,36 @@ class ContentRepository:
     async def replace_sections(self, sections: list[HomeSection]) -> None:
         await self.session.execute(delete(HomeSection))
         self.session.add_all(sections)
+        await self.session.flush()
+
+    # ------------------------------------------------------------------ admin
+    async def all_pages(self) -> list[Page]:
+        return list((await self.session.execute(select(Page).order_by(Page.slug))).scalars())
+
+    async def all_banners(self) -> list[Banner]:
+        query = (
+            select(Banner)
+            .where(Banner.deleted_at.is_(None))
+            .order_by(Banner.placement, Banner.sort_order, Banner.created_at)
+        )
+        return list((await self.session.execute(query)).scalars())
+
+    async def banner(self, banner_id: uuid.UUID) -> Banner | None:
+        row = await self.session.get(Banner, banner_id)
+        return row if row is not None and row.deleted_at is None else None
+
+    async def all_sections(self) -> list[HomeSection]:
+        query = (
+            select(HomeSection)
+            .where(HomeSection.deleted_at.is_(None))
+            .order_by(HomeSection.sort_order, HomeSection.created_at)
+        )
+        return list((await self.session.execute(query)).scalars())
+
+    async def section(self, section_id: uuid.UUID) -> HomeSection | None:
+        row = await self.session.get(HomeSection, section_id)
+        return row if row is not None and row.deleted_at is None else None
+
+    async def add_row(self, row: Banner | HomeSection) -> None:
+        self.session.add(row)
         await self.session.flush()

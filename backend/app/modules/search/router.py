@@ -2,14 +2,14 @@
 
 Phase: 3
 
-Public. 30 requests per 10 seconds per IP.
+Public. 30 requests per 10 seconds per IP (the website's own server is not counted).
 """
 
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
 
-from app.core.rate_limit import client_ip, limit
+from app.core.rate_limit import client_ip, is_site_server, limit
 from app.integrations.search.base import SearchQuery
 from app.modules.search.dependencies import SearchSvc
 from app.modules.search.schemas import SearchPage, SearchSort, SuggestOut
@@ -17,6 +17,11 @@ from app.modules.search.schemas import SearchPage, SearchSort, SuggestOut
 router = APIRouter()
 
 # Endpoints only read the request, call the service and return a schema. No database code here.
+
+
+async def _limit_visitors(request: Request) -> None:
+    if not is_site_server(request):
+        await limit(f"search:{client_ip(request)}", 30, 10)
 
 
 @router.get("", response_model=SearchPage, summary="Search products (typos allowed)")
@@ -37,7 +42,7 @@ async def search(
     page: Annotated[int, Query(ge=1, le=500)] = 1,
     limit_: Annotated[int, Query(alias="limit", ge=1, le=100)] = 20,
 ) -> SearchPage:
-    await limit(f"search:{client_ip(request)}", 30, 10)
+    await _limit_visitors(request)
     return await service.search(
         SearchQuery(
             q=q.strip(),
@@ -63,5 +68,5 @@ async def search(
 async def suggest(
     request: Request, service: SearchSvc, q: Annotated[str, Query(max_length=100)] = ""
 ) -> SuggestOut:
-    await limit(f"search:{client_ip(request)}", 30, 10)
+    await _limit_visitors(request)
     return await service.suggest(q)

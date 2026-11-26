@@ -7,8 +7,11 @@ from functools import lru_cache
 from typing import Annotated, Self
 from urllib.parse import urlsplit
 
-from pydantic import field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+# Only accepted when ENV=development. The frontend uses the same text for a local API.
+LOCAL_RENDER_KEY = "freya-local-page-builds-only"
 
 
 class Settings(BaseSettings):
@@ -88,12 +91,16 @@ class Settings(BaseSettings):
     PAYMENT_NAGAD_ENABLED: bool = False
 
     # Placeholders until the owner confirms the real values.
-    RETURN_WINDOW_DAYS: int = 7
-    MIN_PAYOUT_POISHA: int = 50_000
+    RETURN_WINDOW_DAYS: int = Field(default=7, ge=0, le=90)
+    MIN_PAYOUT_POISHA: int = Field(default=50_000, ge=1)
     PAYOUT_WEEKDAY: str = "sunday"
     INSIDE_DHAKA_FEE_POISHA: int = 6000
     OUTSIDE_DHAKA_FEE_POISHA: int = 12000
-    DEFAULT_COMMISSION_BPS: int = 1000
+    DEFAULT_COMMISSION_BPS: int = Field(default=1000, ge=0, le=10_000)
+    # The website's own server sends this key with its page requests (header X-Freya-Server-Key)
+    # so that building pages is never rate limited. The same value goes into the frontend's
+    # SERVER_RENDER_KEY. In development a fixed local value is used when empty.
+    SERVER_RENDER_KEY: str = ""
     # The public address of the site, as customers read it (SMS, invoices, emails, links). The one
     # place the backend knows a domain. FRONTEND_URL is where the website runs (CORS, pictures).
     SITE_URL: str = "https://freyatradingbd.com"
@@ -126,9 +133,24 @@ class Settings(BaseSettings):
     def email_from(self) -> str:
         return self.EMAIL_FROM or f"no-reply@{self.site_domain}"
 
+    @property
+    def server_render_key(self) -> str:
+        if self.SERVER_RENDER_KEY:
+            return self.SERVER_RENDER_KEY
+        return LOCAL_RENDER_KEY if self.ENV == "development" else ""
+
     def site_link(self, path: str) -> str:
         """A full public link, for example site_link("/track")."""
         return f"{self.SITE_URL.rstrip('/')}/{path.lstrip('/')}"
+
+    @field_validator("PAYOUT_WEEKDAY")
+    @classmethod
+    def _weekday(cls, value: str) -> str:
+        day = value.strip().lower()
+        days = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+        if day not in days:
+            raise ValueError("PAYOUT_WEEKDAY must be a day of the week, for example sunday")
+        return day
 
     @field_validator("SITE_URL")
     @classmethod
@@ -144,6 +166,9 @@ class Settings(BaseSettings):
         if self.ENV == "production" and self.COURIERS_MODE != "live":
             raise ValueError("COURIERS_MODE=fake is not allowed in production")
         if self.ENV != "development":
+            key = self.SERVER_RENDER_KEY
+            if key and (key == LOCAL_RENDER_KEY or len(key) < 32):
+                raise ValueError("SERVER_RENDER_KEY must be a long random value (32 or more)")
             if self.DEV_FIXED_OTP:
                 raise ValueError("DEV_FIXED_OTP is only allowed when ENV=development")
             if self.JWT_SECRET.startswith("change-me"):

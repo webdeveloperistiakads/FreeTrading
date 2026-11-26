@@ -8,7 +8,7 @@ Customer reads always filter by user_id inside the query.
 import uuid
 from datetime import datetime
 
-from sqlalchemy import func, select, tuple_
+from sqlalchemy import func, or_, select, tuple_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -189,3 +189,106 @@ class OrdersRepository:
             SellerOrder.seller_id == seller_id, SellerOrder.status == status
         )
         return int((await self.session.execute(query)).scalar_one())
+
+    async def delivered_ids(self, since: datetime) -> list[uuid.UUID]:
+        query = (
+            select(SellerOrder.id)
+            .where(SellerOrder.status == "delivered", SellerOrder.cash_collected_at >= since)
+            .order_by(SellerOrder.cash_collected_at)
+        )
+        return list((await self.session.execute(query)).scalars())
+
+    async def parcel_numbers(self, ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
+        if not ids:
+            return {}
+        query = select(SellerOrder.id, SellerOrder.number).where(SellerOrder.id.in_(ids))
+        return {i: n for i, n in (await self.session.execute(query)).all()}
+
+    async def item(self, item_id: uuid.UUID) -> OrderItem | None:
+        return await self.session.get(OrderItem, item_id)
+
+    async def item_labels(
+        self, item_ids: list[uuid.UUID]
+    ) -> list[tuple[OrderItem, SellerOrder, Order]]:
+        if not item_ids:
+            return []
+        query = (
+            select(OrderItem, SellerOrder, Order)
+            .join(SellerOrder, SellerOrder.id == OrderItem.seller_order_id)
+            .join(Order, Order.id == SellerOrder.order_id)
+            .where(OrderItem.id.in_(item_ids))
+        )
+        return [(i, p, o) for i, p, o in (await self.session.execute(query)).all()]
+
+    # ------------------------------------------------------------------ admin and reports
+    async def admin_page(
+        self,
+        status: str | None,
+        number: str | None,
+        phone: str | None,
+        after: tuple[datetime, uuid.UUID] | None,
+        limit: int,
+    ) -> list[Order]:
+        query = select(Order)
+        if status:
+            query = query.where(Order.status == status)
+        wanted = []
+        if number:
+            parcel = select(SellerOrder.order_id).where(SellerOrder.number.ilike(f"%{number}%"))
+            wanted.append(or_(Order.number.ilike(f"%{number}%"), Order.id.in_(parcel)))
+        if phone:
+            wanted.append(Order.ship_phone.like(f"%{phone}%"))
+        if wanted:
+            query = query.where(or_(*wanted))
+        if after:
+            query = query.where(tuple_(Order.placed_at, Order.id) < tuple_(*after))
+        query = query.order_by(Order.placed_at.desc(), Order.id.desc()).limit(limit)
+        return list((await self.session.execute(query)).scalars())
+
+    async def placed_between(self, since: datetime, until: datetime, limit: int) -> list[Order]:
+        query = (
+            select(Order)
+            .where(Order.placed_at >= since, Order.placed_at < until)
+            .order_by(Order.placed_at, Order.id)
+            .limit(limit)
+        )
+        return list((await self.session.execute(query)).scalars())
+
+    async def report(
+        self, since: datetime, until: datetime
+    ) -> tuple[int, int, dict[str, int], dict[uuid.UUID, int], dict[uuid.UUID, int]]:
+        placed = (Order.placed_at >= since, Order.placed_at < until)
+        count = (await self.session.execute(select(func.count()).where(*placed))).scalar_one()
+        gmv = (
+            await self.session.execute(
+                select(func.coalesce(func.sum(Order.total_poisha), 0)).where(
+                    *placed, Order.status != "cancelled"
+                )
+            )
+        ).scalar_one()
+        parcels = await self.session.execute(
+            select(SellerOrder.status, func.count())
+            .join(Order, Order.id == SellerOrder.order_id)
+            .where(*placed)
+            .group_by(SellerOrder.status)
+        )
+        sellers = await self.session.execute(
+            select(SellerOrder.seller_id, func.sum(SellerOrder.subtotal_poisha))
+            .join(Order, Order.id == SellerOrder.order_id)
+            .where(*placed, SellerOrder.status != "cancelled")
+            .group_by(SellerOrder.seller_id)
+        )
+        variants = await self.session.execute(
+            select(OrderItem.variant_id, func.sum(OrderItem.line_total_poisha))
+            .join(SellerOrder, SellerOrder.id == OrderItem.seller_order_id)
+            .join(Order, Order.id == SellerOrder.order_id)
+            .where(*placed, SellerOrder.status != "cancelled")
+            .group_by(OrderItem.variant_id)
+        )
+        return (
+            int(count),
+            int(gmv),
+            {status: int(n) for status, n in parcels.all()},
+            {seller: int(total) for seller, total in sellers.all()},
+            {variant: int(total) for variant, total in variants.all()},
+        )

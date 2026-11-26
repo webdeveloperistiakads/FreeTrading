@@ -100,3 +100,30 @@ class TooMany(CatalogError):
             409,
             {"maximum": maximum},
         )
+
+
+class SlugTaken(CatalogError):
+    def __init__(self, slug: str) -> None:
+        super().__init__(
+            "slug_taken", "That web address name is already used.", 409, {"slug": slug}
+        )
+
+
+class InvalidParent(CatalogError):
+    def __init__(self) -> None:
+        super().__init__("invalid_parent", "A category cannot be placed inside itself.", 409)
+
+
+class CategoryInUse(CatalogError):
+    def __init__(self) -> None:
+        super().__init__("category_in_use", "Move its products and sub categories away first.", 409)
+
+
+class BrandNotFound(CatalogError):
+    def __init__(self) -> None:
+        super().__init__("brand_not_found", "That brand does not exist.", 404)
+
+
+class BrandInUse(CatalogError):
+    def __init__(self) -> None:
+        super().__init__("brand_in_use", "Products still use this brand.", 409)

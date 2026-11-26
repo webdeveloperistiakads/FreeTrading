@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Link } from "@/lib/view-transitions";
-import { ChartBar, Coins, IdentificationCard, Package, SignOut, Stack, Storefront, Tag, Users, WarningCircle } from "@phosphor-icons/react";
+import { Bank, ChartBar, Coins, IdentificationCard, ListDashes, Package, SealCheck, SignOut, Stack, Storefront, Tag, Users, Wallet, WarningCircle } from "@phosphor-icons/react";
 import { LogoMark } from "@/components/brand/Logo";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState, Skeleton } from "@/components/ui/primitives";
@@ -37,7 +37,11 @@ const NAV: { href: string; label: string; icon: typeof ChartBar; need: Need }[] 
   { href: "/seller/inventory", label: "Inventory", icon: Stack, need: "products" },
   { href: "/seller/shop", label: "Shop profile", icon: Storefront, need: null },
   { href: "/seller/kyc", label: "Documents", icon: IdentificationCard, need: "owner" },
-  { href: "/seller/payouts", label: "Payout accounts", icon: Coins, need: "money" },
+  { href: "/seller/balance", label: "Balance", icon: Wallet, need: "money" },
+  { href: "/seller/ledger", label: "Ledger", icon: ListDashes, need: "money" },
+  { href: "/seller/payouts", label: "Payouts", icon: Coins, need: "money" },
+  { href: "/seller/payout-accounts", label: "Payout accounts", icon: Bank, need: "money" },
+  { href: "/seller/my-plan", label: "Plan", icon: SealCheck, need: null },
   { href: "/seller/team", label: "Team", icon: Users, need: "owner" },
 ];
 
@@ -107,7 +111,7 @@ export function SellerShell({ children }: { children: React.ReactNode }) {
     if (state === "ready" && registering && shop) router.replace(shop.my_role === "owner" && shop.status === "pending_kyc" ? "/seller/kyc" : "/seller");
   }, [state, registering, shop, router]);
 
-  const current = NAV.filter((n) => (n.href === "/seller" ? path === n.href : path.startsWith(n.href)))[0];
+  const current = NAV.find((n) => path === n.href || (n.href !== "/seller" && path.startsWith(`${n.href}/`)));
   let body: React.ReactNode = <div className="space-y-4"><Skeleton className="h-10 w-64" /><Skeleton className="h-64" /></div>;
   if (state === "error") body = <EmptyState title="We could not load your shop" body={message} action={<Button onClick={() => void reload()}>Try again</Button>} />;
   else if (state === "none" && registering) body = <ShopContext.Provider value={{ shop: null as unknown as Shop, setShop: (s) => { setShop(s); setState("ready"); }, reload }}>{children}</ShopContext.Provider>;

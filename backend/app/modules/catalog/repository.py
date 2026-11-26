@@ -119,7 +119,8 @@ class CatalogRepository:
 
     # ------------------------------------------------------------------ brands
     async def all_brands(self) -> list[Brand]:
-        return list((await self.session.execute(select(Brand).order_by(Brand.name))).scalars())
+        query = select(Brand).where(Brand.deleted_at.is_(None)).order_by(Brand.name)
+        return list((await self.session.execute(query)).scalars())
 
     async def brands_by_ids(self, ids: list[uuid.UUID]) -> list[Brand]:
         if not ids:
@@ -471,6 +472,12 @@ class CatalogRepository:
         query = query.order_by(available.asc(), ProductVariant.id.asc()).limit(limit)
         return [(row[0], row[1]) for row in (await self.session.execute(query)).all()]
 
+    async def seller_product_count(self, seller_id: uuid.UUID) -> int:
+        query = select(func.count()).where(
+            Product.seller_id == seller_id, Product.deleted_at.is_(None)
+        )
+        return int((await self.session.execute(query)).scalar_one())
+
     async def low_stock_count(self, seller_id: uuid.UUID, threshold: int) -> int:
         query = (
             select(func.count())
@@ -500,3 +507,57 @@ class CatalogRepository:
             )
         ).first()
         return None if row is None else (row[0], row[1])
+
+    # ------------------------------------------------------------------ admin
+    async def category(self, category_id: uuid.UUID) -> Category | None:
+        return await self.session.get(Category, category_id)
+
+    async def category_with_slug(self, slug: str) -> Category | None:
+        query = select(Category).where(Category.slug == slug)
+        return (await self.session.execute(query)).scalar_one_or_none()
+
+    async def brand(self, brand_id: uuid.UUID) -> Brand | None:
+        query = select(Brand).where(Brand.id == brand_id, Brand.deleted_at.is_(None))
+        return (await self.session.execute(query)).scalar_one_or_none()
+
+    async def brand_with_slug(self, slug: str) -> Brand | None:
+        query = select(Brand).where(Brand.slug == slug)
+        return (await self.session.execute(query)).scalar_one_or_none()
+
+    async def add_row(self, row: Category | Brand) -> None:
+        self.session.add(row)
+        await self.session.flush()
+
+    async def products_per(self, column: str) -> dict[uuid.UUID, int]:
+        """How many products (not removed) each category or brand has."""
+        key = Product.category_id if column == "category" else Product.brand_id
+        query = select(key, func.count()).where(Product.deleted_at.is_(None)).group_by(key)
+        return {i: int(n) for i, n in (await self.session.execute(query)).all() if i}
+
+    async def moderation_page(
+        self,
+        status: str | None,
+        search: str | None,
+        after: tuple[datetime, uuid.UUID] | None,
+        limit: int,
+    ) -> list[Product]:
+        """Waiting longest first."""
+        query = select(Product).where(Product.deleted_at.is_(None))
+        if status:
+            query = query.where(Product.status == status)
+        if search:
+            query = query.where(Product.name.ilike(f"%{search}%"))
+        if after:
+            query = query.where(tuple_(Product.updated_at, Product.id) > tuple_(*after))
+        query = query.order_by(Product.updated_at, Product.id).limit(limit)
+        return list((await self.session.execute(query)).scalars())
+
+    async def variant_category_ids(self, ids: list[uuid.UUID]) -> dict[uuid.UUID, uuid.UUID]:
+        if not ids:
+            return {}
+        query = (
+            select(ProductVariant.id, Product.category_id)
+            .join(Product, Product.id == ProductVariant.product_id)
+            .where(ProductVariant.id.in_(ids))
+        )
+        return {v: c for v, c in (await self.session.execute(query)).all()}

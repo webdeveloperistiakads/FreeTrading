@@ -86,6 +86,9 @@ class PickupPoint:
 
 
 # --------------------------------------------------------------------------- shop
+ShopStatus = Literal["pending_kyc", "in_review", "active", "suspended", "rejected"]
+
+
 class RegisterIn(BaseModel):
     shop_name: ShopName
     phone: BdPhone
@@ -235,3 +238,122 @@ class SellerNotificationOut(BaseModel):
     template: str
     text: str
     created_at: datetime
+
+
+class PlanFeatures(BaseModel):
+    tagline: str = Field(default="", max_length=200)
+    badge: str = Field(default="", max_length=40)
+    included: list[Annotated[str, StringConstraints(max_length=120)]] = Field(
+        default_factory=list, max_length=20
+    )
+    excluded: list[Annotated[str, StringConstraints(max_length=120)]] = Field(
+        default_factory=list, max_length=20
+    )
+
+
+class PlanIn(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=60)]
+    monthly_fee_poisha: int = Field(ge=0, le=100_000_000)
+    commission_bps: int = Field(ge=0, le=10_000)
+    product_limit: int | None = Field(default=None, ge=1, le=1_000_000)
+    features: PlanFeatures = Field(default_factory=PlanFeatures)
+    sort_order: int = Field(default=0, ge=0, le=1000)
+    is_active: bool = True
+
+
+class PlanOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    monthly_fee_poisha: int
+    monthly_fee_display: str
+    commission_bps: int
+    product_limit: int | None
+    features: PlanFeatures
+    sort_order: int
+    is_active: bool
+
+
+class MyPlansOut(BaseModel):
+    plans: list[PlanOut]
+    current_plan_id: uuid.UUID | None
+    current_ends_at: datetime | None
+    # The commission the shop pays now: its own rate, else the plan's, else the default.
+    commission_bps: int
+
+
+class SubscriptionPeriod(BaseModel):
+    subscription_id: uuid.UUID
+    plan_id: uuid.UUID
+    plan_name: str
+    monthly_fee_poisha: int
+    starts_at: datetime
+    ends_at: datetime
+    # The start of the month this charge is for.
+    period_starts_at: datetime
+
+
+class PayoutTarget(BaseModel):
+    """The verified account a payout is sent to, with the full number."""
+
+    type: str
+    account_name: str
+    account_number: str
+    bank_name: str | None
+    branch: str | None
+    routing_number: str | None
+
+
+class AdminShopRow(BaseModel):
+    id: uuid.UUID
+    slug: str
+    shop_name: str
+    status: str
+    phone: str | None
+    district: str | None
+    created_at: datetime
+
+
+class AdminKycOut(BaseModel):
+    status: str
+    nid_number: str | None
+    trade_licence_number: str | None
+    tin: str | None
+    notes: str | None
+    reviewed_at: datetime | None
+    # Signed links that work for 5 minutes; None when the file was not sent.
+    nid_front_url: str | None
+    nid_back_url: str | None
+    trade_licence_url: str | None
+
+
+class AdminPayoutAccountOut(PayoutTarget):
+    id: uuid.UUID
+    is_default: bool
+    verified: bool
+
+
+class AdminShopDetail(AdminShopRow):
+    description: str
+    email: str | None
+    rejection_reason: str | None
+    owner_name: str | None
+    owner_phone: str | None
+    pickup_name: str | None
+    pickup_phone: str | None
+    pickup_district: str | None
+    pickup_area: str | None
+    pickup_address: str | None
+    # The shop's own rate (None: from the plan or the default) and what applies now.
+    commission_bps: int | None
+    effective_commission_bps: int
+    plan_name: str | None
+    kyc: AdminKycOut | None
+    payout_accounts: list[AdminPayoutAccountOut]
+
+
+class CommissionIn(BaseModel):
+    commission_bps: int | None = Field(ge=0, le=10_000)
+
+
+class ReasonIn(BaseModel):
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]

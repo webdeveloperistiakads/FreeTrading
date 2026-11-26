@@ -31,9 +31,15 @@ export type SellerStats = S["SellerStats"];
 export type Courier = S["BookCourierIn"]["courier"];
 export type ProductStatus = ProductSummary["status"];
 export type ParcelStatus = SellerOrderRow["status"];
+export type Balance = S["BalanceOut"];
+export type LedgerEntry = S["LedgerEntryOut"];
+export type EntryType = LedgerEntry["type"];
+export type Payout = S["PayoutOut"];
+export type MyPlans = S["MyPlansOut"];
+export type Plan = S["PlanOut"];
 
 /** For answers without a body (204). */
-async function done(run: () => Promise<{ error?: unknown; response: Response }>): Promise<void> {
+export async function done(run: () => Promise<{ error?: unknown; response: Response }>): Promise<void> {
   await send(async () => {
     const res = await run();
     return { data: res.error === undefined ? true : undefined, error: res.error, response: res.response };
@@ -155,3 +161,11 @@ export async function downloadLabel(number: string): Promise<void> {
   a.click();
   a.remove();
 }
+
+/* ---------------------------------------------------------------- money and plans */
+export const fetchBalance = () => send(() => api.GET("/api/v1/seller/balance"));
+export const fetchLedger = (type?: EntryType, cursor?: string) =>
+  send(() => api.GET("/api/v1/seller/ledger", { params: { query: { type, cursor, limit: 20 } } }));
+export const fetchPayouts = (cursor?: string) => send(() => api.GET("/api/v1/seller/payouts", { params: { query: { cursor, limit: 20 } } }));
+export const fetchMyPlans = () => send(() => api.GET("/api/v1/seller/plans"));
+export const subscribeToPlan = (plan_id: string) => send(() => api.POST("/api/v1/seller/subscription", { body: { plan_id } }));

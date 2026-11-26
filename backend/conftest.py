@@ -126,15 +126,26 @@ def task_calls(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[tuple[object, 
     from app.workers.tasks.couriers import book_pickup, cancel_booking, process_webhook
     from app.workers.tasks.images import process_uploaded_image
     from app.workers.tasks.invoices import build_invoice_pdf
+    from app.workers.tasks.payouts import record_delivery
     from app.workers.tasks.search_index import reindex_all, update_product_index
 
-    names = ("search_index", "images", "invoices", "reindex", "book", "cancel_booking", "webhooks")
+    names = (
+        "search_index",
+        "images",
+        "invoices",
+        "reindex",
+        "book",
+        "cancel_booking",
+        "webhooks",
+        "ledger",
+    )
     calls: dict[str, list[tuple[object, ...]]] = {name: [] for name in names}
     for task, name in (
         (reindex_all, "reindex"),
         (book_pickup, "book"),
         (cancel_booking, "cancel_booking"),
         (process_webhook, "webhooks"),
+        (record_delivery, "ledger"),
     ):
         monkeypatch.setattr(task, "delay", lambda *a, n=name: calls[n].append(a))
     monkeypatch.setattr(build_invoice_pdf, "delay", lambda *a: calls["invoices"].append(a))

@@ -107,9 +107,11 @@ async def test_admin_moves_a_parcel(admin_user: LoggedIn, db_session: AsyncSessi
     number = (await order(db_session, buyer)).order_number
     url = f"/api/v1/admin/seller-orders/{number}-A/status"
     r = await admin_user.client.post(url, json={"status": "confirmed"})
+    assert r.status_code == 422  # an admin always says why
+    r = await admin_user.client.post(url, json={"status": "confirmed", "note": "Shop phoned"})
     assert r.status_code == 200, r.text
     assert r.json()["seller_orders"][0]["status"] == "confirmed"
-    r = await admin_user.client.post(url, json={"status": "delivered"})
+    r = await admin_user.client.post(url, json={"status": "delivered", "note": "Skip ahead"})
     assert r.status_code == 409 and r.json()["error"]["code"] == "invalid_status_move"
     assert (await admin_user.client.post(url, json={"status": "lost"})).status_code == 422
 

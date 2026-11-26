@@ -610,12 +610,34 @@ class CatalogService:
     async def upsert_brand(self, slug: str, name: str, logo_key: str | None = None) -> uuid.UUID:
         return (await self.repo.upsert_brand(slug, name, logo_key)).id
 
+    async def variant_prices(self, variant_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
+        return {v.id: v.price_poisha for v in await self.repo.variants_by_ids(variant_ids)}
+
+    async def top_category_names(self, variant_ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
+        """For reports: the top level category of each variant's product."""
+        by_variant = await self.repo.variant_category_ids(variant_ids)
+        categories = {c.id: c for c in await self.repo.all_categories(only_active=False)}
+
+        def top(category_id: uuid.UUID) -> str:
+            row = categories[category_id]
+            seen = {row.id}
+            while row.parent_id in categories and row.parent_id not in seen:
+                row = categories[row.parent_id]
+                seen.add(row.id)
+            return row.name
+
+        return {v: top(c) for v, c in by_variant.items() if c in categories}
+
     async def product_id_for_slug(self, slug: str) -> uuid.UUID | None:
         row = await self.repo.get_product_by_slug_any(slug)
         return row.id if row else None
 
     async def variant_ids_for_product(self, product_id: uuid.UUID) -> list[uuid.UUID]:
         return [v.id for v in await self.repo.variants_for([product_id], only_active=False)]
+
+    @staticmethod
+    def refuse_move(current: str, wanted: str) -> None:
+        raise InvalidStatusChange(current, wanted)
 
     async def set_status(
         self, product_id: uuid.UUID, status: str, reason: str | None = None

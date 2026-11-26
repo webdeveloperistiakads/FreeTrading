@@ -10,7 +10,8 @@ import bannersJson from "@/mock/banners.json";
 import { products as allProducts } from "@/mock/products";
 import { photo } from "@/mock/photos";
 import { districts } from "@/mock/districts";
-import { apiEnabled } from "./client";
+import { ApiError, apiEnabled } from "./client";
+import { orFallback } from "./fallback";
 import { listOrders } from "./orders";
 import { fetchDistricts } from "./locations";
 import { fetchShopCards, fetchCategories, fetchFooterPage, fetchHome, fetchPopular, fetchProduct, fetchProducts, fetchProductsByIds, fetchSlugs, fetchSuggestions, isApiId } from "./catalog";
@@ -44,8 +45,8 @@ export async function getSellers(): Promise<Seller[]> {
   try {
     const known = new Set(sellers.map((s) => s.slug));
     return [...sellers, ...(await fetchShopCards()).filter((s) => !known.has(s.slug))];
-  } catch {
-    return sellers; // the API cannot be reached
+  } catch (error) {
+    return orFallback("getSellers", error, () => sellers);
   }
 }
 
@@ -159,7 +160,7 @@ export async function getDistricts(): Promise<District[]> {
     try {
       return await fetchDistricts();
     } catch (error) {
-      console.warn("Locations API failed, using mock districts", error);
+      return orFallback("getDistricts", error, () => districts);
     }
   }
   return districts;
@@ -255,8 +256,7 @@ async function viaApi<T>(label: string, real: () => Promise<T>, mock: () => Prom
   try {
     return await real();
   } catch (error) {
-    console.warn(`${label}: the API failed, using the mock data`, error);
-    return mock();
+    return orFallback(label, error, mock);
   }
 }
 
@@ -299,8 +299,7 @@ export async function getAllSlugs() {
     const real = await fetchSlugs();
     return { products: real.products, categories: real.categories, sellers: mock.sellers };
   } catch (error) {
-    console.warn("getAllSlugs: the API failed, using the mock data", error);
-    return mock;
+    return orFallback("getAllSlugs", error, () => mock);
   }
 }
 
@@ -310,7 +309,8 @@ export async function getFooterPage<T>(slug: string, fallback: T): Promise<T> {
   try {
     return (await fetchFooterPage<T>(slug)) ?? fallback;
   } catch (error) {
-    console.warn(`getFooterPage(${slug}): the API failed, using the built-in text`, error);
-    return fallback;
+    // a page the server does not have is not a failure: its built-in text is the page
+    if (error instanceof ApiError && error.status === 404) return fallback;
+    return orFallback(`getFooterPage(${slug})`, error, () => fallback);
   }
 }

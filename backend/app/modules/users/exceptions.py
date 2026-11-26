@@ -65,3 +65,13 @@ class TooManyAddresses(UsersError):
         super().__init__(
             "too_many_addresses", f"You can save up to {limit} addresses.", 409, {"limit": limit}
         )
+
+
+class UserNotFound(UsersError):
+    def __init__(self) -> None:
+        super().__init__("user_not_found", "That account does not exist.", 404)
+
+
+class OwnAccount(UsersError):
+    def __init__(self) -> None:
+        super().__init__("own_account", "Ask another admin to change your own account.", 409)

@@ -106,3 +106,28 @@ class InvalidShopStatus(SellersError):
             409,
             {"from": current, "to": wanted},
         )
+
+
+class PlanNotFound(SellersError):
+    def __init__(self) -> None:
+        super().__init__("plan_not_found", "That plan is not offered.", 404)
+
+
+class PlanNameTaken(SellersError):
+    def __init__(self) -> None:
+        super().__init__("plan_name_taken", "Another plan already has this name.", 409)
+
+
+class AlreadyOnPlan(SellersError):
+    def __init__(self) -> None:
+        super().__init__("already_on_plan", "Your shop is already on this plan.", 409)
+
+
+class PlanLimitReached(SellersError):
+    def __init__(self, limit: int) -> None:
+        super().__init__(
+            "plan_limit_reached",
+            f"Your plan allows {limit} products. Remove one or choose a bigger plan.",
+            409,
+            {"limit": limit},
+        )

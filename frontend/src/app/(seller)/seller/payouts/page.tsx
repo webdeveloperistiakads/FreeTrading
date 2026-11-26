@@ -1,5 +1,5 @@
-import { PayoutsView } from "@/components/seller/MoneyAndTeam";
+import { PayoutHistoryView } from "@/components/seller/FinanceViews";
 
 export default function Page() {
-  return <PayoutsView />;
+  return <PayoutHistoryView />;
 }

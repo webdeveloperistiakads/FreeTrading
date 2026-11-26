@@ -45,7 +45,7 @@ export function PayoutsView() {
 
   return (
     <>
-      <PageHead title="Payout accounts" text="Where we send your money. Payouts start in a later release." />
+      <PageHead title="Payout accounts" text="Where we send your money. Freya checks an account before the first payout to it." />
       {placeholder}
       {data && (
         <Card title="Saved accounts">

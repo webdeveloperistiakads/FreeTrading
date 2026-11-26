@@ -167,15 +167,17 @@ export const useCart = create<CartState>()(
 );
 
 // The cart follows the login: load it when someone logs in, forget it when they log out.
+// Staff-only accounts have no cart (the server would refuse it), so it is not asked for.
+const canShop = (user: { roles?: string[] }) => !user.roles || user.roles.includes("customer");
 if (typeof window !== "undefined") {
   useAuthStore.subscribe((now, before) => {
     if (now.status === before.status && now.user?.id === before.user?.id) return;
-    if (now.user) void useCart.getState().load();
-    else if (now.status === "guest") useCart.getState().reset();
+    if (now.user && canShop(now.user)) void useCart.getState().load();
+    else if (now.user || now.status === "guest") useCart.getState().reset();
   });
   const { user, status } = useAuthStore.getState();
-  if (user) void useCart.getState().load();
-  else if (status === "guest") useCart.getState().reset();
+  if (user && canShop(user)) void useCart.getState().load();
+  else if (user || status === "guest") useCart.getState().reset();
 }
 
 interface WishlistState {

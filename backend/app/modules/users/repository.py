@@ -6,7 +6,7 @@ Phase: 2
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, or_, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -121,3 +121,34 @@ class UsersRepository:
             .where(UserRole.role == role, User.deleted_at.is_(None))
         )
         return list(result.scalars())
+
+    # ------------------------------------------------------------------ admin
+    async def search(
+        self,
+        text: str | None,
+        phone: str | None,
+        role: str | None,
+        after: tuple[datetime, uuid.UUID] | None,
+        limit: int,
+    ) -> list[User]:
+        query = select(User).where(User.deleted_at.is_(None))
+        wanted = []
+        if text:
+            like = f"%{text}%"
+            wanted += [User.name.ilike(like), User.email.ilike(like)]
+        if phone:
+            wanted.append(User.phone.like(f"%{phone}%"))
+        if wanted:
+            query = query.where(or_(*wanted))
+        if role:
+            query = query.where(User.id.in_(select(UserRole.user_id).where(UserRole.role == role)))
+        if after:
+            query = query.where(tuple_(User.created_at, User.id) < tuple_(*after))
+        query = query.order_by(User.created_at.desc(), User.id.desc()).limit(limit)
+        return list((await self.session.execute(query)).scalars())
+
+    async def names(self, ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
+        if not ids:
+            return {}
+        query = select(User.id, User.name).where(User.id.in_(ids))
+        return {i: n for i, n in (await self.session.execute(query)).all()}

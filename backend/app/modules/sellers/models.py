@@ -11,6 +11,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     DateTime,
@@ -65,10 +66,11 @@ class Seller(IdTimestampMixin, Base):
     pickup_district: Mapped[str | None] = mapped_column(String(80))
     pickup_area: Mapped[str | None] = mapped_column(String(80))
     pickup_address: Mapped[str | None] = mapped_column(String(255))
-    # Plans arrive later, so no foreign key yet.
-    plan_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
-    # basis points: 1000 = 10 percent
-    commission_bps: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1000")
+    plan_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("seller_plans.id"), index=True
+    )
+    # basis points: 1000 = 10 percent. Empty: the plan's rate, then DEFAULT_COMMISSION_BPS.
+    commission_bps: Mapped[int | None] = mapped_column(Integer)
     verified: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=true())
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=true(), index=True
@@ -151,3 +153,51 @@ class SellerPayoutAccount(IdTimestampMixin, Base):
     is_default: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+SUBSCRIPTION_STATUSES = ("active", "ended", "expired")
+
+
+class SellerPlan(IdTimestampMixin, Base):
+    __tablename__ = "seller_plans"
+    __table_args__ = (
+        CheckConstraint("monthly_fee_poisha >= 0", name="fee_not_negative"),
+        CheckConstraint("commission_bps >= 0 AND commission_bps <= 10000", name="commission"),
+    )
+
+    name: Mapped[str] = mapped_column(String(60), nullable=False, unique=True)
+    monthly_fee_poisha: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    commission_bps: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Empty: no limit.
+    product_limit: Mapped[int | None] = mapped_column(Integer)
+    # What the plans page shows: {"tagline", "badge", "included": [], "excluded": []}
+    features: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=true())
+
+
+class SellerSubscription(IdTimestampMixin, Base):
+    __tablename__ = "seller_subscriptions"
+    __table_args__ = (
+        CheckConstraint(_one_of("status", SUBSCRIPTION_STATUSES), name="status"),
+        # a shop is on one plan at a time
+        Index(
+            "uq_seller_subscriptions_active",
+            "seller_id",
+            unique=True,
+            postgresql_where=text("status = 'active'"),
+        ),
+    )
+
+    seller_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("sellers.id"), nullable=False, index=True
+    )
+    plan_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("seller_plans.id"), nullable=False, index=True
+    )
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    # The end of the month that is paid for.
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    status: Mapped[str] = mapped_column(String(8), nullable=False, server_default="active")

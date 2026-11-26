@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import removed from "../mock/removed-products.json";
+import { ADMIN_PATH, ADMIN_ROUTE } from "./config/admin";
 
 const removedSlugs = new Set(removed.map((r) => r.slug));
 
@@ -19,6 +20,27 @@ export function middleware(req: NextRequest) {
     return NextResponse.rewrite(url, { status: 503, headers: { "Retry-After": String(retry), "Cache-Control": "no-store" } });
   }
 
+  // The staff panel lives at a private address (config/admin.ts) and is served from /internal-admin,
+  // which cannot be asked for directly.
+  if (pathname === ADMIN_ROUTE || pathname.startsWith(`${ADMIN_ROUTE}/`)) {
+    const url = req.nextUrl.clone();
+    url.pathname = "/_not-found";
+    return NextResponse.rewrite(url, { status: 404 });
+  }
+  if (pathname === ADMIN_PATH || pathname.startsWith(`${ADMIN_PATH}/`)) {
+    const rest = pathname.slice(ADMIN_PATH.length);
+    const signedIn = req.cookies.has("freya_access") || req.cookies.has("freya_csrf");
+    if (!signedIn && rest !== "/login") {
+      const url = req.nextUrl.clone();
+      url.pathname = `${ADMIN_PATH}/login`;
+      url.search = `?next=${encodeURIComponent(pathname)}`;
+      return NextResponse.redirect(url);
+    }
+    const url = req.nextUrl.clone();
+    url.pathname = `${ADMIN_ROUTE}${rest}`;
+    return NextResponse.rewrite(url, { headers: { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store" } });
+  }
+
   // Only these need an account. Everything else (browse, search, products, Medicine, help, track order) stays open.
   // The login cookie (freya_access) lasts 15 minutes, the CSRF cookie as long as the 30 day session. A page
   // is let in with either: with only the CSRF cookie the page refreshes the login on load (see AuthProvider).
@@ -31,7 +53,7 @@ export function middleware(req: NextRequest) {
   }
 
   // The Seller Center (not its public login, plans and policy pages). A new seller makes an account first.
-  if (/^\/seller(\/(register|shop|kyc|payouts|team|products|inventory|orders)(\/|$)|\/?$)/.test(pathname) && !loggedIn) {
+  if (/^\/seller(\/(register|shop|kyc|balance|ledger|payouts|payout-accounts|my-plan|team|products|inventory|orders)(\/|$)|\/?$)/.test(pathname) && !loggedIn) {
     const url = req.nextUrl.clone();
     url.pathname = pathname.startsWith("/seller/register") ? "/signup" : "/seller/login";
     url.search = `?next=${encodeURIComponent(pathname + req.nextUrl.search)}`;

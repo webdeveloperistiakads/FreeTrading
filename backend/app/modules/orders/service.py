@@ -12,6 +12,7 @@ Locks are always taken in the order: order row, variant rows (by id), flash rows
 """
 
 import logging
+import re
 import secrets
 import uuid
 from datetime import UTC, date, datetime, timedelta
@@ -25,6 +26,7 @@ from app.core.money import format_tk
 from app.core.pagination import CursorPage, decode_keyset, encode_keyset
 from app.core.phone import normalize_phone
 from app.core.storage_urls import public_url
+from app.modules.admin.schemas import Staff
 from app.modules.admin.service import AdminService
 from app.modules.catalog.service import CatalogService
 from app.modules.invoices.schemas import InvoiceData, InvoiceLine, InvoiceStatus
@@ -34,14 +36,22 @@ from app.modules.orders.models import Order, OrderItem, OrderStatusEvent, Seller
 from app.modules.orders.repository import OrdersRepository
 from app.modules.orders.schemas import (
     AddressSnapshotOut,
+    AdminItem,
+    AdminOrderDetail,
+    AdminOrderRow,
+    AdminParcel,
     InvoiceLinkOut,
+    ItemLabel,
     NewOrder,
     OrderDetail,
     OrderItemOut,
     OrderSummary,
     ParcelForShipping,
+    ParcelMoney,
     PlacedOrder,
+    RefundItem,
     SalesFigures,
+    SalesReport,
     SellerOrderDetail,
     SellerOrderOut,
     SellerOrderSummary,
@@ -50,9 +60,9 @@ from app.modules.orders.schemas import (
     TrackOut,
     TrackShipment,
 )
-from app.modules.orders.state_machine import CANCELLABLE, check_move, overall_status
+from app.modules.orders.state_machine import CANCELLABLE, MOVES, check_move, overall_status
 from app.modules.payments.service import PaymentsService
-from app.modules.promotions.service import PromotionsService
+from app.modules.promotions.service import PromotionsService, split_discount
 from app.modules.sellers.schemas import SellerContext
 from app.modules.sellers.service import SellersService, require_permission
 
@@ -61,6 +71,7 @@ logger = logging.getLogger("freya.orders")
 ORDER_PLACED = "order_placed"
 ORDER_CHANGED = "order_changed"
 ORDER_DELIVERED = "order_delivered"
+PARCEL_DELIVERED = "parcel_delivered"
 
 FEE_FIXED = ("delivered", "delivery_failed", "returned_to_seller")
 
@@ -246,6 +257,10 @@ class OrdersService:
         fees = share_evenly(new.delivery_fee_poisha, len(by_seller))
         shops = await self.sellers.contacts(list(by_seller))
         default_rate = get_settings().DEFAULT_COMMISSION_BPS
+        rates = {
+            seller: shops[seller].commission_bps if seller in shops else default_rate
+            for seller in by_seller
+        }
         parcels = [
             SellerOrder(
                 id=uuid.uuid4(),
@@ -256,10 +271,8 @@ class OrdersService:
                 subtotal_poisha=subtotals[seller],
                 delivery_fee_poisha=fees[index],
                 discount_poisha=new.discount_by_seller.get(seller, 0),
-                commission_poisha=commission_for(
-                    subtotals[seller],
-                    shops[seller].commission_bps if seller in shops else default_rate,
-                ),
+                commission_poisha=commission_for(subtotals[seller], rates[seller]),
+                commission_bps=rates[seller],
             )
             for index, seller in enumerate(by_seller)
         ]
@@ -585,8 +598,12 @@ class OrdersService:
         number: str,
         reason: str,
         seller_order_number: str | None = None,
+        *,
+        actor_type: str = "customer",
+        actor_id: uuid.UUID | None = None,
     ) -> OrderDetail:
-        """The customer cancels one parcel, or every parcel. Only before the courier has it."""
+        """The customer (or an admin for them) cancels one parcel, or every parcel. Only before
+        the courier has it."""
         order = await self._require(user_id, number, lock=True)
         parcels = await self.repo.seller_orders([order.id])
         if seller_order_number:
@@ -605,7 +622,9 @@ class OrdersService:
                 raise NotCancellable(
                     "A parcel that is already with the courier cannot be cancelled."
                 )
-        await self._apply(order, parcels, targets, "cancelled", "customer", user_id, reason)
+        await self._apply(
+            order, parcels, targets, "cancelled", actor_type, actor_id or user_id, reason
+        )
         return await self._detail(order)
 
     async def move_status(
@@ -675,6 +694,8 @@ class OrdersService:
                     await self.promotions.release_flash(item.flash_sale_item_id, item.qty)
         elif status == "delivered":
             await self.catalog.consume_stock(stock_lines)
+            for parcel in targets:  # the ledger writes the shop's sale after the commit
+                await events.publish(PARCEL_DELIVERED, {"seller_order_id": str(parcel.id)})
 
         history = []
         for parcel in targets:
@@ -976,6 +997,218 @@ class OrdersService:
                 notify=status == steps[-1],
             )
         return steps
+
+    # ------------------------------------------------------------------ money facts
+    async def parcel_money(self, seller_order_id: uuid.UUID) -> ParcelMoney | None:
+        parcel = await self.repo.seller_order_by_id(seller_order_id)
+        if parcel is None:
+            return None
+        return ParcelMoney(
+            seller_order_id=parcel.id,
+            order_id=parcel.order_id,
+            seller_id=parcel.seller_id,
+            number=parcel.number,
+            status=parcel.status,
+            item_total_poisha=parcel.subtotal_poisha,
+            discount_poisha=parcel.discount_poisha,
+            commission_poisha=parcel.commission_poisha,
+            commission_bps=parcel.commission_bps,
+            cash_collected_poisha=parcel.cash_collected_poisha,
+            delivered_at=parcel.cash_collected_at if parcel.status == "delivered" else None,
+        )
+
+    async def delivered_parcel_ids(self, since: datetime) -> list[uuid.UUID]:
+        return await self.repo.delivered_ids(since)
+
+    async def parcel_numbers(self, ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
+        return await self.repo.parcel_numbers(ids)
+
+    async def _paid_by_item(self, parcel: SellerOrder) -> dict[uuid.UUID, int]:
+        """What the customer paid for each item: its line total less its share of the voucher."""
+        items = await self.repo.items([parcel.id])
+        totals = {i.id: i.line_total_poisha for i in items}
+        discounts = split_discount(parcel.discount_poisha, totals)
+        return {key: totals[key] - discounts[key] for key in totals}
+
+    async def refund_item(self, seller_order_number: str, item_id: uuid.UUID) -> RefundItem:
+        """Locks the order until the transaction ends."""
+        found = await self.repo.seller_order_by_number(seller_order_number.strip().upper())
+        if found is None:
+            raise OrderNotFound
+        await self.repo.get_by_id(found.order_id, lock=True)
+        parcel = await self.repo.seller_order_by_id(found.id)
+        item = await self.repo.item(item_id)
+        if parcel is None or item is None or item.seller_order_id != parcel.id:
+            raise OrderNotFound
+        paid = await self._paid_by_item(parcel)
+        return RefundItem(
+            order_id=parcel.order_id,
+            seller_order_id=parcel.id,
+            status=parcel.status,
+            order_item_id=item.id,
+            qty=item.qty,
+            paid_poisha=paid[item.id],
+        )
+
+    async def item_labels(self, item_ids: list[uuid.UUID]) -> dict[uuid.UUID, ItemLabel]:
+        return {
+            item.id: ItemLabel(
+                order_number=order.number,
+                seller_order_number=parcel.number,
+                seller_id=parcel.seller_id,
+                name=f"{item.product_name} ({item.variant_name})",
+            )
+            for item, parcel, order in await self.repo.item_labels(item_ids)
+        }
+
+    # ------------------------------------------------------------------ admin and reports
+    async def admin_list(
+        self, status: str | None, search: str | None, cursor: str | None, limit: int
+    ) -> CursorPage[AdminOrderRow]:
+        """Search by order or parcel number, or by (part of) the delivery phone."""
+        number = phone = None
+        if search and search.strip():
+            text = search.strip()
+            digits = re.sub(r"[\s\-()+]", "", text)
+            if digits.isdigit() and len(digits) >= 5:
+                phone = digits[-10:]
+            else:
+                number = text.upper()
+        after = None
+        if cursor:
+            value, last_id = decode_keyset(cursor)
+            after = (datetime.fromisoformat(value), uuid.UUID(last_id))
+        rows = await self.repo.admin_page(status, number, phone, after, limit + 1)
+        page = rows[:limit]
+        parcels = await self.repo.seller_orders([o.id for o in page])
+        more = len(rows) > limit
+        return CursorPage(
+            items=[
+                AdminOrderRow(
+                    number=o.number,
+                    status=o.status,
+                    payment_status=o.payment_status,
+                    customer_name=o.ship_name,
+                    customer_phone=o.ship_phone,
+                    total_poisha=o.total_poisha,
+                    total_display=format_tk(o.total_poisha),
+                    parcel_count=sum(1 for p in parcels if p.order_id == o.id),
+                    placed_at=o.placed_at,
+                )
+                for o in page
+            ],
+            next_cursor=encode_keyset(page[-1].placed_at.isoformat(), str(page[-1].id))
+            if more
+            else None,
+        )
+
+    async def admin_get(self, number: str) -> AdminOrderDetail:
+        order = await self.repo.get_by_number(number.strip().upper())
+        if order is None:
+            raise OrderNotFound
+        parcels = await self.repo.seller_orders([order.id])
+        items = await self.repo.items([p.id for p in parcels])
+        shops = await self.sellers.get_summaries([p.seller_id for p in parcels])
+        out = []
+        for parcel in parcels:
+            paid = await self._paid_by_item(parcel)
+            amount = self.cod_amount(parcel)
+            out.append(
+                AdminParcel(
+                    number=parcel.number,
+                    seller_id=parcel.seller_id,
+                    shop_name=shops[parcel.seller_id].name if parcel.seller_id in shops else "",
+                    status=parcel.status,
+                    next_statuses=sorted(MOVES[parcel.status] - {"cancelled"}),
+                    can_cancel=parcel.status in CANCELLABLE,
+                    cod_amount_poisha=amount,
+                    cod_amount_display=format_tk(amount),
+                    commission_poisha=parcel.commission_poisha,
+                    cash_collected_poisha=parcel.cash_collected_poisha,
+                    cash_collected_at=parcel.cash_collected_at,
+                    courier_name=parcel.courier_name,
+                    tracking_code=parcel.tracking_code,
+                    items=[
+                        AdminItem(
+                            id=i.id,
+                            name=i.product_name,
+                            variant_name=i.variant_name,
+                            qty=i.qty,
+                            line_total_poisha=i.line_total_poisha,
+                            paid_poisha=paid[i.id],
+                        )
+                        for i in items
+                        if i.seller_order_id == parcel.id
+                    ],
+                )
+            )
+        return AdminOrderDetail(
+            customer_id=order.user_id, order=await self._detail(order), parcels=out
+        )
+
+    async def admin_cancel(
+        self,
+        number: str,
+        reason: str,
+        seller_order_number: str | None,
+        staff: Staff,
+    ) -> AdminOrderDetail:
+        order = await self.repo.get_by_number(number.strip().upper())
+        if order is None:
+            raise OrderNotFound
+        before = {"status": order.status, "total_poisha": order.total_poisha}
+        await self.cancel(
+            order.user_id,
+            order.number,
+            reason,
+            seller_order_number,
+            actor_type="admin",
+            actor_id=staff.user_id,
+        )
+        await self.admin.record_audit(
+            action="order.cancel",
+            entity_type="order",
+            entity_id=str(order.id),
+            actor_user_id=staff.user_id,
+            actor_role=staff.role,
+            before=before,
+            after={
+                "status": order.status,
+                "total_poisha": order.total_poisha,
+                "reason": reason,
+                "parcel": seller_order_number,
+            },
+            ip=staff.ip,
+        )
+        return await self.admin_get(order.number)
+
+    async def sales_report(self, since: datetime, until: datetime) -> SalesReport:
+        count, gmv, parcels, sellers, variants = await self.repo.report(since, until)
+        return SalesReport(
+            orders=count,
+            gmv_poisha=gmv,
+            parcels=parcels,
+            sales_by_seller=sellers,
+            sales_by_variant=variants,
+        )
+
+    async def export_orders(
+        self, since: datetime, until: datetime, limit: int
+    ) -> list[list[object]]:
+        return [
+            [
+                o.number,
+                _local(o.placed_at).strftime("%Y-%m-%d %H:%M"),
+                o.status,
+                o.payment_status,
+                o.ship_district,
+                o.subtotal_poisha,
+                o.discount_poisha,
+                o.delivery_fee_poisha,
+                o.total_poisha,
+            ]
+            for o in await self.repo.placed_between(since, until, limit)
+        ]
 
     # ------------------------------------------------------------------ dashboard
     async def seller_stats(self, context: SellerContext) -> SellerStats:

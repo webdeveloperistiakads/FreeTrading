@@ -181,6 +181,11 @@ when every parcel is finished. A failed courier booking (or one with no answer f
 in the shop's notifications and is never sent again by itself. "Delivered" after "delivery failed"
 is ignored and logged.
 
+## Page builds are not rate limited
+
+The website's server sends `X-Freya-Server-Key` (`SERVER_RENDER_KEY`, the same value on both
+sides) and the search limits do not count it. Browsers never get the key.
+
 ## Public shop cards
 
 `GET /sellers?cursor&limit` and `GET /sellers/{slug}`: name, rating and the numbers on a product
@@ -193,4 +198,44 @@ page, for open shops only (`404 shop_not_found`). No phone or email.
 `401`. Body not a JSON object or over 64 KB: `400`. Otherwise `200 {"ok": true}`; the same body is
 processed once. The order moves forward only; delivery marks the cash as collected once every
 parcel of the order is finished. These formats are untested against the real couriers.
+
+## Money (Phase 6)
+
+All amounts are whole poisha; positive adds to the shop, negative takes away. When a parcel is
+delivered its shop gets `sale` (goods before any voucher), `commission` (fixed when the order was
+placed: the shop's own rate, else its plan's, else `DEFAULT_COMMISSION_BPS`, rounded half up),
+and `delivery_fee` (the courier's charge when Freya booked it). With the shop's own delivery the
+shop kept the cash, so an `adjustment` takes the goods money back. These become available
+`RETURN_WINDOW_DAYS` after delivery. Entries are never changed (a database trigger refuses it).
+
+| Endpoint | What it does / errors |
+| --- | --- |
+| `GET /seller/balance` | Total, available, pending. Money permission. |
+| `GET /seller/ledger?type&from&to` | Entries with the balance after each. |
+| `GET /seller/payouts` | Own payouts, account numbers masked. |
+| `GET /seller/plans`, `POST /seller/subscription {plan_id}` | Owner only. The first month is charged at once, then monthly. `404 plan_not_found`, `409 already_on_plan / shop_not_active`. |
+| `GET /seller-plans` | Public: the plans on offer. |
+
+Weekly (`PAYOUT_WEEKDAY`, 10:00 Dhaka): every active shop with a verified account and at least
+`MIN_PAYOUT_POISHA` available gets a pending payout and a `payout` entry. At most one per shop per
+run day. The amount is never more than the whole balance.
+
+## Admin (Phase 6)
+
+Everything is under `/admin` and needs the `admin` role. `support` may only `GET` orders, users
+and refunds. Guests get 401, everybody else 403. Every change writes an audit log row.
+`POST /admin/refunds` and `POST /admin/sellers/{id}/adjustments` need an `Idempotency-Key`.
+
+| Area | Endpoints |
+| --- | --- |
+| Shops | `GET /sellers`, `GET /sellers/{id}` (documents as 5 minute links), `POST .../approve, reject, suspend, reactivate`, `POST .../payout-accounts/{aid}/verify`, `PUT .../commission` |
+| Shop money | `GET /sellers/{id}/balance, ledger`, `POST /sellers/{id}/adjustments` |
+| Payouts | `GET /payouts`, `GET /payouts/{id}`, `POST /payouts/run`, `POST /payouts/{id}/processing, paid {reference}, failed {reason}` (failed returns the money). `409 invalid_payout_move`. |
+| Refunds | `GET, POST /refunds`, `GET /refunds/{id}`, `POST .../process {reference}, cancel {reason}`. Only delivered items that came back, never more than was paid for them, never the delivery fee. Processing writes the `refund` entry and gives back the commission on that amount (amount times the order's rate, half up, never more in total than was charged) as its own `commission` entry. `409 not_delivered / item_not_returned / refund_too_large / refund_closed`. |
+| Orders | `GET /orders?status&q`, `GET /orders/{number}`, `POST /orders/{number}/cancel`, `POST /seller-orders/{number}/status {status, note}` (allowed steps only; the note is required) |
+| Catalog | `GET /products`, `GET /products/{id}`, `POST .../approve, reject {reason}, archive`; categories and brands CRUD |
+| Marketing and pages | flash sales, coupons, banners, home sections CRUD; `GET /pages`, `GET, PUT /pages/{slug}` |
+| People | `GET /users`, `GET /users/{id}`, `POST .../block, unblock, reset-sessions`, `PUT .../roles`. Never your own account; seller roles follow shop membership. |
+| Plans | CRUD (`DELETE` switches a plan off) |
+| Log and reports | `GET /audit-logs?actor&entity_type&entity_id&action&from&to`, `GET /reports/summary?from&to`, `GET /reports/orders.csv, ledger.csv`. Reports read from `DATABASE_READ_URL` when set. |
 

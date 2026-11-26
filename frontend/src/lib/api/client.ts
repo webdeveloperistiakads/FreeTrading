@@ -12,6 +12,7 @@
  */
 import createClient, { type Middleware } from "openapi-fetch";
 import type { paths } from "./schema";
+import { createServerFetch } from "./server-fetch";
 
 /**
  * Base URL of the backend. ON by default: while developing it is http://localhost:8010, so the real
@@ -78,7 +79,8 @@ const sessionMiddleware: Middleware = {
   },
 };
 
-export const api = createClient<paths>({ baseUrl: API_URL, credentials: "include" });
+const onServer = typeof window === "undefined";
+export const api = createClient<paths>({ baseUrl: API_URL, credentials: "include", ...(onServer ? { fetch: createServerFetch(API_URL) } : {}) });
 if (typeof window !== "undefined") api.use(sessionMiddleware);
 
 /** The backend's one error shape: { error: { code, message, details, request_id } }. */

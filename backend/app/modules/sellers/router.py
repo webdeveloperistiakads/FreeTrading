@@ -16,7 +16,7 @@ from fastapi import APIRouter, Query, Request, Response
 from app.api.deps import CurrentUserDep, SellerCtx
 from app.core.pagination import CursorPage
 from app.core.rate_limit import client_ip, limit
-from app.modules.sellers.dependencies import SellerAccounts, SellersSvc
+from app.modules.sellers.dependencies import PlansSvc, SellerAccounts, SellersSvc
 from app.modules.sellers.schemas import (
     KycIn,
     KycOut,
@@ -24,8 +24,10 @@ from app.modules.sellers.schemas import (
     KycUploadUrlOut,
     MemberIn,
     MemberOut,
+    MyPlansOut,
     PayoutAccountIn,
     PayoutAccountOut,
+    PlanOut,
     RegisterIn,
     SellerNotificationOut,
     SellerSummary,
@@ -37,6 +39,18 @@ router = APIRouter()
 seller_router = APIRouter()
 
 # Endpoints only read the request, call the service and return a schema. No database code here.
+
+plans_router = APIRouter()
+
+
+@plans_router.get("", response_model=list[PlanOut], summary="The plans on offer (public)")
+async def offered_plans(service: PlansSvc) -> list[PlanOut]:
+    return await service.public_plans()
+
+
+@seller_router.get("/plans", response_model=MyPlansOut, summary="Plans, mine, and my commission")
+async def my_plans(ctx: SellerCtx, service: PlansSvc) -> MyPlansOut:
+    return await service.my_plans(ctx)
 
 
 @router.get("", response_model=CursorPage[SellerSummary], summary="Open shops (public cards)")

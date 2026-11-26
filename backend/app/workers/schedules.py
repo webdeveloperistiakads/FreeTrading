@@ -1,11 +1,13 @@
 """Timed jobs: weekly payouts, expire carts, retry failed SMS.
 
-Phase: 1 (cleanup job); the others arrive in later phases
+Phase: 1 (cleanup job), 6 (money); the others arrive in later phases
 """
 
 from typing import Any
 
 from celery.schedules import crontab
+
+from app.core.config import get_settings
 
 beat_schedule: dict[str, Any] = {
     "cleanup-idempotency-keys": {
@@ -22,9 +24,11 @@ beat_schedule: dict[str, Any] = {
         "task": "maintenance.cleanup_sessions",
         "schedule": crontab(hour=3, minute=30),
     },
-    # "weekly-payouts": {
-    #     "task": "payouts.run_weekly",
-    #     "schedule": crontab(day_of_week="sunday", hour=3, minute=0),
-    # },
+    # 10:00 on PAYOUT_WEEKDAY in the app's time zone (Asia/Dhaka)
+    "weekly-payouts": {
+        "task": "payouts.run_weekly",
+        "schedule": crontab(day_of_week=get_settings().PAYOUT_WEEKDAY[:3], hour=10, minute=0),
+    },
+    "daily-money": {"task": "ledger.daily", "schedule": crontab(hour=5, minute=0)},
     # "retry-failed-sms": {"task": "sms.retry_failed", "schedule": crontab(minute="*/5")},
 }

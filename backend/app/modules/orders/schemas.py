@@ -328,3 +328,102 @@ class SellerStats(BaseModel):
     last_30_days: SalesFigures
     pending_to_confirm: int
     low_stock_count: int
+
+
+class ParcelMoney(BaseModel):
+    """What the ledger and refunds need to know about one seller order."""
+
+    seller_order_id: uuid.UUID
+    order_id: uuid.UUID
+    seller_id: uuid.UUID
+    number: str
+    status: str
+    item_total_poisha: int
+    discount_poisha: int
+    commission_poisha: int
+    commission_bps: int
+    cash_collected_poisha: int | None
+    delivered_at: datetime | None
+
+
+class RefundItem(BaseModel):
+    """One order item as a refund sees it."""
+
+    order_id: uuid.UUID
+    seller_order_id: uuid.UUID
+    status: str
+    order_item_id: uuid.UUID
+    qty: int
+    # What the customer paid for the goods of this item, after any voucher.
+    paid_poisha: int
+
+
+class ItemLabel(BaseModel):
+    order_number: str
+    seller_order_number: str
+    seller_id: uuid.UUID
+    name: str
+
+
+class AdminOrderRow(BaseModel):
+    number: str
+    status: OrderStatus
+    payment_status: str
+    customer_name: str
+    customer_phone: str
+    total_poisha: int
+    total_display: str
+    parcel_count: int
+    placed_at: datetime
+
+
+class AdminItem(BaseModel):
+    id: uuid.UUID
+    name: str
+    variant_name: str
+    qty: int
+    line_total_poisha: int
+    paid_poisha: int
+
+
+class AdminParcel(BaseModel):
+    number: str
+    seller_id: uuid.UUID
+    shop_name: str
+    status: SellerOrderStatus
+    # The moves an admin may make from here (cancel has its own action).
+    next_statuses: list[SellerOrderStatus]
+    can_cancel: bool
+    cod_amount_poisha: int
+    cod_amount_display: str
+    commission_poisha: int
+    cash_collected_poisha: int | None
+    cash_collected_at: datetime | None
+    courier_name: str | None
+    tracking_code: str | None
+    items: list[AdminItem]
+
+
+class AdminOrderDetail(BaseModel):
+    customer_id: uuid.UUID
+    order: OrderDetail
+    parcels: list[AdminParcel]
+
+
+class AdminMoveIn(MoveStatusIn):
+    # An admin moving a parcel always says why.
+    note: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=300)]
+
+
+class AdminCancelIn(CancelIn):
+    pass
+
+
+class SalesReport(BaseModel):
+    """Raw figures of the orders placed in a period."""
+
+    orders: int
+    gmv_poisha: int
+    parcels: dict[str, int]
+    sales_by_seller: dict[uuid.UUID, int]
+    sales_by_variant: dict[uuid.UUID, int]

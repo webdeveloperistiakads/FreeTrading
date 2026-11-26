@@ -1,13 +1,96 @@
-"""Creates the first admin account.
+"""Create a staff account (admin or support), or give an existing account that role.
 
-Run with: python -m scripts.create_admin
+    uv run python -m scripts.create_admin --phone 01712345678 --name "Your Name" [--email you@x.com]
+    uv run python -m scripts.create_admin --phone 01712345678 --role support
 
-Phase: 2
+A new account asks for its password twice (nothing is shown as you type), or reads it from the
+ADMIN_PASSWORD environment variable. An existing account keeps its password.
+
+Run it only on your own machine or on the server by the owner: whoever can run it is an admin.
+
+Phase: 6
 """
+
+import argparse
+import asyncio
+import getpass
+import os
+
+from pydantic import TypeAdapter, ValidationError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.permissions import Role
+from app.core.phone import normalize_phone
+from app.modules.admin.dependencies import build_admin_service
+from app.modules.locations.repository import LocationsRepository
+from app.modules.locations.service import LocationsService
+from app.modules.users.repository import UsersRepository
+from app.modules.users.schemas import NewPassword
+from app.modules.users.service import UsersService
+from app.workers.db import task_session
+
+STAFF_ROLES = ("admin", "support")
+
+
+def ask_password() -> str:
+    given = os.environ.get("ADMIN_PASSWORD")
+    if given:
+        return given
+    first = getpass.getpass("Password (8 characters or more): ")
+    if first != getpass.getpass("Again: "):
+        raise SystemExit("The two passwords are not the same.")
+    return first
+
+
+def _users(session: AsyncSession) -> UsersService:
+    return UsersService(UsersRepository(session), LocationsService(LocationsRepository(session)))
+
+
+async def run(phone: str, role: str, name: str | None, email: str | None) -> str:
+    number = normalize_phone(phone)
+    if number is None:
+        raise SystemExit("Enter a Bangladesh mobile number, for example 01712345678.")
+    if role not in STAFF_ROLES:
+        raise SystemExit("The role must be admin or support.")
+    async with task_session() as session:
+        users = _users(session)
+        user = await users.get_by_phone(number)
+        created = user is None
+        if user is None:
+            if not name:
+                raise SystemExit("There is no account with this number: give --name to make one.")
+            try:
+                password = TypeAdapter(NewPassword).validate_python(ask_password())
+            except ValidationError as exc:
+                raise SystemExit("The password needs 8 to 128 characters.") from exc
+            user = await users.create_user(
+                name=name,
+                phone=number,
+                email=email,
+                password=password,
+                phone_verified=True,
+                roles=[Role(role)],
+            )
+        else:
+            await users.add_role(user.id, Role(role))
+        await build_admin_service(session).record_audit(
+            action="staff.create" if created else "staff.add_role",
+            entity_type="user",
+            entity_id=str(user.id),
+            actor_role="script",
+            after={"role": role},
+        )
+    return f"{'Created a new account with' if created else 'Added'} the {role} role."
 
 
 def main() -> None:
-    print("Not built yet (Phase 2)")
+    parser = argparse.ArgumentParser(description="Create an admin or support account.")
+    parser.add_argument("--phone", required=True)
+    parser.add_argument("--name")
+    parser.add_argument("--email")
+    parser.add_argument("--role", choices=STAFF_ROLES, default="admin")
+    args = parser.parse_args()
+    print(asyncio.run(run(args.phone, args.role, args.name, args.email)))
 
 
 if __name__ == "__main__":

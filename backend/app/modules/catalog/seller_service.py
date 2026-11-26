@@ -42,6 +42,7 @@ from app.modules.catalog.seller_schemas import (
     SellerVariantUpdateIn,
 )
 from app.modules.catalog.service import CatalogService, sanitize_html, sized_key, slugify
+from app.modules.sellers.exceptions import PlanLimitReached
 from app.modules.sellers.schemas import SellerContext
 from app.modules.sellers.service import SellersService, require_permission
 
@@ -160,7 +161,10 @@ class SellerCatalogService:
 
     async def get_product(self, context: SellerContext, product_id: uuid.UUID) -> SellerProductOut:
         require_permission(context, "products")
-        product = await self._own(context, product_id)
+        return await self.detail_of(await self._own(context, product_id))
+
+    async def detail_of(self, product: Product) -> SellerProductOut:
+        """Everything about one product (its shop, or an admin who reviews it)."""
         variants = await self.repo.variants_for([product.id], only_active=False)
         images = await self.repo.images_for([product.id])
         category = await self.repo.categories_by_ids([product.category_id])
@@ -198,6 +202,9 @@ class SellerCatalogService:
     ) -> SellerProductOut:
         """A new product starts as a draft. A shop may prepare drafts before it is approved."""
         require_permission(context, "products")
+        limit = await self.sellers.product_limit(context.seller_id)
+        if limit is not None and await self.repo.seller_product_count(context.seller_id) >= limit:
+            raise PlanLimitReached(limit)
         _, medicine = await self._category(data.category_id)
         base = slugify(data.name)[:200] or "product"
         slug = base

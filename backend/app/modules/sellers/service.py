@@ -10,7 +10,7 @@ SellerAccountsService  everything a shop manages about itself: registration, sho
 import re
 import secrets
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from app.core import events
@@ -22,9 +22,11 @@ from app.core.permissions import Role
 from app.core.phone import normalize_phone
 from app.core.storage_urls import public_url
 from app.integrations.storage import get_storage
+from app.modules.admin.schemas import Staff
 from app.modules.admin.service import AdminService
 from app.modules.notifications.service import NotificationsService
 from app.modules.sellers.exceptions import (
+    AlreadyOnPlan,
     AlreadySeller,
     CannotRemoveOwner,
     InvalidDocument,
@@ -37,11 +39,20 @@ from app.modules.sellers.exceptions import (
     OwnerOnly,
     PayoutAccountNotFound,
     PermissionMissing,
+    PlanNameTaken,
+    PlanNotFound,
     ShopNotActive,
     ShopNotFound,
     UserNotFound,
 )
-from app.modules.sellers.models import Seller, SellerKyc, SellerMember, SellerPayoutAccount
+from app.modules.sellers.models import (
+    Seller,
+    SellerKyc,
+    SellerMember,
+    SellerPayoutAccount,
+    SellerPlan,
+    SellerSubscription,
+)
 from app.modules.sellers.repository import SellersRepository
 from app.modules.sellers.schemas import (
     KycIn,
@@ -49,10 +60,15 @@ from app.modules.sellers.schemas import (
     KycUploadUrlOut,
     MemberIn,
     MemberOut,
+    MyPlansOut,
     PayoutAccountIn,
     PayoutAccountOut,
+    PayoutTarget,
     Permissions,
     PickupPoint,
+    PlanFeatures,
+    PlanIn,
+    PlanOut,
     RegisterIn,
     SellerContact,
     SellerContext,
@@ -60,6 +76,7 @@ from app.modules.sellers.schemas import (
     SellerSummary,
     ShopOut,
     ShopUpdateIn,
+    SubscriptionPeriod,
 )
 from app.modules.users.schemas import CurrentUser
 from app.modules.users.service import UsersService
@@ -147,7 +164,31 @@ class SellersService:
             raise ShopNotFound
         return self._summary(row)
 
+    async def require_exists(self, seller_id: uuid.UUID) -> None:
+        if await self.repo.get(seller_id) is None:
+            raise ShopNotFound
+
+    async def commission_rates(self, rows: list[Seller]) -> dict[uuid.UUID, int]:
+        """Each shop's own rate, else its plan's, else DEFAULT_COMMISSION_BPS."""
+        plans = await self.repo.active_plans_of([r.id for r in rows if r.commission_bps is None])
+        default = get_settings().DEFAULT_COMMISSION_BPS
+        return {
+            r.id: r.commission_bps
+            if r.commission_bps is not None
+            else plans[r.id].commission_bps
+            if r.id in plans
+            else default
+            for r in rows
+        }
+
+    async def product_limit(self, seller_id: uuid.UUID) -> int | None:
+        """How many products the shop's plan allows. None: no limit (also without a plan)."""
+        plan = (await self.repo.active_plans_of([seller_id])).get(seller_id)
+        return plan.product_limit if plan else None
+
     async def contacts(self, ids: list[uuid.UUID]) -> dict[uuid.UUID, SellerContact]:
+        rows = await self.repo.get_many(ids)
+        rates = await self.commission_rates(rows)
         return {
             row.id: SellerContact(
                 seller_id=row.id,
@@ -155,9 +196,9 @@ class SellersService:
                 slug=row.slug,
                 owner_user_id=row.owner_user_id,
                 phone=row.phone,
-                commission_bps=row.commission_bps,
+                commission_bps=rates[row.id],
             )
-            for row in await self.repo.get_many(ids)
+            for row in rows
         }
 
     async def pickup_point(self, seller_id: uuid.UUID) -> PickupPoint | None:
@@ -241,8 +282,8 @@ class SellerAccountsService:
             raise ShopNotFound
         return row
 
-    @staticmethod
-    def _shop_out(row: Seller, role: str, permissions: Permissions) -> ShopOut:
+    async def _shop_out(self, row: Seller, role: str, permissions: Permissions) -> ShopOut:
+        commission_bps = (await SellersService(self.repo).commission_rates([row]))[row.id]
         return ShopOut(
             id=row.id,
             slug=row.slug,
@@ -262,7 +303,7 @@ class SellerAccountsService:
             pickup_address=row.pickup_address,
             status=row.status,
             rejection_reason=row.rejection_reason,
-            commission_bps=row.commission_bps,
+            commission_bps=commission_bps,
             rating_avg=float(row.rating_avg),
             my_role=role,
             my_permissions=permissions,
@@ -287,18 +328,17 @@ class SellerAccountsService:
             email=data.email,
             district=data.district,
             description=data.description.strip(),
-            commission_bps=get_settings().DEFAULT_COMMISSION_BPS,
         )
         await self.repo.add(shop)
         await self.repo.add(
             SellerMember(seller_id=shop.id, user_id=user.id, role="owner", permissions={})
         )
         await self.users.add_role(user.id, Role.SELLER_OWNER)
-        return self._shop_out(shop, "owner", OWNER_PERMISSIONS)
+        return await self._shop_out(shop, "owner", OWNER_PERMISSIONS)
 
     async def get_shop(self, context: SellerContext) -> ShopOut:
         shop = await self._shop(context.seller_id)
-        return self._shop_out(shop, context.role, context.permissions)
+        return await self._shop_out(shop, context.role, context.permissions)
 
     async def update_shop(self, context: SellerContext, data: ShopUpdateIn) -> ShopOut:
         require_owner(context)
@@ -312,12 +352,34 @@ class SellerAccountsService:
             values.pop("description", None)
         await self.repo.update_values(shop, values)
         await events.publish(SHOP_STATUS_CHANGED, {"seller_id": str(shop.id)})
-        return self._shop_out(shop, context.role, context.permissions)
+        return await self._shop_out(shop, context.role, context.permissions)
 
     # ------------------------------------------------------------------ KYC
     @staticmethod
     def _kyc_prefix(seller_id: uuid.UUID) -> str:
         return f"private/kyc/{seller_id}/"
+
+    async def payout_target(self, seller_id: uuid.UUID) -> PayoutTarget | None:
+        """Where to send an open shop's money: its verified default account, else its newest
+        verified one. None when the shop is not active or nothing is verified."""
+        shop = await self.repo.get(seller_id)
+        if shop is None or shop.status != "active":
+            return None
+        verified = [a for a in await self.repo.payout_accounts(seller_id) if a.verified_at]
+        if not verified:
+            return None
+        chosen = next(
+            (a for a in verified if a.is_default),
+            max(verified, key=lambda a: (a.created_at, str(a.id))),
+        )
+        return PayoutTarget(
+            type=chosen.type,
+            account_name=chosen.account_name,
+            account_number=chosen.account_number,
+            bank_name=chosen.bank_name,
+            branch=chosen.branch,
+            routing_number=chosen.routing_number,
+        )
 
     async def kyc_upload_url(
         self, context: SellerContext, content_type: str, size_bytes: int
@@ -437,9 +499,9 @@ class SellerAccountsService:
         *,
         reviewer_id: uuid.UUID | None = None,
         reason: str | None = None,
+        ip: str | None = None,
     ) -> None:
-        """Approve, reject or suspend a shop. The admin screens arrive in Phase 6; until then
-        scripts/review.py calls this."""
+        """Approve, reject or suspend a shop (the admin endpoints and scripts/review.py)."""
         allowed = {
             "active": {"in_review", "suspended"},
             "rejected": {"in_review"},
@@ -470,6 +532,7 @@ class SellerAccountsService:
             actor_role="admin",
             before={"status": before},
             after={"status": decision, "reason": reason},
+            ip=ip,
         )
         words = {
             "active": "is approved. You can now publish products.",
@@ -689,3 +752,160 @@ class SellerAccountsService:
             raise CannotRemoveOwner
         await self.repo.delete_member(member)
         await self.users.remove_role(member.user_id, Role.SELLER_STAFF)
+
+
+class PlansService:
+    """Subscription plans, and which shop is on which."""
+
+    PERIOD = timedelta(days=30)
+
+    def __init__(self, repo: SellersRepository, admin: AdminService) -> None:
+        self.repo = repo
+        self.admin = admin
+
+    @staticmethod
+    def _out(row: SellerPlan) -> PlanOut:
+        return PlanOut(
+            id=row.id,
+            name=row.name,
+            monthly_fee_poisha=row.monthly_fee_poisha,
+            monthly_fee_display=format_tk(row.monthly_fee_poisha),
+            commission_bps=row.commission_bps,
+            product_limit=row.product_limit,
+            features=PlanFeatures.model_validate(row.features),
+            sort_order=row.sort_order,
+            is_active=row.is_active,
+        )
+
+    async def public_plans(self) -> list[PlanOut]:
+        return [self._out(p) for p in await self.repo.plans(only_active=True)]
+
+    async def my_plans(self, context: SellerContext) -> MyPlansOut:
+        shop = await self.repo.get(context.seller_id)
+        if shop is None:
+            raise ShopNotFound
+        current = await self.repo.active_subscription(context.seller_id)
+        rates = await SellersService(self.repo).commission_rates([shop])
+        return MyPlansOut(
+            plans=await self.public_plans(),
+            current_plan_id=current.plan_id if current else None,
+            current_ends_at=current.ends_at if current else None,
+            commission_bps=rates[shop.id],
+        )
+
+    async def subscribe(self, seller_id: uuid.UUID, plan_id: uuid.UUID) -> SubscriptionPeriod:
+        """Start a plan now (the running one ends). The caller charges the fee."""
+        plan = await self.repo.plan(plan_id)
+        if plan is None or not plan.is_active:
+            raise PlanNotFound
+        shop = await self.repo.get(seller_id, lock=True)
+        if shop is None:
+            raise ShopNotFound
+        if shop.status != "active":
+            raise ShopNotActive
+        now = datetime.now(UTC)
+        current = await self.repo.active_subscription(seller_id, lock=True)
+        if current is not None:
+            if current.plan_id == plan_id:
+                raise AlreadyOnPlan
+            current.status, current.ends_at = "ended", now
+            await self.repo.flush()
+        row = SellerSubscription(
+            seller_id=seller_id,
+            plan_id=plan_id,
+            starts_at=now,
+            ends_at=now + self.PERIOD,
+            status="active",
+        )
+        await self.repo.add(row)
+        shop.plan_id = plan_id
+        await self.repo.flush()
+        return self._period(row, plan, now)
+
+    async def sellers_due_for_renewal(self) -> list[uuid.UUID]:
+        return await self.repo.due_for_renewal(datetime.now(UTC))
+
+    async def renew(self, seller_id: uuid.UUID) -> SubscriptionPeriod | None:
+        """The next month of a plan that ran out. None when there is nothing to charge: not due,
+        or the plan was withdrawn (the subscription then expires)."""
+        row = await self.repo.active_subscription(seller_id, lock=True)
+        now = datetime.now(UTC)
+        if row is None or row.ends_at > now:
+            return None
+        plan = await self.repo.plan(row.plan_id)
+        shop = await self.repo.get(seller_id, lock=True)
+        if plan is None or not plan.is_active or shop is None or shop.status != "active":
+            row.status = "expired"
+            if shop is not None:
+                shop.plan_id = None
+            await self.repo.flush()
+            return None
+        start = row.ends_at
+        row.ends_at = start + self.PERIOD
+        await self.repo.flush()
+        return self._period(row, plan, start)
+
+    def _period(
+        self, row: SellerSubscription, plan: SellerPlan, period_start: datetime
+    ) -> SubscriptionPeriod:
+        return SubscriptionPeriod(
+            subscription_id=row.id,
+            plan_id=plan.id,
+            plan_name=plan.name,
+            monthly_fee_poisha=plan.monthly_fee_poisha,
+            starts_at=row.starts_at,
+            ends_at=row.ends_at,
+            period_starts_at=period_start,
+        )
+
+    # ------------------------------------------------------------------ admin
+    async def all_plans(self) -> list[PlanOut]:
+        return [self._out(p) for p in await self.repo.plans(only_active=False)]
+
+    async def save_plan(
+        self, data: PlanIn, staff: Staff, plan_id: uuid.UUID | None = None
+    ) -> PlanOut:
+        row = await self.repo.plan(plan_id) if plan_id else None
+        if plan_id and row is None:
+            raise PlanNotFound
+        same_name = await self.repo.plan_by_name(data.name)
+        if same_name is not None and (row is None or same_name.id != row.id):
+            raise PlanNameTaken
+        before = self._out(row).model_dump(mode="json") if row else None
+        values = data.model_dump(mode="json")
+        if row is None:
+            row = SellerPlan(**values)
+            await self.repo.add(row)
+        else:
+            for key, value in values.items():
+                setattr(row, key, value)
+            await self.repo.flush()
+        out = self._out(row)
+        await self.admin.record_audit(
+            action="plan.change" if before else "plan.add",
+            entity_type="seller_plan",
+            entity_id=str(row.id),
+            actor_user_id=staff.user_id,
+            actor_role=staff.role,
+            before=before,
+            after=out.model_dump(mode="json"),
+            ip=staff.ip,
+        )
+        return out
+
+    async def retire_plan(self, plan_id: uuid.UUID, staff: Staff) -> None:
+        """A plan is never removed: it is switched off, and running months finish."""
+        row = await self.repo.plan(plan_id)
+        if row is None:
+            raise PlanNotFound
+        row.is_active = False
+        await self.repo.flush()
+        await self.admin.record_audit(
+            action="plan.retire",
+            entity_type="seller_plan",
+            entity_id=str(row.id),
+            actor_user_id=staff.user_id,
+            actor_role=staff.role,
+            after={"is_active": False},
+            ip=staff.ip,
+        )

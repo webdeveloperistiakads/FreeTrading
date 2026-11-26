@@ -98,6 +98,8 @@ class SellerOrder(IdTimestampMixin, Base):
     delivery_fee_poisha: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")
     discount_poisha: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")
     commission_poisha: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")
+    # The rate that commission was worked out with (basis points), fixed when the order was placed.
+    commission_bps: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     cancelled_reason: Mapped[str | None] = mapped_column(String(300))
     # Cash is collected parcel by parcel, when that parcel is delivered.
     cash_collected_poisha: Mapped[int | None] = mapped_column(BigInteger)

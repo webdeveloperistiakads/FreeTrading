@@ -58,3 +58,4 @@ class HomeSection(IdTimestampMixin, Base):
     config: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default="{}")
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0", index=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=true())
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

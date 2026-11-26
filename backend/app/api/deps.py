@@ -15,7 +15,9 @@ from fastapi import Depends, Request
 from app.core.database import DbSession, get_db
 from app.core.errors import AppError
 from app.core.permissions import Role
+from app.core.rate_limit import client_ip
 from app.core.security import ACCESS_COOKIE
+from app.modules.admin.schemas import Staff
 from app.modules.auth.dependencies import AuthSvc
 from app.modules.auth.exceptions import Forbidden, NotLoggedIn
 from app.modules.sellers.dependencies import SellerAccounts
@@ -23,7 +25,9 @@ from app.modules.sellers.schemas import SellerContext
 from app.modules.users.schemas import CurrentUser
 
 __all__ = [
+    "AdminStaff",
     "AdminUser",
+    "ReadingStaff",
     "CurrentUserDep",
     "DbSession",
     "OptionalUser",
@@ -83,3 +87,21 @@ async def require_seller_member(user: CurrentUserDep, accounts: SellerAccounts) 
 
 
 SellerCtx = Annotated[SellerContext, Depends(require_seller_member)]
+
+
+async def admin_staff(request: Request, user: AdminUser) -> Staff:
+    """An admin about to do something: who, and from where (for the audit log)."""
+    return Staff(user_id=user.id, role="admin", ip=client_ip(request))
+
+
+async def reading_staff(
+    request: Request,
+    user: Annotated[CurrentUser, Depends(require_role(Role.ADMIN, Role.SUPPORT))],
+) -> Staff:
+    """Admin or support, for pages support may read."""
+    role = "admin" if user.has_role(Role.ADMIN) else "support"
+    return Staff(user_id=user.id, role=role, ip=client_ip(request))
+
+
+AdminStaff = Annotated[Staff, Depends(admin_staff)]
+ReadingStaff = Annotated[Staff, Depends(reading_staff)]

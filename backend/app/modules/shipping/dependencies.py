@@ -13,8 +13,12 @@ from app.modules.shipping.repository import ShippingRepository
 from app.modules.shipping.service import ShipmentsService, ShippingService
 
 
-def get_shipping_service(session: DbSession) -> ShippingService:
+def build_shipping_service(session: AsyncSession) -> ShippingService:
     return ShippingService(ShippingRepository(session))
+
+
+def get_shipping_service(session: DbSession) -> ShippingService:
+    return build_shipping_service(session)
 
 
 def build_shipments_service(session: AsyncSession) -> ShipmentsService:

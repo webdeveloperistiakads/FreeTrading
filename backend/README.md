@@ -70,6 +70,19 @@ uv run python -m scripts.review shop <slug> active        # or rejected / suspen
 uv run python -m scripts.review product <slug> active     # or rejected --reason "..."
 ```
 
+### Staff accounts and money
+
+```
+uv run python -m scripts.create_admin --phone 01XXXXXXXXX --name "Your Name"     # an admin
+uv run python -m scripts.create_admin --phone 01XXXXXXXXX --role support --name "Helper"
+```
+
+The panel is at `/staff-desk` on the site; set `NEXT_PUBLIC_ADMIN_PATH` to your own name before
+going live. `celery beat` runs the weekly payouts, the daily money job (lost entries, plan
+renewals). Payments are made by hand: mark each payout and refund with the
+bKash or bank reference. `RETURN_WINDOW_DAYS`, `MIN_PAYOUT_POISHA` and `DEFAULT_COMMISSION_BPS`
+are placeholders until the owner confirms them.
+
 ## Staging
 
 `docker-compose.staging.yml` runs the same services built like production, with nginx in front and

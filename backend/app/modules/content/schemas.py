@@ -5,9 +5,9 @@ Phase: 3
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel
+from pydantic import AwareDatetime, BaseModel, Field, StringConstraints
 
 from app.modules.catalog.schemas import CategoryOut, ProductCard
 
@@ -54,3 +54,50 @@ class HomeOut(BaseModel):
     flash_sale: FlashSaleCurrent | None
     categories: list[CategoryOut]
     sections: list[HomeSectionOut]
+
+
+# a page of this site, or a full https address
+Link = Annotated[str, StringConstraints(max_length=500, pattern=r"^(/|/[^/\s]\S*|https://\S+)$")]
+
+
+class BannerIn(BaseModel):
+    placement: Literal["home_hero", "home_strip", "category_top"]
+    title: str = Field(min_length=2, max_length=255)
+    subtitle: str | None = Field(default=None, max_length=500)
+    link: Link | None = None
+    image_key: str | None = Field(default=None, max_length=255, pattern=r"^images/[\w./-]+$")
+    extra: dict[str, Any] = Field(default_factory=dict)
+    starts_at: AwareDatetime | None = None
+    ends_at: AwareDatetime | None = None
+    sort_order: int = Field(default=0, ge=0, le=10_000)
+    is_active: bool = True
+
+
+class BannerAdminOut(BannerIn):
+    id: uuid.UUID
+    image_url: str | None
+
+
+class SectionIn(BaseModel):
+    type: Literal["best_sellers", "new_arrivals", "category"]
+    title: str = Field(min_length=2, max_length=120)
+    # "category" sections need {"category": "<slug>"}; every type may set {"limit": 1..24}.
+    category: str | None = Field(default=None, max_length=120)
+    limit: int = Field(default=12, ge=1, le=24)
+    sort_order: int = Field(default=0, ge=0, le=10_000)
+    is_active: bool = True
+
+
+class SectionAdminOut(SectionIn):
+    id: uuid.UUID
+
+
+class PageSummary(BaseModel):
+    slug: str
+    title: str
+    updated_at: datetime
+
+
+class PageEditIn(BaseModel):
+    title: str = Field(min_length=2, max_length=255)
+    body: dict[str, Any]

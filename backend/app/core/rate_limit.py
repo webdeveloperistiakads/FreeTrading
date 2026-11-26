@@ -3,6 +3,7 @@
 Phase: 1
 """
 
+import hmac
 import logging
 import math
 import time
@@ -11,6 +12,7 @@ import uuid
 from redis.exceptions import RedisError
 from starlette.requests import Request
 
+from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.redis import get_redis
 
@@ -23,6 +25,17 @@ def client_ip(request: Request) -> str:
     if forwarded:
         return forwarded.split(",")[0].strip()
     return request.client.host if request.client else "unknown"
+
+
+SERVER_KEY_HEADER = "x-freya-server-key"
+
+
+def is_site_server(request: Request) -> bool:
+    """True for requests of the website's own server (it builds pages for everybody from one
+    address, so the per visitor limits do not apply to it). A browser never has the key."""
+    expected = get_settings().server_render_key
+    given = request.headers.get(SERVER_KEY_HEADER, "")
+    return bool(expected) and hmac.compare_digest(given.encode(), expected.encode())
 
 
 async def limit(

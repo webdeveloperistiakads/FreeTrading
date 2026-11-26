@@ -83,3 +83,22 @@ async def get_db() -> AsyncIterator[AsyncSession]:
 
 
 DbSession = Annotated[AsyncSession, Depends(get_db, scope="function")]
+
+
+# Reports read from a replica when DATABASE_READ_URL is set.
+_read_url = get_settings().DATABASE_READ_URL
+ReadSessionLocal = (
+    async_sessionmaker(_make_engine(_read_url), expire_on_commit=False) if _read_url else None
+)
+
+
+async def get_read_db(db: DbSession) -> AsyncIterator[AsyncSession]:
+    """A session for reading only: the replica when there is one, else the request's own."""
+    if ReadSessionLocal is None:
+        yield db
+        return
+    async with ReadSessionLocal() as session:
+        yield session
+
+
+ReadDbSession = Annotated[AsyncSession, Depends(get_read_db, scope="function")]

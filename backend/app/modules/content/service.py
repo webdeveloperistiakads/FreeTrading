@@ -25,6 +25,8 @@ from app.modules.promotions.service import PromotionsService
 
 CACHE_TTL = 60
 CACHE_PREFIX = "content:"
+# Published after an admin changes a page, banner or section.
+CONTENT_CHANGED = "content_changed"
 
 
 def _banner(b: Banner) -> BannerOut:

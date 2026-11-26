@@ -110,6 +110,9 @@ class UsersService:
     async def ids_with_role(self, role: Role) -> list[uuid.UUID]:
         return await self.repo.ids_with_role(str(role))
 
+    async def names(self, ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
+        return await self.repo.names(ids)
+
     async def record_login(self, user: User) -> None:
         user.last_login_at = datetime.now(UTC)
         await self.repo.flush()

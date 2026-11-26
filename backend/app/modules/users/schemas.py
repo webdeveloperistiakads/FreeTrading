@@ -143,3 +143,27 @@ class AddressOut(ModuleSchema):
     address_line: str
     is_default: bool
     delivery_zone: DeliveryZone
+
+
+# Seller roles come and go with shop membership, so an admin cannot set them by hand.
+AssignableRole = Literal["customer", "support", "admin", "pharmacist"]
+
+
+class AdminUserRow(BaseModel):
+    id: uuid.UUID
+    name: str
+    phone: str | None
+    email: str | None
+    roles: list[str]
+    status: str
+    created_at: datetime
+    last_login_at: datetime | None
+
+
+class AdminUserDetail(AdminUserRow):
+    phone_verified: bool
+    active_sessions: int
+
+
+class RolesIn(BaseModel):
+    roles: list[AssignableRole] = Field(max_length=4)

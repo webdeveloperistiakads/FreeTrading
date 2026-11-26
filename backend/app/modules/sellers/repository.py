@@ -9,10 +9,17 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import select, tuple_, update
+from sqlalchemy import func, or_, select, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.sellers.models import Seller, SellerKyc, SellerMember, SellerPayoutAccount
+from app.modules.sellers.models import (
+    Seller,
+    SellerKyc,
+    SellerMember,
+    SellerPayoutAccount,
+    SellerPlan,
+    SellerSubscription,
+)
 
 
 class SellersRepository:
@@ -59,7 +66,15 @@ class SellersRepository:
         await self.session.flush()
         return row
 
-    async def add(self, row: Seller | SellerMember | SellerKyc | SellerPayoutAccount) -> None:
+    async def add(
+        self,
+        row: Seller
+        | SellerMember
+        | SellerKyc
+        | SellerPayoutAccount
+        | SellerPlan
+        | SellerSubscription,
+    ) -> None:
         self.session.add(row)
         await self.session.flush()
 
@@ -149,3 +164,70 @@ class SellersRepository:
         for key, value in values.items():
             setattr(row, key, value)
         await self.session.flush()
+
+    # ------------------------------------------------------------------ plans
+    async def plans(self, *, only_active: bool) -> list[SellerPlan]:
+        query = select(SellerPlan).order_by(SellerPlan.sort_order, SellerPlan.monthly_fee_poisha)
+        if only_active:
+            query = query.where(SellerPlan.is_active.is_(True))
+        return list((await self.session.execute(query)).scalars())
+
+    async def plan(self, plan_id: uuid.UUID) -> SellerPlan | None:
+        return await self.session.get(SellerPlan, plan_id)
+
+    async def plan_by_name(self, name: str) -> SellerPlan | None:
+        query = select(SellerPlan).where(func.lower(SellerPlan.name) == name.lower())
+        return (await self.session.execute(query)).scalar_one_or_none()
+
+    async def active_subscription(
+        self, seller_id: uuid.UUID, *, lock: bool = False
+    ) -> SellerSubscription | None:
+        query = select(SellerSubscription).where(
+            SellerSubscription.seller_id == seller_id, SellerSubscription.status == "active"
+        )
+        if lock:
+            query = query.with_for_update()
+        query = query.execution_options(populate_existing=True)
+        return (await self.session.execute(query)).scalar_one_or_none()
+
+    async def active_plans_of(self, seller_ids: list[uuid.UUID]) -> dict[uuid.UUID, SellerPlan]:
+        if not seller_ids:
+            return {}
+        query = (
+            select(SellerSubscription.seller_id, SellerPlan)
+            .join(SellerPlan, SellerPlan.id == SellerSubscription.plan_id)
+            .where(
+                SellerSubscription.seller_id.in_(seller_ids),
+                SellerSubscription.status == "active",
+            )
+        )
+        return {seller: plan for seller, plan in (await self.session.execute(query)).all()}
+
+    async def due_for_renewal(self, now: datetime) -> list[uuid.UUID]:
+        query = (
+            select(SellerSubscription.seller_id)
+            .where(SellerSubscription.status == "active", SellerSubscription.ends_at <= now)
+            .order_by(SellerSubscription.ends_at)
+        )
+        return list((await self.session.execute(query)).scalars())
+
+    # ------------------------------------------------------------------ the admin's list
+    async def admin_page(
+        self,
+        status: str | None,
+        search: str | None,
+        after: tuple[datetime, uuid.UUID] | None,
+        limit: int,
+    ) -> list[Seller]:
+        query = select(Seller)
+        if status:
+            query = query.where(Seller.status == status)
+        if search:
+            like = f"%{search}%"
+            query = query.where(
+                or_(Seller.name.ilike(like), Seller.slug.ilike(like), Seller.phone.ilike(like))
+            )
+        if after:
+            query = query.where(tuple_(Seller.created_at, Seller.id) < tuple_(*after))
+        query = query.order_by(Seller.created_at.desc(), Seller.id.desc()).limit(limit)
+        return list((await self.session.execute(query)).scalars())
