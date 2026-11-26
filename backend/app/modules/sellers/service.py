@@ -491,6 +491,13 @@ class SellerAccountsService:
         if shop.phone:
             await events.publish(SHOP_SMS, {"phone": shop.phone, "text": text})
 
+    async def notify_in_app(self, seller_id: uuid.UUID, template: str, text: str) -> None:
+        """A message in the Seller Center only (no SMS)."""
+        shop = await self._shop(seller_id)
+        await self.notifications.record_in_app(
+            template=template, text=text, seller_id=seller_id, user_id=shop.owner_user_id
+        )
+
     async def notify_new_order(self, seller_id: uuid.UUID, number: str, amount_poisha: int) -> None:
         await self.notify_shop(
             seller_id,

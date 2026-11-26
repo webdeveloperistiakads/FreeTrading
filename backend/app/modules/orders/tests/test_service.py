@@ -153,8 +153,8 @@ async def test_a_returned_parcel_goes_back_on_the_shelf(db_session: AsyncSession
     assert reason in ("order_returned", "order_reserved")
     await advance(db_session, f"{number}-B", *TO_DOOR, "delivered")
     detail = await service.get_order(buyer.user_id, number)
-    # only the parcel that arrived is paid for, plus the one delivery fee
-    assert detail.payment is not None and detail.payment.amount_poisha == 60_000
+    # only the parcel that arrived is paid for: its goods and its own half of the delivery fee
+    assert detail.payment is not None and detail.payment.amount_poisha == 57_000
 
 
 async def test_everything_returned_collects_nothing(db_session: AsyncSession) -> None:

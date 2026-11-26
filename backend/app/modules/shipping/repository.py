@@ -85,6 +85,18 @@ class ShippingRepository:
         )
         return list((await self.session.execute(query)).scalars())
 
+    async def stuck_bookings(self, before: datetime, limit: int) -> list[Shipment]:
+        """Bookings that never got an answer."""
+        query = (
+            select(Shipment)
+            .where(Shipment.status.in_(("booking", "sending")), Shipment.last_update_at < before)
+            .order_by(Shipment.last_update_at)
+            .limit(limit)
+            .with_for_update(skip_locked=True)
+            .execution_options(populate_existing=True)
+        )
+        return list((await self.session.execute(query)).scalars())
+
     async def add(self, row: Shipment | ShipmentEvent) -> None:
         self.session.add(row)
         await self.session.flush()

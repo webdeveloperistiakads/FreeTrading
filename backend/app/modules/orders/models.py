@@ -99,6 +99,9 @@ class SellerOrder(IdTimestampMixin, Base):
     discount_poisha: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")
     commission_poisha: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")
     cancelled_reason: Mapped[str | None] = mapped_column(String(300))
+    # Cash is collected parcel by parcel, when that parcel is delivered.
+    cash_collected_poisha: Mapped[int | None] = mapped_column(BigInteger)
+    cash_collected_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Filled when the parcel is booked (Phase 5, or an admin until then).
     courier_name: Mapped[str | None] = mapped_column(String(40))
     tracking_code: Mapped[str | None] = mapped_column(String(80))

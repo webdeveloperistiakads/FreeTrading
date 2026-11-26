@@ -78,6 +78,8 @@ async def run_poll() -> int:
 
     register_all()
     async with task_session() as session:
+        await build_shipments_service(session).fail_stuck_bookings()
+    async with task_session() as session:
         stale = await build_shipments_service(session).stale_shipments()
         waiting = await build_webhooks_service(session).waiting()
     for inbox_id in waiting:

@@ -11,6 +11,7 @@ Money rules
 Locks are always taken in the order: order row, variant rows (by id), flash rows, payment.
 """
 
+import logging
 import secrets
 import uuid
 from datetime import UTC, date, datetime, timedelta
@@ -55,9 +56,13 @@ from app.modules.promotions.service import PromotionsService
 from app.modules.sellers.schemas import SellerContext
 from app.modules.sellers.service import SellersService, require_permission
 
+logger = logging.getLogger("freya.orders")
+
 ORDER_PLACED = "order_placed"
 ORDER_CHANGED = "order_changed"
 ORDER_DELIVERED = "order_delivered"
+
+FEE_FIXED = ("delivered", "delivery_failed", "returned_to_seller")
 
 ZONE_LABELS = {"inside_dhaka": "Inside Dhaka", "outside_dhaka": "Outside Dhaka"}
 # Latest expected delivery, in days after the order.
@@ -686,6 +691,9 @@ class OrdersService:
             parcel.status = status
             if status == "cancelled":
                 parcel.cancelled_reason = note
+            if status == "delivered":  # the rider took this parcel's cash
+                parcel.cash_collected_poisha = self.cod_amount(parcel)
+                parcel.cash_collected_at = datetime.now(UTC)
         await self.repo.add_all(history)
 
         order.status = overall_status(p.status for p in parcels)
@@ -726,12 +734,18 @@ class OrdersService:
             if order.coupon_id:
                 await self.promotions.release_coupon(order.id)
             return
-        fees = share_evenly(order.delivery_fee_poisha, len(live))
-        for parcel, fee in zip(live, fees, strict=True):
-            parcel.delivery_fee_poisha = fee
         for parcel in parcels:
             if parcel.status == "cancelled":
                 parcel.delivery_fee_poisha = 0
+        # A parcel that already has a courier booking or has reached the door keeps its share: the
+        # rider was told that amount (or has collected it).
+        waiting = [p for p in live if p.status not in FEE_FIXED and not p.tracking_code]
+        if waiting:
+            fixed = sum(p.delivery_fee_poisha for p in live if p not in waiting)
+            fees = share_evenly(order.delivery_fee_poisha - fixed, len(waiting))
+            for parcel, fee in zip(waiting, fees, strict=True):
+                parcel.delivery_fee_poisha = fee
+        order.delivery_fee_poisha = sum(p.delivery_fee_poisha for p in live)
         order.subtotal_poisha = sum(p.subtotal_poisha for p in live)
         order.discount_poisha = sum(p.discount_poisha for p in live)
         order.total_poisha = (
@@ -741,8 +755,9 @@ class OrdersService:
             await self.promotions.change_redemption(order.id, order.discount_poisha)
 
     async def _settle_payment(self, order: Order, parcels: list[SellerOrder]) -> None:
-        """Cash is collected once every parcel that was not cancelled is finished and at least
-        one was delivered. Parcels that came back are not paid for."""
+        """Each parcel's cash is recorded when it is delivered (see _apply). The whole order is
+        paid once every parcel that was not cancelled is finished and at least one was
+        delivered. Parcels that came back are not paid for."""
         live = [p for p in parcels if p.status != "cancelled"]
         if not live:
             await self.payments.mark_failed(order.id)
@@ -754,11 +769,7 @@ class OrdersService:
         if not delivered:
             await self.payments.mark_failed(order.id)
             return
-        # the delivery fee is paid once, with the goods that arrived
-        amount = (
-            sum(p.subtotal_poisha - p.discount_poisha for p in delivered)
-            + order.delivery_fee_poisha
-        )
+        amount = sum(p.cash_collected_poisha or 0 for p in delivered)
         await self.payments.mark_collected(order.id, amount)
         order.payment_status = "paid"
 
@@ -845,6 +856,8 @@ class OrdersService:
             if money
             else None,
             cancelled_reason=parcel.cancelled_reason,
+            cash_collected_poisha=parcel.cash_collected_poisha if money else None,
+            cash_collected_at=parcel.cash_collected_at,
             courier_name=parcel.courier_name if shipped else None,
             tracking_code=parcel.tracking_code if shipped else None,
             actions=actions,
@@ -943,6 +956,14 @@ class OrdersService:
         parcels = await self.repo.seller_orders([order.id])
         parcel = next(p for p in parcels if p.id == seller_order_id)
         steps = courier_steps(parcel.status, courier_status)
+        if courier_status == "delivered" and parcel.status in (
+            "delivery_failed",
+            "returned_to_seller",
+        ):
+            logger.warning(
+                "courier said delivered after the delivery failed: ignored",
+                extra={"parcel": parcel.number, "parcel_status": parcel.status, "note": note},
+            )
         for status in steps:
             await self._apply(
                 order,

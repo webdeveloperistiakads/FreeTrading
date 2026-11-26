@@ -300,6 +300,9 @@ class SellerOrderDetail(BaseModel):
     commission_poisha: int | None
     earnings_poisha: int | None
     cancelled_reason: str | None
+    # Set when this parcel was delivered (the amount is hidden without the money permission).
+    cash_collected_poisha: int | None
+    cash_collected_at: datetime | None
     courier_name: str | None
     tracking_code: str | None
     actions: list[SellerAction]

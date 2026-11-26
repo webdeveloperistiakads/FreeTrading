@@ -132,6 +132,13 @@ export function SellerOrderView({ number }: { number: string }) {
             {shipment.tracking_code && <span>Tracking {shipment.tracking_code}</span>}
             <span className="text-muted">Collect {shipment.cod_amount_display}</span>
             {shipment.error && <span role="alert" className="w-full text-danger">{shipment.error}</span>}
+            {shipment.status === "booking_failed" && can("book_courier") && (
+              <div className="flex w-full flex-wrap items-center gap-3">
+                <Button size="sm" loading={busy === "retry"} disabled={busy !== null}
+                  onClick={() => void run("retry", async () => { await bookCourier(number, { courier: shipment.courier, note: note.trim() || null }); await reload(); }, "Courier requested again")}>Retry booking</Button>
+                <span className="text-xs text-muted">Check with the courier first, so the parcel is not booked twice. You can also choose another courier above.</span>
+              </div>
+            )}
           </div>
         )}
       </Card>
@@ -144,6 +151,7 @@ export function SellerOrderView({ number }: { number: string }) {
           <dl className="space-y-1.5 text-sm">
             <div className="flex justify-between"><dt className="text-muted">Goods</dt><dd>{order.subtotal_display}</dd></div>
             <div className="flex justify-between font-bold"><dt>Rider collects</dt><dd>{order.cod_amount_display}</dd></div>
+            {order.cash_collected_at && <div className="flex justify-between text-success"><dt>Cash collected</dt><dd>{formatDate(order.cash_collected_at)}</dd></div>}
             {order.commission_poisha !== null && <div className="flex justify-between"><dt className="text-muted">Freya commission</dt><dd>Tk {(order.commission_poisha / 100).toLocaleString("en-US")}</dd></div>}
             {order.earnings_poisha !== null && <div className="flex justify-between"><dt className="text-muted">You earn on the goods</dt><dd>Tk {(order.earnings_poisha! / 100).toLocaleString("en-US")}</dd></div>}
           </dl>

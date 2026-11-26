@@ -146,7 +146,8 @@ opens the log in pop-up), an expired login `401 token_expired`, another role `40
 
 Rules: one delivery fee per order (Inside Dhaka Tk 60, Outside Dhaka Tk 120, from the address). A
 voucher never discounts the delivery fee. Cancelling a parcel removes its goods and discount from
-the order and from the cash to collect; the invoice is rebuilt under the same number. Stock is
+the order and from the cash to collect; the invoice is rebuilt under the same number. A parcel that is
+already booked with a courier or was delivered keeps its share of the delivery fee. Stock is
 reserved when the order is placed, released on cancel or return, and deducted on delivery.
 Prescription medicine cannot be ordered until prescription approval exists.
 
@@ -174,6 +175,11 @@ stock is `404`. Staff need a permission: `orders`, `products` or `money`
 | `POST .../{number}/confirm`, `/pack`, `/cancel {reason}` | Same state machine as everything else, recorded with actor `seller`. `409 invalid_status_move`. |
 | `POST .../{number}/book-courier {courier, weight_grams?, note?}` | `202`. `pathao`, `steadfast`, `redx` or `manual`. `409 not_ready_to_book / pickup_address_missing / already_booked`. |
 | `GET .../{number}/label` | Signed link to the label PDF. `409 label_unavailable`. |
+
+Cash on delivery is recorded per parcel when that parcel is delivered; the order becomes paid
+when every parcel is finished. A failed courier booking (or one with no answer for 15 minutes) shows
+in the shop's notifications and is never sent again by itself. "Delivered" after "delivery failed"
+is ignored and logged.
 
 ## Public shop cards
 

@@ -27,7 +27,11 @@ from app.integrations.couriers.base import Booking, CourierUpdate, Place, Shipme
 from app.integrations.pdf import get_pdf_renderer
 from app.integrations.storage import get_storage
 from app.modules.sellers.schemas import SellerContext
-from app.modules.sellers.service import SellersService, require_permission
+from app.modules.sellers.service import (
+    SellerAccountsService,
+    SellersService,
+    require_permission,
+)
 from app.modules.shipping.exceptions import (
     AlreadyBooked,
     LabelUnavailable,
@@ -45,6 +49,7 @@ if TYPE_CHECKING:
     from app.modules.catalog.service import CatalogService
     from app.modules.orders.service import OrdersService
 
+STUCK_AFTER = timedelta(minutes=15)
 INSIDE_DHAKA = "inside_dhaka"
 OUTSIDE_DHAKA = "outside_dhaka"
 
@@ -115,11 +120,13 @@ class ShipmentsService:
         orders: "OrdersService",
         sellers: SellersService,
         catalog: "CatalogService",
+        accounts: SellerAccountsService,
     ) -> None:
         self.repo = repo
         self.orders = orders
         self.sellers = sellers
         self.catalog = catalog
+        self.accounts = accounts
 
     @staticmethod
     def _out(row: Shipment) -> ShipmentOut:
@@ -248,9 +255,30 @@ class ShipmentsService:
 
     async def record_booking_failure(self, shipment_id: uuid.UUID, message: str) -> None:
         row = await self.repo.get(shipment_id, lock=True)
-        if row is not None:
-            row.status, row.error = "booking_failed", message[:500]
-            await self.repo.flush()
+        if row is not None and row.status in ("booking", "sending"):
+            await self._fail_booking(row, message)
+
+    async def fail_stuck_bookings(self) -> int:
+        """A booking with no answer after 15 minutes is shown as failed. It is never sent again by
+        itself: the shop checks with the courier and presses Retry booking."""
+        rows = await self.repo.stuck_bookings(datetime.now(UTC) - STUCK_AFTER, 100)
+        for row in rows:
+            await self._fail_booking(row, "The courier did not answer in time.")
+        return len(rows)
+
+    async def _fail_booking(self, row: Shipment, message: str) -> None:
+        row.status, row.error = "booking_failed", message[:500]
+        row.last_update_at = datetime.now(UTC)
+        await self.repo.flush()
+        parcel = await self.orders.parcel_for_shipping(row.seller_order_id)
+        link = get_settings().site_link(f"/seller/orders/{parcel.number}")
+        await self.accounts.notify_in_app(
+            parcel.seller_id,
+            "seller_booking_failed",
+            f"Courier booking failed for order {parcel.number} "
+            f"({COURIER_LABELS[row.courier]}): {message[:200]} Check with the courier that it "
+            f"was not booked, then press Retry booking: {link}",
+        )
 
     async def cancel_for_parcel(self, seller_order_id: uuid.UUID) -> bool:
         """The parcel was cancelled: withdraw the booking if the courier does not have it yet."""

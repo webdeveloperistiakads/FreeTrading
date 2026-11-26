@@ -3154,6 +3154,10 @@ export interface components {
             earnings_poisha: number | null;
             /** Cancelled Reason */
             cancelled_reason: string | null;
+            /** Cash Collected Poisha */
+            cash_collected_poisha: number | null;
+            /** Cash Collected At */
+            cash_collected_at: string | null;
             /** Courier Name */
             courier_name: string | null;
             /** Tracking Code */
