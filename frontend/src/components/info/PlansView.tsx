@@ -7,6 +7,7 @@ import { InfoPageLayout } from "./InfoPageLayout";
 import { FaqSection } from "./sections";
 import { plansPage as c } from "@/lib/content/footer-pages";
 import { groupSouthAsian } from "@/lib/format";
+import type { PlanContent } from "./plan-types";
 
 function Price({ to }: { to: number }) {
   const [v, setV] = useState(to);
@@ -28,9 +29,19 @@ function Price({ to }: { to: number }) {
 }
 
 
-export function PlansView() {
+export function PlansView({ live }: { live?: PlanContent[] }) {
   const [yearly, setYearly] = useState(false);
-  const toggle = (
+  const plans: PlanContent[] = live ?? c.plans;
+  const compare: string[][] = live
+    ? [
+        ["Monthly fee", ...live.map((p) => (p.monthly ? `৳${groupSouthAsian(p.monthly)}` : c.free))],
+        ["Commission", ...live.map((p) => `${p.commission}%`)],
+        ["Products", ...live.map((p) => (p.productLimit ? String(p.productLimit) : "Unlimited"))],
+      ]
+    : c.compare;
+  const heads = live ? live.map((p) => p.name) : c.compareHead.slice(1);
+  // the server bills by the month, so there is no yearly price to switch to
+  const toggle = live ? undefined : (
     <div role="group" aria-label="Billing period" className="inline-flex rounded-full border border-line bg-page p-1">
       {([[false, c.toggle.monthly], [true, c.toggle.yearly]] as const).map(([y, l]) => (
         <button key={l} type="button" aria-pressed={yearly === y} onClick={() => setYearly(y)} className="inline-flex h-10 items-center rounded-full px-5 text-[0.875rem] font-bold transition-colors" style={yearly === y ? { background: "var(--brand)", color: "#fff" } : { color: "var(--muted)" }}>{l}</button>
@@ -40,9 +51,9 @@ export function PlansView() {
   return (
     <InfoPageLayout meta={c.meta} extra={toggle}>
       <div className="grid items-center gap-5 pt-3 md:grid-cols-3">
-        {c.plans.map((p) => {
+        {plans.map((p) => {
           const popular = !!p.badge;
-          const price = yearly ? p.yearly : p.monthly;
+          const price = yearly && p.yearly !== undefined ? p.yearly : p.monthly;
           return (
             <section key={p.id} aria-label={`${p.name} plan`} className={`i-card relative grid gap-5 !p-7 ${popular ? "md:-translate-y-2.5" : ""}`} style={popular ? { borderColor: "var(--brand)", background: "linear-gradient(180deg, var(--brand-13), transparent 38%), var(--surface)", boxShadow: "0 24px 60px -24px rgba(248,107,27,.55)" } : undefined}>
               {p.badge && <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-brand px-3 py-1 text-[0.6875rem] font-extrabold tracking-wider text-white">{p.badge}</span>}
@@ -75,11 +86,11 @@ export function PlansView() {
             <thead>
               <tr>
                 <th className="bg-surface p-4"><span className="sr-only">Feature</span></th>
-                {c.compareHead.slice(1).map((h, i) => <th key={h} scope="col" className="p-4 text-center font-extrabold" style={{ background: i === 1 ? "color-mix(in srgb, var(--brand) 12%, var(--surface))" : "var(--surface)" }}>{h}</th>)}
+                {heads.map((h, i) => <th key={h} scope="col" className="p-4 text-center font-extrabold" style={{ background: i === 1 ? "color-mix(in srgb, var(--brand) 12%, var(--surface))" : "var(--surface)" }}>{h}</th>)}
               </tr>
             </thead>
             <tbody>
-              {c.compare.map((r) => (
+              {compare.map((r) => (
                 <tr key={r[0]} className="border-t border-line">
                   <th scope="row" className="p-4 font-semibold">{r[0]}</th>
                   {r.slice(1).map((v, i) => <td key={i} className="p-4 text-center" style={i === 1 ? { background: "color-mix(in srgb, var(--brand) 7%, transparent)" } : undefined}>{v}</td>)}

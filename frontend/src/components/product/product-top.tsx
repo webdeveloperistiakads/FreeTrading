@@ -6,7 +6,7 @@ import { useTransitionRouter } from "@/lib/view-transitions";
 import { addToCartWithFeedback } from "@/lib/cart-actions";
 import { LocationPicker } from "@/components/ui/location-picker";
 import { useEffect, useMemo, useState } from "react";
-import { discountPercent, formatMoney } from "@/lib/format";
+import { discountPercent, formatMoney, shopPercent } from "@/lib/format";
 import { DropdownSelect, type SelectOption } from "@/components/ui/dropdown";
 import { deliveryFee, etaLabel, maxQty, stockPercent } from "@/lib/pricing";
 import { fmt, t } from "@/lib/messages";
@@ -124,7 +124,7 @@ function Sidebar({ product, seller }: { product: Product; seller: Seller }) {
           </div>
         </div>
         <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
-          {[[`${seller.positivePct}%`, "Positive ratings"], [`${seller.shipsIn48hPct}%`, "Ships in 48 h"], [`${seller.returnRatePct}%`, "Return rate"]].map(([v, l]) => (
+          {[[shopPercent(seller.positivePct, false), "Positive ratings"], [shopPercent(seller.shipsIn48hPct, Boolean(seller.ordersCount)), "Ships in 48 h"], [shopPercent(seller.returnRatePct, Boolean(seller.ordersCount)), "Return rate"]].map(([v, l]) => (
             <div key={l} className="rounded-lg bg-page px-1 py-2"><dd className="font-bold">{v}</dd><dt className="text-[0.6875rem] text-muted">{l}</dt></div>
           ))}
         </dl>

@@ -42,6 +42,8 @@ class SellerSummary(ModuleSchema):
     return_rate_pct: int
     district: str | None
     logo_url: str | None = None
+    # Parcels the two delivery numbers come from. 0: a new shop, show a dash.
+    orders_count: int = 0
 
 
 class Permissions(BaseModel):
@@ -357,3 +359,9 @@ class CommissionIn(BaseModel):
 
 class ReasonIn(BaseModel):
     reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
+
+
+class ShopStats(BaseModel):
+    orders_count: int
+    ships_in_48h_pct: int
+    return_rate_pct: int

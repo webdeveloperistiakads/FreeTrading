@@ -35,6 +35,7 @@ celery_app = Celery(
         "app.workers.tasks.maintenance",
         "app.workers.tasks.payouts",
         "app.workers.tasks.search_index",
+        "app.workers.tasks.shop_stats",
     ],
 )
 celery_app.conf.update(

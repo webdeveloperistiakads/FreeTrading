@@ -292,3 +292,30 @@ class OrdersRepository:
             {seller: int(total) for seller, total in sellers.all()},
             {variant: int(total) for variant, total in variants.all()},
         )
+
+    async def parcel_history(
+        self, since: datetime
+    ) -> list[tuple[uuid.UUID, uuid.UUID, str, datetime, datetime | None]]:
+        """(parcel, shop, status, ordered at, handed to the courier at) of recent parcels."""
+        handed = (
+            select(
+                OrderStatusEvent.seller_order_id.label("parcel"),
+                func.min(OrderStatusEvent.created_at).label("at"),
+            )
+            .where(OrderStatusEvent.to_status == "handed_to_courier")
+            .group_by(OrderStatusEvent.seller_order_id)
+            .subquery()
+        )
+        query = (
+            select(
+                SellerOrder.id,
+                SellerOrder.seller_id,
+                SellerOrder.status,
+                Order.placed_at,
+                handed.c.at,
+            )
+            .join(Order, Order.id == SellerOrder.order_id)
+            .outerjoin(handed, handed.c.parcel == SellerOrder.id)
+            .where(Order.placed_at >= since, SellerOrder.status != "cancelled")
+        )
+        return [tuple(row) for row in (await self.session.execute(query)).all()]

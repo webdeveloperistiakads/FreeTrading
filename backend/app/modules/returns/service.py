@@ -145,6 +145,9 @@ class ReturnsService:
             else None,
         )
 
+    async def refunded_parcel_ids(self) -> set[uuid.UUID]:
+        return await self.repo.refunded_parcels()
+
     async def _pending(self, refund_id: uuid.UUID) -> Refund:
         row = await self.repo.get(refund_id, lock=True)
         if row is None:

@@ -5663,6 +5663,11 @@ export interface components {
             district: string | null;
             /** Logo Url */
             logo_url?: string | null;
+            /**
+             * Orders Count
+             * @default 0
+             */
+            orders_count: number;
         };
         /** SellerVariantIn */
         SellerVariantIn: {

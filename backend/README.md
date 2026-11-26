@@ -79,7 +79,7 @@ uv run python -m scripts.create_admin --phone 01XXXXXXXXX --role support --name 
 
 The panel is at `/staff-desk` on the site; set `NEXT_PUBLIC_ADMIN_PATH` to your own name before
 going live. `celery beat` runs the weekly payouts, the daily money job (lost entries, plan
-renewals). Payments are made by hand: mark each payout and refund with the
+renewals) and the shop numbers. Payments are made by hand: mark each payout and refund with the
 bKash or bank reference. `RETURN_WINDOW_DAYS`, `MIN_PAYOUT_POISHA` and `DEFAULT_COMMISSION_BPS`
 are placeholders until the owner confirms them.
 

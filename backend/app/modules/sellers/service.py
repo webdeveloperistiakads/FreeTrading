@@ -75,6 +75,7 @@ from app.modules.sellers.schemas import (
     SellerNotificationOut,
     SellerSummary,
     ShopOut,
+    ShopStats,
     ShopUpdateIn,
     SubscriptionPeriod,
 )
@@ -136,7 +137,19 @@ class SellersService:
             return_rate_pct=row.return_rate_pct,
             district=row.district,
             logo_url=public_url(row.logo_key),
+            orders_count=row.stats_orders,
         )
+
+    async def set_stats(self, stats: dict[uuid.UUID, ShopStats]) -> int:
+        """Store the numbers worked out from real orders. Shops without orders are left as
+        they are. Rating and positive percent need reviews, which come later."""
+        for row in await self.repo.get_many(list(stats)):
+            found = stats[row.id]
+            row.stats_orders = found.orders_count
+            row.ships_in_48h_pct = found.ships_in_48h_pct
+            row.return_rate_pct = found.return_rate_pct
+        await self.repo.flush()
+        return len(stats)
 
     async def get_summaries(self, ids: list[uuid.UUID]) -> dict[uuid.UUID, SellerSummary]:
         return {row.id: self._summary(row) for row in await self.repo.get_many(ids)}
@@ -859,6 +872,14 @@ class PlansService:
         )
 
     # ------------------------------------------------------------------ admin
+    async def seed_plan(self, data: PlanIn) -> bool:
+        """For the seed script: add a demo plan unless one with this name exists (an admin's
+        changes are never overwritten)."""
+        if await self.repo.plan_by_name(data.name) is not None:
+            return False
+        await self.repo.add(SellerPlan(**data.model_dump(mode="json")))
+        return True
+
     async def all_plans(self) -> list[PlanOut]:
         return [self._out(p) for p in await self.repo.plans(only_active=False)]
 

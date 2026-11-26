@@ -5,6 +5,9 @@ import { Breadcrumb } from "@/components/ui/overlays";
 import { FlashCountdown } from "@/components/countdown/FlashCountdown";
 import { Lightning } from "@/components/ui/icons";
 
+// shops and prices come from the API: rebuild the page in the background once a minute
+export const revalidate = 60;
+
 export const metadata: Metadata = { title: "Flash sale", description: "Limited-stock deals from verified sellers. Pay the rider in cash." };
 
 export default async function FlashSalePage() {

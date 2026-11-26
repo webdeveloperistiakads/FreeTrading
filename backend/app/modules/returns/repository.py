@@ -49,3 +49,7 @@ class ReturnsRepository:
 
     async def flush(self) -> None:
         await self.session.flush()
+
+    async def refunded_parcels(self) -> set[uuid.UUID]:
+        query = select(Refund.seller_order_id).where(Refund.status == "processed").distinct()
+        return set((await self.session.execute(query)).scalars())

@@ -63,7 +63,7 @@ from app.modules.orders.schemas import (
 from app.modules.orders.state_machine import CANCELLABLE, MOVES, check_move, overall_status
 from app.modules.payments.service import PaymentsService
 from app.modules.promotions.service import PromotionsService, split_discount
-from app.modules.sellers.schemas import SellerContext
+from app.modules.sellers.schemas import SellerContext, ShopStats
 from app.modules.sellers.service import SellersService, require_permission
 
 logger = logging.getLogger("freya.orders")
@@ -1209,6 +1209,38 @@ class OrdersService:
             ]
             for o in await self.repo.placed_between(since, until, limit)
         ]
+
+    # ------------------------------------------------------------------ shop numbers
+    async def refresh_shop_stats(self, refunded: set[uuid.UUID]) -> int:
+        """Work out each shop's delivery numbers from the last 180 days of real orders.
+
+        ships in 48 h: of the parcels that left or are already 48 h old, those handed to the
+        courier within 48 h. return rate: of the parcels delivered or come back, those that came
+        back or were refunded (`refunded`: parcels with a paid refund)."""
+        now = datetime.now(UTC)
+        limit = timedelta(hours=48)
+        totals: dict[uuid.UUID, list[int]] = {}  # parcels, due, in time, finished, returned
+        for parcel, seller, status, placed, handed in await self.repo.parcel_history(
+            now - timedelta(days=180)
+        ):
+            row = totals.setdefault(seller, [0, 0, 0, 0, 0])
+            row[0] += 1
+            if handed is not None or now - placed > limit:
+                row[1] += 1
+                row[2] += int(handed is not None and handed - placed <= limit)
+            if status in ("delivered", "returned_to_seller"):
+                row[3] += 1
+                row[4] += int(status == "returned_to_seller" or parcel in refunded)
+        return await self.sellers.set_stats(
+            {
+                seller: ShopStats(
+                    orders_count=parcels,
+                    ships_in_48h_pct=round(in_time * 100 / due) if due else 0,
+                    return_rate_pct=round(returned * 100 / finished) if finished else 0,
+                )
+                for seller, (parcels, due, in_time, finished, returned) in totals.items()
+            }
+        )
 
     # ------------------------------------------------------------------ dashboard
     async def seller_stats(self, context: SellerContext) -> SellerStats:

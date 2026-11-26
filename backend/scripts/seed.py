@@ -24,6 +24,7 @@ from app.core.cache import delete_prefix
 from app.core.config import get_settings
 from app.core.money import bdt_to_poisha
 from app.db_models import load_all_models
+from app.modules.admin.dependencies import build_admin_service
 from app.modules.catalog.dependencies import build_catalog_service
 from app.modules.catalog.schemas import AttributeOut, ProductIn, VariantIn
 from app.modules.content.repository import ContentRepository
@@ -31,7 +32,8 @@ from app.modules.content.service import ContentService
 from app.modules.promotions.repository import PromotionsRepository
 from app.modules.promotions.service import PromotionsService
 from app.modules.sellers.repository import SellersRepository
-from app.modules.sellers.service import SellersService
+from app.modules.sellers.schemas import PlanFeatures, PlanIn
+from app.modules.sellers.service import PlansService, SellersService
 from app.modules.shipping.repository import ShippingRepository
 from app.modules.shipping.service import ShippingService
 
@@ -52,6 +54,75 @@ def description_html(about: list[str] | None) -> str:
         return ""
     items = "".join(f"<li>{a}</li>" for a in about)
     return f"<ul>{items}</ul>"
+
+
+def _plan(
+    order: int,
+    name: str,
+    fee_taka: int,
+    commission_bps: int,
+    limit: int | None,
+    tagline: str,
+    included: list[str],
+    excluded: list[str],
+    badge: str = "",
+) -> PlanIn:
+    return PlanIn(
+        name=name,
+        monthly_fee_poisha=fee_taka * 100,
+        commission_bps=commission_bps,
+        product_limit=limit,
+        features=PlanFeatures(tagline=tagline, badge=badge, included=included, excluded=excluded),
+        sort_order=order,
+    )
+
+
+# The plans the site's plans page showed before they came from the database.
+DEMO_PLANS = [
+    _plan(
+        0,
+        "Starter",
+        0,
+        800,
+        50,
+        "For new shops getting started.",
+        ["Up to 50 products", "Weekly payouts", "Standard support", "Seller Center app"],
+        ["Featured listings", "Ads credit"],
+    ),
+    _plan(
+        1,
+        "Growth",
+        1199,
+        500,
+        500,
+        "For shops with regular orders.",
+        [
+            "Up to 500 products",
+            "Weekly payouts",
+            "Priority support",
+            "2 featured listings a month",
+            "Sales reports",
+        ],
+        ["Ads credit"],
+        badge="MOST POPULAR",
+    ),
+    _plan(
+        2,
+        "Pro",
+        3999,
+        300,
+        None,
+        "For brands and big sellers.",
+        [
+            "Unlimited products",
+            "Payouts every 3 days",
+            "A personal account manager",
+            "10 featured listings a month",
+            "\u09f32,000 ads credit a month",
+        ],
+        [],
+    ),
+]
 
 
 def slug_of(name: str) -> str:
@@ -82,6 +153,10 @@ async def run(session: AsyncSession, data: dict[str, Any] | None = None) -> dict
                 "logo_key": key_of(data["sellerImages"].get(s["slug"])),
             },
         )
+
+    plans = PlansService(SellersRepository(session), build_admin_service(session))
+    for plan in DEMO_PLANS:
+        await plans.seed_plan(plan)
 
     # categories and their sub-categories
     category_ids: dict[str, Any] = {}

@@ -75,6 +75,8 @@ class Seller(IdTimestampMixin, Base):
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=true(), index=True
     )
+    # Parcels the numbers below were worked out from (0: no real orders yet).
+    stats_orders: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     rating_avg: Mapped[float] = mapped_column(Numeric(3, 2), nullable=False, server_default="0")
     positive_pct: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     ships_in_48h_pct: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")

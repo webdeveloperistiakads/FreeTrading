@@ -39,19 +39,20 @@ async function mockGetCategories(): Promise<Category[]> {
   return categories;
 }
 
-/** The built-in shop cards (with their pictures), plus every shop that has joined since. */
+/** Open shops from the API. The built-in cards are only used when the API cannot be reached (and
+ * lend their pictures to demo shops that have none). */
 export async function getSellers(): Promise<Seller[]> {
   if (!apiEnabled) return sellers;
   try {
-    const known = new Set(sellers.map((s) => s.slug));
-    return [...sellers, ...(await fetchShopCards()).filter((s) => !known.has(s.slug))];
+    const pictures = new Map(sellers.map((s) => [s.slug, s.image]));
+    return (await fetchShopCards()).map((s) => ({ ...s, image: s.image ?? pictures.get(s.slug) }));
   } catch (error) {
     return orFallback("getSellers", error, () => sellers);
   }
 }
 
 export async function getSeller(slug: string): Promise<Seller | null> {
-  return sellers.find((s) => s.slug === slug) ?? (await getSellers()).find((s) => s.slug === slug) ?? null;
+  return (await getSellers()).find((s) => s.slug === slug) ?? null;
 }
 
 export interface ProductQuery {

@@ -22,6 +22,9 @@ import { LiquidButton } from "@/components/ui/LiquidButton";
 
 const sellerStepIcons: Icon[] = [SealCheck, Package, Truck, Money];
 
+// shops and prices come from the API: rebuild the page in the background once a minute
+export const revalidate = 60;
+
 export default async function HomePage() {
   const [home, sellers] = await Promise.all([getHomeData(), getSellers()]);
 

@@ -25,6 +25,8 @@ export interface Seller {
   returnRatePct: number;
   district: string;
   image?: string;
+  /** Parcels the delivery numbers come from. 0: a new shop. Missing: built-in demo data. */
+  ordersCount?: number;
 }
 
 export interface Variant {

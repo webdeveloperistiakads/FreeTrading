@@ -3,6 +3,9 @@ import { getCategories, getSellers } from "@/lib/api";
 import { Listing, PageHead } from "@/components/product/listing";
 import { Breadcrumb } from "@/components/ui/overlays";
 
+// shops and prices come from the API: rebuild the page in the background once a minute
+export const revalidate = 60;
+
 export const metadata: Metadata = { title: "Search", robots: { index: false } };
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string; c?: string }> }) {

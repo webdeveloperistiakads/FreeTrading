@@ -29,6 +29,7 @@ beat_schedule: dict[str, Any] = {
         "task": "payouts.run_weekly",
         "schedule": crontab(day_of_week=get_settings().PAYOUT_WEEKDAY[:3], hour=10, minute=0),
     },
+    "shop-stats": {"task": "sellers.refresh_stats", "schedule": crontab(minute="*/10")},
     "daily-money": {"task": "ledger.daily", "schedule": crontab(hour=5, minute=0)},
     # "retry-failed-sms": {"task": "sms.retry_failed", "schedule": crontab(minute="*/5")},
 }
