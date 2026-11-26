@@ -108,3 +108,28 @@ only for accounts made with Google. `UsersService` is the only entry point for o
 how a stolen refresh token is noticed). One time codes are in Redis, not a table (`otp.py`). The code is texted by the
 Celery task `sms.send_sms`, queued after the commit through `core/events.py` (`auth/events.py`).
 `api/deps.py` has `get_current_user`, `get_optional_user`, `require_role(...)` and `require_seller_member`.
+
+## catalog (Phase 3)
+
+`categories`, `brands`, `products`, `product_variants`, `product_images`, `product_attributes`, `stock_movements`.
+`products.min_price_poisha` is kept in step with the cheapest variant so lists can filter and sort by price.
+Cheap reads are cached under `catalog:`. Changes go through `CatalogService` (create, update, status flow
+draft, pending_review, active, rejected, archived; stock with a row lock; pictures) and publish `product_changed`.
+
+## search
+
+No tables. `SearchService` talks to the `SearchIndex` interface (`app/integrations/search`): an in-memory fake and Meilisearch.
+Handlers: `product_changed` queues `search_index.update_product_index`. Nightly `search_index.reindex_all`.
+
+## promotions
+
+`flash_sales`, `flash_sale_items`, `coupons`, `coupon_redemptions`. `PromotionsService.flash_prices` gives the catalog the
+sale price of a variant while a sale runs. Applying coupons at checkout comes in Phase 4.
+
+## content
+
+`pages` (the 14 footer pages), `banners`, `home_sections`. `ContentService.home()` builds the home page from the catalog and promotions.
+
+## sellers (card only, until Phase 5)
+
+`sellers`: the shop card a product points to (name, slug, rating, ships in 48h, active flag). Members, KYC and payouts are Phase 5.

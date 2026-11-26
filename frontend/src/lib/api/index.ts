@@ -12,6 +12,7 @@ import { photo } from "@/mock/photos";
 import { districts } from "@/mock/districts";
 import { apiEnabled } from "./client";
 import { fetchDistricts } from "./locations";
+import { fetchCategories, fetchFooterPage, fetchHome, fetchPopular, fetchProduct, fetchProducts, fetchProductsByIds, fetchSlugs, fetchSuggestions, isApiId, rememberedProduct } from "./catalog";
 import { landingPages, questionsFor, reviewsFor, seedOrders } from "@/mock/content";
 import { checkVoucher, deliveryFee, etaLabel, etaRange, makeOrderId, splitParcels, totals, type VoucherResult } from "@/lib/pricing";
 import type { AssistantReply, Banner, CartItem, Category, District, FlashSale, LandingPage, Order, Product, Question, Review, Seller } from "@/types";
@@ -32,7 +33,7 @@ export interface HomeData {
   bestSellers: Product[];
 }
 
-export async function getCategories(): Promise<Category[]> {
+async function mockGetCategories(): Promise<Category[]> {
   return categories;
 }
 
@@ -67,7 +68,7 @@ export interface ProductPage {
   pageSize: number;
 }
 
-export async function getProducts({ filters = {}, sort = "best", page = 1, pageSize = 10 }: ProductQuery = {}): Promise<ProductPage> {
+async function mockGetProducts({ filters = {}, sort = "best", page = 1, pageSize = 10 }: ProductQuery = {}): Promise<ProductPage> {
   const q = filters.q?.trim().toLowerCase();
   let list = (filters.category === "medicine" ? allProducts : shopProducts).filter(
     (p) =>
@@ -94,22 +95,22 @@ export async function getProducts({ filters = {}, sort = "best", page = 1, pageS
   return { items: list.slice(start, start + pageSize), total: list.length, page, pageSize };
 }
 
-export async function searchProducts(q: string): Promise<Product[]> {
+async function mockSearchProducts(q: string): Promise<Product[]> {
   const term = q.trim().toLowerCase();
   if (!term) return [];
   return shopProducts.filter((p) => p.title.toLowerCase().includes(term)).slice(0, 6);
 }
 
-export async function getProduct(slug: string): Promise<Product | null> {
+async function mockGetProduct(slug: string): Promise<Product | null> {
   return allProducts.find((p) => p.slug === slug) ?? null;
 }
 
-export async function getProductsByIds(ids: string[]): Promise<Product[]> {
+async function mockGetProductsByIds(ids: string[]): Promise<Product[]> {
   return ids.map((id) => allProducts.find((p) => p.id === id)).filter((p): p is Product => Boolean(p));
 }
 
 /** "You may also like" under the cart: same categories as what is in the cart first, then the best sellers. */
-export async function getCartRecommendations(cartProductIds: string[], limit = 8): Promise<Product[]> {
+async function mockGetCartRecommendations(cartProductIds: string[], limit = 8): Promise<Product[]> {
   const inCart = new Set(cartProductIds);
   const cats = new Set(allProducts.filter((p) => inCart.has(p.id)).map((p) => p.categorySlug));
   const pool = allProducts.filter((p) => !inCart.has(p.id) && p.images && p.images.length > 0);
@@ -117,7 +118,7 @@ export async function getCartRecommendations(cartProductIds: string[], limit = 8
   return [...pool].sort((a, b) => byRelevance(b) - byRelevance(a) || b.reviewCount - a.reviewCount).slice(0, limit);
 }
 
-export async function getHomeData(): Promise<HomeData> {
+async function mockGetHomeData(): Promise<HomeData> {
   const flashProducts = shopProducts.filter((p) => p.flash).slice(0, 6);
   return {
     banners,
@@ -208,7 +209,7 @@ export interface PlaceOrderPayload {
 export async function placeOrder(payload: PlaceOrderPayload): Promise<Order[]> {
   await delay(500);
   const lines = payload.lines.flatMap((item) => {
-    const base = allProducts.find((p) => p.id === item.productId);
+    const base = allProducts.find((p) => p.id === item.productId) ?? rememberedProduct(item.productId);
     const product = base && payload.priceOverrides?.[base.id] !== undefined ? { ...base, price: payload.priceOverrides[base.id] as number } : base;
     return product ? [{ item, product }] : [];
   });
@@ -272,7 +273,7 @@ export async function getLandingPage(slug: string): Promise<(LandingPage & { pro
   return page && product ? { ...page, product } : null;
 }
 
-export async function getAllSlugs() {
+async function mockGetAllSlugs() {
   return {
     products: allProducts.map((p) => p.slug),
     categories: categories.map((c) => c.slug),
@@ -312,4 +313,73 @@ export async function askAssistant(message: string, image?: string): Promise<Ass
   if (/return|refund/.test(q)) return { text: "Open My orders, pick the order and tap Request return. Refunds are paid within 10 days of an approved return." };
   if (budget) return { text: `Here are popular picks under ৳${budget}.`, productIds: allProducts.filter((p) => p.price <= Number(budget)).slice(0, 3).map((p) => p.id) };
   return { text: "I can find products, compare them, or check an order. Try: earbuds under ৳2,000, or Where is my order?", chips: ["Find earbuds", "Where is my order?"] };
+}
+
+/* ------------------------------------------------------------------ */
+/* Catalog: the real backend when it is on, the mock data when it is off or cannot be reached */
+/* ------------------------------------------------------------------ */
+
+async function viaApi<T>(label: string, real: () => Promise<T>, mock: () => Promise<T>): Promise<T> {
+  if (!apiEnabled) return mock();
+  try {
+    return await real();
+  } catch (error) {
+    console.warn(`${label}: the API failed, using the mock data`, error);
+    return mock();
+  }
+}
+
+export const getCategories = (): Promise<Category[]> => viaApi("getCategories", fetchCategories, mockGetCategories);
+
+export const getProducts = (query: ProductQuery = {}): Promise<ProductPage> =>
+  viaApi("getProducts", () => fetchProducts({ ...query, sort: query.sort ?? "best" }), () => mockGetProducts(query));
+
+export const searchProducts = (q: string): Promise<Product[]> =>
+  viaApi("searchProducts", () => (q.trim() ? fetchSuggestions(q.trim()) : Promise.resolve([])), () => mockSearchProducts(q));
+
+export const getProduct = (slug: string): Promise<Product | null> => viaApi("getProduct", () => fetchProduct(slug), () => mockGetProduct(slug));
+
+export async function getProductsByIds(ids: string[]): Promise<Product[]> {
+  // Old ids from the mock data ("med-m2") and real ids (UUIDs) can both be in someone's cart or wishlist.
+  const [old, real] = await Promise.all([
+    mockGetProductsByIds(ids.filter((id) => !isApiId(id))),
+    apiEnabled && ids.some(isApiId) ? viaApi("getProductsByIds", () => fetchProductsByIds(ids), async () => []) : Promise.resolve([]),
+  ]);
+  const byId = new Map([...old, ...real].map((p) => [p.id, p]));
+  return ids.map((id) => byId.get(id)).filter((p): p is Product => Boolean(p));
+}
+
+export const getCartRecommendations = (cartProductIds: string[], limit = 8): Promise<Product[]> =>
+  viaApi(
+    "getCartRecommendations",
+    async () => {
+      const popular = await fetchPopular(limit + cartProductIds.length);
+      return popular.filter((p) => !cartProductIds.includes(p.id)).slice(0, limit);
+    },
+    () => mockGetCartRecommendations(cartProductIds, limit),
+  );
+
+export const getHomeData = (): Promise<HomeData> => viaApi("getHomeData", fetchHome, mockGetHomeData);
+
+export async function getAllSlugs() {
+  const mock = await mockGetAllSlugs();
+  if (!apiEnabled) return mock;
+  try {
+    const real = await fetchSlugs();
+    return { products: real.products, categories: real.categories, sellers: mock.sellers };
+  } catch (error) {
+    console.warn("getAllSlugs: the API failed, using the mock data", error);
+    return mock;
+  }
+}
+
+/** The text of one footer page from the backend, or the built-in text when the API is off or cannot be reached. */
+export async function getFooterPage<T>(slug: string, fallback: T): Promise<T> {
+  if (!apiEnabled) return fallback;
+  try {
+    return (await fetchFooterPage<T>(slug)) ?? fallback;
+  } catch (error) {
+    console.warn(`getFooterPage(${slug}): the API failed, using the built-in text`, error);
+    return fallback;
+  }
 }

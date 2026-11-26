@@ -3,11 +3,19 @@ import { Suspense } from "react";
 import { InfoPageLayout } from "@/components/info/InfoPageLayout";
 import { StepsSection, TextBlock } from "@/components/info/sections";
 import { TrackOrderView } from "@/components/info/TrackOrderView";
-import { trackOrder as c } from "@/lib/content/footer-pages";
+import { trackOrder as cStatic } from "@/lib/content/footer-pages";
+import { getFooterPage } from "@/lib/api";
 
-export const metadata: Metadata = { title: c.meta.title, description: c.meta.lead };
+// The text comes from the backend (GET /pages/track-order); the built-in text is used if it cannot be reached.
+export const revalidate = 60;
 
-export default function TrackOrderPage() {
+export async function generateMetadata(): Promise<Metadata> {
+  const c = await getFooterPage("track-order", cStatic);
+  return { title: c.meta.title, description: c.meta.lead };
+}
+
+export default async function TrackOrderPage() {
+  const c = await getFooterPage("track-order", cStatic);
   return (
     <InfoPageLayout meta={c.meta}>
       <Suspense fallback={null}>

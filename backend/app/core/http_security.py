@@ -20,7 +20,8 @@ from app.core.errors import error_response
 from app.core.security import ACCESS_COOKIE, CSRF_COOKIE, CSRF_HEADER, REFRESH_COOKIE
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
-EXEMPT_PREFIXES = ("/api/v1/webhooks",)
+# Webhooks and signed upload links carry their own proof (a signature), not a login cookie.
+EXEMPT_PREFIXES = ("/api/v1/webhooks", "/api/v1/uploads/dev-put")
 
 
 def _cookies(headers: Headers) -> dict[str, str]:

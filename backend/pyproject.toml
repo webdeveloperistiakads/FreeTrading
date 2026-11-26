@@ -26,6 +26,8 @@ dependencies = [
     "phonenumbers",
     "sentry-sdk[fastapi]>=3.0.0",
     "cryptography>=50.0.2",
+    "pillow>=13.0.0",
+    "nh3>=0.3.8",
 ]
 
 [dependency-groups]
@@ -50,7 +52,7 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "N"]
 # Module errors are named for what went wrong (OutOfStock), not with an Error suffix.
-ignore = ["N818"]
+ignore = ["N818", "E501"]
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101", "S105", "S106"]
@@ -63,7 +65,7 @@ plugins = ["pydantic.mypy"]
 python_version = "3.12"
 
 [[tool.mypy.overrides]]
-module = ["celery.*", "boto3.*", "botocore.*", "weasyprint.*", "meilisearch.*", "phonenumbers.*"]
+module = ["celery.*", "boto3.*", "botocore.*", "weasyprint.*", "meilisearch.*", "meilisearch_python_sdk.*", "phonenumbers.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]

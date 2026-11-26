@@ -162,3 +162,82 @@ def last_code(outbox: list[tuple[str, str]], phone: str) -> str:
 def csrf_headers(client: httpx.AsyncClient) -> dict[str, str]:
     """What the website does: copy the freya_csrf cookie into the X-CSRF-Token header."""
     return {"X-CSRF-Token": client.cookies.get("freya_csrf") or ""}
+
+
+# --------------------------------------------------------------------------- catalog
+async def create_seller(
+    session: AsyncSession, slug: str = "test-shop", **values: object
+) -> uuid.UUID:
+    from app.modules.sellers.repository import SellersRepository
+    from app.modules.sellers.service import SellersService
+
+    fields: dict[str, object] = {
+        "name": slug.replace("-", " ").title(),
+        "district": "Dhaka",
+        **values,
+    }
+    return await SellersService(SellersRepository(session)).upsert_seller(slug, fields)
+
+
+async def create_category(
+    session: AsyncSession,
+    slug: str,
+    *,
+    name: str | None = None,
+    parent_id: uuid.UUID | None = None,
+    **values: object,
+) -> uuid.UUID:
+    from app.modules.catalog.dependencies import build_catalog_service
+
+    return await build_catalog_service(session).upsert_category(
+        slug, name=name or slug.replace("-", " ").title(), parent_id=parent_id, **values
+    )
+
+
+async def create_product(
+    session: AsyncSession,
+    *,
+    seller_id: uuid.UUID,
+    category_id: uuid.UUID,
+    name: str = "Test Product",
+    price_poisha: int = 100_000,
+    compare_at_poisha: int | None = None,
+    stock: int = 10,
+    status: str = "active",
+    slug: str | None = None,
+    **fields: object,
+) -> uuid.UUID:
+    """A product with one variant. `fields` can set rating_avg, rating_count, sold_count, tint ..."""
+    from app.modules.catalog.dependencies import build_catalog_service
+    from app.modules.catalog.schemas import ProductIn, VariantIn
+    from app.modules.catalog.service import slugify
+
+    service = build_catalog_service(session)
+    product_slug = slug or slugify(name)
+    ints = {
+        k: fields.pop(k)
+        for k in ("rating_avg", "rating_count", "sold_count", "created_at")
+        if k in fields
+    }
+    product_id = await service.create_product(
+        ProductIn(
+            seller_id=seller_id,
+            category_id=category_id,
+            name=name,
+            slug=product_slug,
+            variants=[
+                VariantIn(
+                    sku=f"SKU-{product_slug}",
+                    name="Standard",
+                    price_poisha=price_poisha,
+                    compare_at_price_poisha=compare_at_poisha,
+                    stock=stock,
+                )
+            ],
+            **fields,
+        ),
+        status=status,
+    )
+    if ints:
+        await service.update_product(product_id, **ints)
+    return product_id

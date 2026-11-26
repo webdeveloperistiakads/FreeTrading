@@ -12,13 +12,13 @@ const days = (z: "inside" | "outside") => {
 export const siteInfo = {
   name: "Freya Trading",
   domain: "freyatradingbd.com",
-  hotline: "[HOTLINE]",
+  hotline: "+8801338-433223",
   whatsapp: "[WHATSAPP NUMBER]",
-  supportEmail: "[SUPPORT EMAIL]",
+  supportEmail: "webdeveloperistiakads@gmail.com",
   sellerEmail: "[SELLER EMAIL]",
   privacyEmail: "[PRIVACY EMAIL]",
-  officeAddress: "[OFFICE ADDRESS]",
-  address: "[OFFICE ADDRESS], Dhaka, Bangladesh",
+  officeAddress: "Road - 6/A, Sector - 04, Uttara",
+  address: "Road - 6/A, Sector - 04, Uttara, Dhaka - 1230, Bangladesh",
   dbid: "[DBID NUMBER]",
   openingHours: "Saturday to Thursday, 9 AM to 10 PM. Friday, 3 PM to 10 PM.",
   /** Short form used in the CTA bands. */

@@ -28,3 +28,22 @@ def decode_cursor(cursor: str) -> tuple[str, datetime]:
         return str(data["id"]), datetime.fromisoformat(data["created_at"])
     except (ValueError, KeyError, TypeError) as exc:
         raise AppError("invalid_cursor", "The cursor is not valid.", 400) from exc
+
+
+def encode_keyset(value: object, last_id: str) -> str:
+    """Cursor for a list sorted by any column: the last row's sort value and id."""
+    raw = json.dumps(
+        {
+            "v": value if isinstance(value, int | str | float | type(None)) else str(value),
+            "id": last_id,
+        }
+    )
+    return base64.urlsafe_b64encode(raw.encode()).decode()
+
+
+def decode_keyset(cursor: str) -> tuple[str, str]:
+    try:
+        data = json.loads(base64.urlsafe_b64decode(cursor.encode()))
+        return str(data["v"]), str(data["id"])
+    except (ValueError, KeyError, TypeError) as exc:
+        raise AppError("invalid_cursor", "The cursor is not valid.", 400) from exc

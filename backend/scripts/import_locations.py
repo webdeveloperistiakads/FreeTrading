@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.core.config import get_settings
+from app.db_models import load_all_models
 from app.modules.locations.repository import LocationsRepository
 from app.modules.locations.schemas import ImportSummary
 from app.modules.locations.service import LocationsService
@@ -43,6 +44,7 @@ async def run(session: AsyncSession) -> tuple[ImportSummary, dict[str, int]]:
 
 
 async def _main() -> None:
+    load_all_models()
     engine = create_async_engine(get_settings().DATABASE_URL, poolclass=NullPool)
     try:
         async with AsyncSession(engine) as session:

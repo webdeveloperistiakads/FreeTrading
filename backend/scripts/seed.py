@@ -1,13 +1,257 @@
-"""Loads the same demo data the frontend mock uses.
+"""Load the storefront's mock catalog into the database, so the site looks the same with real data.
 
-Run with: python -m scripts.seed
+Reads scripts/data/catalog_seed.json (made from the frontend mock by `node scripts/dump-catalog-seed.mjs`
+in frontend/). It creates the shops, categories (with sub-categories), products (variants, pictures,
+specs), the hero banners, the home sections, the running flash sale and the 14 footer pages.
+Pictures are the files in the frontend's public/images folder (their keys, served by the site itself).
+
+Run with: uv run python -m scripts.seed          (safe to repeat; products that exist are left alone)
 
 Phase: 3
 """
 
+import asyncio
+import json
+import re
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.pool import NullPool
+
+from app.core.cache import delete_prefix
+from app.core.config import get_settings
+from app.core.money import bdt_to_poisha
+from app.db_models import load_all_models
+from app.modules.catalog.dependencies import build_catalog_service
+from app.modules.catalog.schemas import AttributeOut, ProductIn, VariantIn
+from app.modules.content.repository import ContentRepository
+from app.modules.content.service import ContentService
+from app.modules.promotions.repository import PromotionsRepository
+from app.modules.promotions.service import PromotionsService
+from app.modules.sellers.repository import SellersRepository
+from app.modules.sellers.service import SellersService
+from app.modules.shipping.repository import ShippingRepository
+from app.modules.shipping.service import ShippingService
+
+DATA = Path(__file__).parent / "data" / "catalog_seed.json"
+FLASH_TITLE = "Flash sale"
+FLASH_DAYS = 3
+
+
+def key_of(path: str | None) -> str | None:
+    """/images/products/a.jpg -> images/products/a.jpg (the key under the storefront's public folder)."""
+    return path.lstrip("/") if path else None
+
+
+def description_html(about: list[str] | None) -> str:
+    if not about:
+        return ""
+    items = "".join(f"<li>{a}</li>" for a in about)
+    return f"<ul>{items}</ul>"
+
+
+def slug_of(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
+async def run(session: AsyncSession, data: dict[str, Any] | None = None) -> dict[str, int]:
+    data = data or json.loads(DATA.read_text(encoding="utf-8"))
+    catalog = build_catalog_service(session)
+    sellers = SellersService(SellersRepository(session))
+    promotions = PromotionsService(PromotionsRepository(session))
+    content = ContentService(ContentRepository(session), catalog, promotions)
+    await ShippingService(ShippingRepository(session)).sync_default_zones()
+
+    # shops
+    seller_ids = {}
+    for s in data["sellers"]:
+        seller_ids[s["slug"]] = await sellers.upsert_seller(
+            s["slug"],
+            {
+                "name": s["name"],
+                "district": s.get("district"),
+                "verified": s.get("verified", True),
+                "rating_avg": s.get("rating", 0),
+                "positive_pct": s.get("positivePct", 0),
+                "ships_in_48h_pct": s.get("shipsIn48hPct", 0),
+                "return_rate_pct": s.get("returnRatePct", 0),
+                "logo_key": key_of(data["sellerImages"].get(s["slug"])),
+            },
+        )
+
+    # categories and their sub-categories
+    category_ids: dict[str, Any] = {}
+    sub_ids: dict[tuple[str, str], Any] = {}
+    for order, c in enumerate(data["categories"]):
+        parent = await catalog.upsert_category(
+            c["slug"],
+            name=c["name"],
+            icon_key=c.get("icon"),
+            image_key=key_of(data["categoryImages"].get(c["slug"])),
+            tint=c.get("tint", "sand"),
+            show_in_nav=bool(c.get("showInNav")),
+            sort_order=order,
+            parent_id=None,
+        )
+        category_ids[c["slug"]] = parent
+        for sub_order, sub_name in enumerate(c.get("subcategories", [])):
+            sub_slug = f"{c['slug']}-{slug_of(sub_name)}"
+            sub_ids[(c["slug"], sub_name)] = await catalog.upsert_category(
+                sub_slug,
+                name=sub_name,
+                tint=c.get("tint", "sand"),
+                sort_order=sub_order,
+                parent_id=parent,
+            )
+
+    # products
+    created = skipped = 0
+    first_variant: dict[str, Any] = {}
+    for p in data["products"]:
+        existing = await catalog.product_id_for_slug(p["slug"])
+        if existing:
+            skipped += 1
+            variant_ids = await catalog.variant_ids_for_product(existing)
+            first_variant[p["slug"]] = variant_ids[0] if variant_ids else None
+            continue
+        flash = p.get("flash")
+        # A flash product's normal price is the old price; the flash sale carries the lower price.
+        base_price = p["oldPrice"] if flash and p.get("oldPrice") else p["price"]
+        compare = None if flash else p.get("oldPrice")
+        stock = (flash["left"] + flash["sold"]) if flash else 100
+        variants = p.get("variants") or [{"id": "default", "label": "Standard"}]
+        product_id = await catalog.create_product(
+            ProductIn(
+                seller_id=seller_ids[p["sellerSlug"]],
+                category_id=sub_ids.get(
+                    (p["categorySlug"], p.get("subcategory") or ""), category_ids[p["categorySlug"]]
+                ),
+                name=p["title"],
+                slug=p["slug"],
+                description=description_html(p.get("about")),
+                is_medicine=p["categorySlug"] == "medicine",
+                needs_prescription=bool(p.get("rx")),
+                return_days=p.get("returnDays", 7),
+                cod=p.get("cod", True),
+                tint=p.get("tint", "sand"),
+                variants=[
+                    VariantIn(
+                        sku=f"{p['slug'][:60]}-{v['id']}",
+                        name=v["label"],
+                        swatch=v.get("swatch"),
+                        price_poisha=bdt_to_poisha(base_price),
+                        compare_at_price_poisha=bdt_to_poisha(compare) if compare else None,
+                        stock=stock,
+                        weight_grams=300,
+                    )
+                    for v in variants
+                ],
+                attributes=[
+                    AttributeOut(name=s["label"], value=s["value"]) for s in p.get("specs") or []
+                ],
+            ),
+            status="active",
+        )
+        await catalog.update_product(
+            product_id,
+            rating_avg=p["rating"],
+            rating_count=p["reviewCount"],
+            sold_count=(flash["sold"] if flash else p["reviewCount"] * 3),
+            created_at=datetime.fromisoformat(p["createdAt"].replace("Z", "+00:00")),
+        )
+        for order, image in enumerate(p.get("images") or []):
+            await catalog.add_image(
+                product_id, key_of(image) or "", alt=p["title"], sort_order=order
+            )
+        variant_ids = await catalog.variant_ids_for_product(product_id)
+        first_variant[p["slug"]] = variant_ids[0]
+        created += 1
+
+    # the running flash sale
+    items = []
+    for p in data["products"]:
+        flash = p.get("flash")
+        variant_id = first_variant.get(p["slug"])
+        if flash and variant_id:
+            items.append(
+                (
+                    variant_id,
+                    bdt_to_poisha(p["price"]),
+                    flash["sold"] + flash["left"],
+                    flash["sold"],
+                )
+            )
+    if items:
+        await promotions.upsert_flash_sale(FLASH_TITLE, timedelta(days=FLASH_DAYS), items)
+
+    # home page and footer pages
+    await content.replace_banners(
+        "home_hero",
+        [
+            {
+                "title": f"{b['headline']} {b['accent']}",
+                "subtitle": b["copy"],
+                "link": b["primaryCta"]["href"],
+                "image_key": key_of(b.get("image")),
+                "extra": {
+                    "pill": b["pill"],
+                    "headline": b["headline"],
+                    "accent": b["accent"],
+                    "copy": b["copy"],
+                    "primary_cta": b["primaryCta"],
+                    "secondary_cta": b.get("secondaryCta"),
+                },
+            }
+            for b in data["banners"]
+        ],
+    )
+    await content.replace_banners("home_strip", [])
+    await content.replace_home_sections(
+        [
+            {"type": "best_sellers", "title": "Best sellers", "config": {"limit": 12}},
+            {"type": "new_arrivals", "title": "New arrivals", "config": {"limit": 12}},
+            {
+                "type": "category",
+                "title": "Electronics",
+                "config": {"limit": 8, "category": "electronics"},
+            },
+        ]
+    )
+    for page in data["pages"]:
+        await content.upsert_page(page["slug"], page["title"], page["body"])
+
+    await delete_prefix("catalog:")
+    await delete_prefix("content:")
+    return {
+        "sellers": len(seller_ids),
+        "categories": len(category_ids) + len(sub_ids),
+        "products_created": created,
+        "products_skipped": skipped,
+        "flash_items": len(items),
+        "pages": len(data["pages"]),
+    }
+
+
+async def _main() -> None:
+    load_all_models()
+    engine = create_async_engine(get_settings().DATABASE_URL, poolclass=NullPool)
+    try:
+        async with AsyncSession(engine, expire_on_commit=False) as session:
+            summary = await run(session)
+            await session.commit()
+    finally:
+        await engine.dispose()
+    print("Seeded:", ", ".join(f"{v} {k.replace('_', ' ')}" for k, v in summary.items()))
+    print(f"The flash sale ends in {FLASH_DAYS} days; run this again to extend it.")
+    print(
+        "Search: with SEARCH_PROVIDER=fake the index fills itself on the first search; with meili run the reindex task."
+    )
+
 
 def main() -> None:
-    print("Not built yet (Phase 3)")
+    asyncio.run(_main())
 
 
 if __name__ == "__main__":

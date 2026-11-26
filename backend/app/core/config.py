@@ -30,7 +30,10 @@ class Settings(BaseSettings):
     CELERY_RESULT_BACKEND: str = "redis://localhost:6379/2"
 
     MEILI_URL: str = "http://localhost:7700"
-    MEILI_MASTER_KEY: str = "change-me"
+    MEILI_MASTER_KEY: str = "change-me"  # noqa: S105  (dev placeholder)
+    # "fake" keeps the search index in memory (development, tests); "meili" uses Meilisearch.
+    SEARCH_PROVIDER: str = "fake"
+    SEARCH_INDEX_NAME: str = "products"
 
     STORAGE_BACKEND: str = "local"
     S3_ENDPOINT: str = "http://localhost:9000"
@@ -42,6 +45,7 @@ class Settings(BaseSettings):
     S3_REGION: str = "auto"
     CDN_BASE_URL: str = ""
     SIGNED_URL_SECONDS: int = 300
+    UPLOAD_MAX_BYTES: int = 5 * 1024 * 1024
 
     JWT_SECRET: str = "change-me-to-a-long-random-string"  # noqa: S105  (dev placeholder)
     ACCESS_TOKEN_MINUTES: int = 15

@@ -119,6 +119,33 @@ def clock(monkeypatch: pytest.MonkeyPatch) -> Clock:
 
 
 @pytest.fixture(autouse=True)
+def task_calls(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[tuple[object, ...]]]:
+    """Celery tasks that web requests queue are captured here instead of reaching a broker:
+    {"search_index": [(product_id,)], "images": [(key, base, product_id, variant_id, alt)]}."""
+    from app.workers.tasks.images import process_uploaded_image
+    from app.workers.tasks.search_index import update_product_index
+
+    calls: dict[str, list[tuple[object, ...]]] = {"search_index": [], "images": []}
+    monkeypatch.setattr(update_product_index, "delay", lambda *a: calls["search_index"].append(a))
+    monkeypatch.setattr(process_uploaded_image, "delay", lambda *a: calls["images"].append(a))
+    return calls
+
+
+@pytest.fixture(autouse=True)
+def fresh_search_and_storage() -> Iterator[None]:
+    """An empty in-memory search index and in-memory file storage for every test."""
+    from app.integrations.search import reset_fake_index, set_search_index
+    from app.integrations.storage import set_storage
+    from app.integrations.storage.memory import MemoryStorage
+
+    reset_fake_index()
+    set_search_index(None)
+    set_storage(MemoryStorage())
+    yield
+    set_storage(None)
+
+
+@pytest.fixture(autouse=True)
 def clean_event_handlers() -> Iterator[None]:
     events.clear_handlers()
     yield

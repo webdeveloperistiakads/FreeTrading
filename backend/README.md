@@ -18,6 +18,7 @@ cp .env.example .env
 make dev            # API, worker, beat, PostgreSQL, Redis, Meilisearch, MinIO
 docker compose exec api alembic upgrade head
 docker compose exec api python -m scripts.import_locations
+docker compose exec api python -m scripts.seed          # the storefront's demo catalog
 ```
 
 Open http://localhost:8010/docs (the port is `API_PORT`). Health: http://localhost:8010/health and /health/ready.
@@ -35,6 +36,7 @@ uv sync
 #   CREATE DATABASE freya OWNER freya;
 uv run alembic upgrade head
 uv run python -m scripts.import_locations   # 8 divisions, 64 districts, all upazilas
+uv run python -m scripts.seed               # demo shops, 141 products, banners, flash sale, footer pages
 uv run uvicorn app.main:app --reload --port 8010   # same as: make run
 ```
 

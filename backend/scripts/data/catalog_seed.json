@@ -1,0 +1,4926 @@
+{
+ "categories": [
+  {
+   "slug": "electronics",
+   "name": "Electronics",
+   "tint": "sky",
+   "icon": "headphones",
+   "productCount": 248,
+   "showInNav": true,
+   "subcategories": [
+    "Laptops",
+    "TVs",
+    "Cameras",
+    "Accessories"
+   ]
+  },
+  {
+   "slug": "mobiles",
+   "name": "Mobiles",
+   "tint": "peach",
+   "icon": "smartphone",
+   "productCount": 186,
+   "showInNav": true,
+   "subcategories": [
+    "Smartphones",
+    "Feature phones",
+    "Chargers",
+    "Cases"
+   ]
+  },
+  {
+   "slug": "fashion",
+   "name": "Fashion",
+   "tint": "pink",
+   "icon": "shirt",
+   "productCount": 412,
+   "showInNav": true,
+   "subcategories": [
+    "Men",
+    "Women",
+    "Panjabi",
+    "Saree"
+   ]
+  },
+  {
+   "slug": "bags-shoes",
+   "name": "Bags & shoes",
+   "tint": "sand",
+   "icon": "backpack",
+   "productCount": 164,
+   "showInNav": false,
+   "subcategories": [
+    "Sneakers",
+    "Sandals",
+    "Backpacks",
+    "Handbags"
+   ]
+  },
+  {
+   "slug": "home-kitchen",
+   "name": "Home & kitchen",
+   "tint": "mint",
+   "icon": "cooking-pot",
+   "productCount": 330,
+   "showInNav": true,
+   "subcategories": [
+    "Cookware",
+    "Rice cookers",
+    "Blenders",
+    "Storage"
+   ]
+  },
+  {
+   "slug": "furniture",
+   "name": "Furniture",
+   "tint": "lavender",
+   "icon": "sofa",
+   "productCount": 92,
+   "showInNav": false,
+   "subcategories": [
+    "Sofas",
+    "Beds",
+    "Tables",
+    "Chairs"
+   ]
+  },
+  {
+   "slug": "beauty",
+   "name": "Beauty",
+   "tint": "pink",
+   "icon": "sparkles",
+   "productCount": 275,
+   "showInNav": true,
+   "subcategories": [
+    "Skincare",
+    "Makeup",
+    "Perfume",
+    "Hair care"
+   ]
+  },
+  {
+   "slug": "medicine",
+   "name": "Medicine",
+   "tint": "mint",
+   "icon": "pill",
+   "productCount": 3400,
+   "showInNav": true,
+   "href": "/medicine",
+   "subcategories": [
+    "OTC medicine",
+    "Vitamins",
+    "Devices",
+    "Baby care"
+   ]
+  },
+  {
+   "slug": "groceries",
+   "name": "Groceries",
+   "tint": "mint",
+   "icon": "apple",
+   "productCount": 301,
+   "showInNav": true,
+   "subcategories": [
+    "Rice & dal",
+    "Oil",
+    "Spices",
+    "Snacks"
+   ]
+  },
+  {
+   "slug": "watches",
+   "name": "Watches",
+   "tint": "lavender",
+   "icon": "watch",
+   "productCount": 118,
+   "showInNav": true,
+   "subcategories": [
+    "Smart watches",
+    "Analog",
+    "Digital",
+    "Straps"
+   ]
+  },
+  {
+   "slug": "sports",
+   "name": "Sports",
+   "tint": "sky",
+   "icon": "dumbbell",
+   "productCount": 143,
+   "showInNav": true,
+   "subcategories": [
+    "Cricket",
+    "Football",
+    "Fitness",
+    "Cycling"
+   ]
+  },
+  {
+   "slug": "books",
+   "name": "Books",
+   "tint": "sand",
+   "icon": "book-open",
+   "productCount": 207,
+   "showInNav": false,
+   "subcategories": [
+    "Academic",
+    "Novels",
+    "Islamic",
+    "Stationery"
+   ]
+  },
+  {
+   "slug": "baby-kids",
+   "name": "Baby & kids",
+   "tint": "peach",
+   "icon": "baby",
+   "productCount": 129,
+   "showInNav": true,
+   "subcategories": [
+    "Diapers",
+    "Toys",
+    "Clothing",
+    "Feeding"
+   ]
+  }
+ ],
+ "sellers": [
+  {
+   "slug": "sound-corner",
+   "name": "Sound Corner",
+   "initials": "SC",
+   "verified": true,
+   "rating": 4.7,
+   "positivePct": 96,
+   "shipsIn48hPct": 98,
+   "returnRatePct": 2,
+   "district": "Dhaka"
+  },
+  {
+   "slug": "tant-ghar",
+   "name": "Tant Ghar",
+   "initials": "TG",
+   "verified": true,
+   "rating": 4.6,
+   "positivePct": 94,
+   "shipsIn48hPct": 95,
+   "returnRatePct": 3,
+   "district": "Dhaka"
+  },
+  {
+   "slug": "rannaghor-store",
+   "name": "Rannaghor Store",
+   "initials": "RS",
+   "verified": true,
+   "rating": 4.8,
+   "positivePct": 97,
+   "shipsIn48hPct": 97,
+   "returnRatePct": 2,
+   "district": "Chattogram"
+  },
+  {
+   "slug": "gadget-bazar",
+   "name": "Gadget Bazar",
+   "initials": "GB",
+   "verified": true,
+   "rating": 4.5,
+   "positivePct": 92,
+   "shipsIn48hPct": 94,
+   "returnRatePct": 4,
+   "district": "Dhaka"
+  },
+  {
+   "slug": "glow-mart",
+   "name": "Glow Mart",
+   "initials": "GM",
+   "verified": true,
+   "rating": 4.5,
+   "positivePct": 93,
+   "shipsIn48hPct": 96,
+   "returnRatePct": 3,
+   "district": "Dhaka"
+  },
+  {
+   "slug": "chamra-house",
+   "name": "Chamra House",
+   "initials": "CH",
+   "verified": true,
+   "rating": 4.4,
+   "positivePct": 91,
+   "shipsIn48hPct": 93,
+   "returnRatePct": 4,
+   "district": "Rajshahi"
+  },
+  {
+   "slug": "desk-setup-bd",
+   "name": "Desk Setup BD",
+   "initials": "DS",
+   "verified": true,
+   "rating": 4.7,
+   "positivePct": 95,
+   "shipsIn48hPct": 96,
+   "returnRatePct": 2,
+   "district": "Dhaka"
+  },
+  {
+   "slug": "ghor-sajano",
+   "name": "Ghor Sajano",
+   "initials": "GS",
+   "verified": true,
+   "rating": 4.5,
+   "positivePct": 93,
+   "shipsIn48hPct": 95,
+   "returnRatePct": 3,
+   "district": "Khulna"
+  },
+  {
+   "slug": "green-cross-pharmacy",
+   "name": "Green Cross Pharmacy",
+   "initials": "GC",
+   "verified": true,
+   "rating": 4.8,
+   "positivePct": 98,
+   "shipsIn48hPct": 99,
+   "returnRatePct": 1,
+   "district": "Dhaka"
+  },
+  {
+   "slug": "lifeline-pharmacy",
+   "name": "Lifeline Pharmacy",
+   "initials": "LP",
+   "verified": true,
+   "rating": 4.7,
+   "positivePct": 97,
+   "shipsIn48hPct": 98,
+   "returnRatePct": 1,
+   "district": "Dhaka"
+  }
+ ],
+ "banners": [
+  {
+   "id": "b1",
+   "pill": "COD · No advance payment. Ever.",
+   "headline": "Verified sellers.",
+   "accent": "Pay when it arrives.",
+   "copy": "Shop from KYC-checked sellers across Bangladesh. See the delivery fee and the return window before you order, then pay the rider in cash.",
+   "primaryCta": {
+    "label": "Start shopping",
+    "href": "/search?q="
+   },
+   "secondaryCta": {
+    "label": "How cash on delivery works",
+    "href": "/how-cod-works"
+   },
+   "image": null
+  },
+  {
+   "id": "b2",
+   "pill": "Flash sale · Limited stock",
+   "headline": "Big deals.",
+   "accent": "Real sellers, real savings.",
+   "copy": "Up to 40% off on earbuds, watches and kitchen picks. Every deal shows its delivery fee and return window up front.",
+   "primaryCta": {
+    "label": "See flash deals",
+    "href": "/flash-sale"
+   },
+   "secondaryCta": {
+    "label": "How cash on delivery works",
+    "href": "/how-cod-works"
+   },
+   "image": "/images/banners/hero-2.jpg"
+  },
+  {
+   "id": "b3",
+   "pill": "Track without login",
+   "headline": "Know where it is.",
+   "accent": "Just phone + order ID.",
+   "copy": "Follow any order from the seller to your door with Pathao, Steadfast or RedX. No account needed.",
+   "primaryCta": {
+    "label": "Track your order",
+    "href": "/track"
+   },
+   "secondaryCta": {
+    "label": "Returns & refunds",
+    "href": "/returns"
+   },
+   "image": "/images/banners/hero-3.jpg"
+  }
+ ],
+ "products": [
+  {
+   "id": "p1",
+   "questionCount": 14,
+   "createdAt": "2026-11-08T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sky",
+   "icon": "headphones",
+   "slug": "wireless-earbuds-active-noise-cancelling",
+   "title": "Wireless earbuds with active noise cancelling, 30-hour battery",
+   "categorySlug": "electronics",
+   "subcategory": "Audio",
+   "sellerSlug": "sound-corner",
+   "price": 1290,
+   "oldPrice": 2150,
+   "rating": 4.7,
+   "reviewCount": 128,
+   "variants": [
+    {
+     "id": "midnight-black",
+     "label": "Midnight black",
+     "swatch": "#15181d",
+     "image": "/images/products/wireless-earbuds-1.jpg"
+    },
+    {
+     "id": "pearl-white",
+     "label": "Pearl white",
+     "swatch": "#f3f1ec",
+     "image": "/images/products/wireless-earbuds-white.jpg"
+    },
+    {
+     "id": "ocean-blue",
+     "label": "Ocean blue",
+     "swatch": "#2f6fb5",
+     "image": "/images/products/wireless-earbuds-blue.jpg"
+    }
+   ],
+   "about": [
+    "Active noise cancelling for buses, offices and busy roads",
+    "Up to 30 hours with the charging case; 10 minutes of charging gives 2 hours of play",
+    "Touch controls for calls, music and voice assistant",
+    "Water-resistant for rain and workouts"
+   ],
+   "specs": [
+    {
+     "label": "Bluetooth",
+     "value": "5.3"
+    },
+    {
+     "label": "Battery",
+     "value": "7 h / 30 h"
+    },
+    {
+     "label": "Charging",
+     "value": "USB Type-C"
+    },
+    {
+     "label": "Water resistance",
+     "value": "IPX5"
+    },
+    {
+     "label": "Noise cancelling",
+     "value": "Active, up to 35 dB"
+    },
+    {
+     "label": "In the box",
+     "value": "Earbuds, case, cable, 3 ear-tip sizes"
+    }
+   ],
+   "flash": {
+    "sold": 86,
+    "left": 14,
+    "maxPerOrder": 3
+   },
+   "images": [
+    "/images/products/wireless-earbuds-1.jpg",
+    "/images/products/wireless-earbuds-2.jpg",
+    "/images/products/wireless-earbuds-3.jpg"
+   ]
+  },
+  {
+   "id": "p2",
+   "questionCount": 6,
+   "createdAt": "2026-11-07T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "lavender",
+   "icon": "watch",
+   "slug": "smart-watch-1-85-heart-rate",
+   "title": "Smart watch 1.85\" display, heart-rate monitor",
+   "categorySlug": "watches",
+   "sellerSlug": "gadget-bazar",
+   "price": 1990,
+   "oldPrice": 3200,
+   "rating": 4.5,
+   "reviewCount": 142,
+   "flash": {
+    "sold": 61,
+    "left": 39,
+    "maxPerOrder": 2
+   },
+   "images": [
+    "/images/products/smart-watch-2.jpg"
+   ]
+  },
+  {
+   "id": "p3",
+   "questionCount": 0,
+   "createdAt": "2026-11-06T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "pink",
+   "icon": "shirt",
+   "slug": "cotton-panjabi-embroidered-collar",
+   "title": "Cotton panjabi, embroidered collar",
+   "categorySlug": "fashion",
+   "sellerSlug": "tant-ghar",
+   "price": 1450,
+   "oldPrice": 2100,
+   "rating": 4.6,
+   "reviewCount": 187,
+   "flash": {
+    "sold": 72,
+    "left": 28,
+    "maxPerOrder": 3
+   },
+   "images": [
+    "/images/products/cotton-panjabi-3.jpg"
+   ]
+  },
+  {
+   "id": "p4",
+   "questionCount": 3,
+   "createdAt": "2026-11-05T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "mint",
+   "icon": "cooking-pot",
+   "slug": "electric-kettle-1-8l-steel",
+   "title": "Electric kettle 1.8 L, stainless steel",
+   "categorySlug": "home-kitchen",
+   "sellerSlug": "rannaghor-store",
+   "price": 1150,
+   "oldPrice": 1650,
+   "rating": 4.7,
+   "reviewCount": 233,
+   "flash": {
+    "sold": 54,
+    "left": 46,
+    "maxPerOrder": 3
+   },
+   "images": [
+    "/images/products/electric-kettle-1.jpg"
+   ]
+  },
+  {
+   "id": "p5",
+   "questionCount": 6,
+   "createdAt": "2026-11-04T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sand",
+   "icon": "backpack",
+   "slug": "laptop-backpack-25l",
+   "title": "Laptop backpack, water-resistant, 25 L",
+   "categorySlug": "bags-shoes",
+   "sellerSlug": "chamra-house",
+   "price": 1690,
+   "oldPrice": 2600,
+   "rating": 4.5,
+   "reviewCount": 119,
+   "flash": {
+    "sold": 68,
+    "left": 32,
+    "maxPerOrder": 2
+   },
+   "images": [
+    "/images/products/laptop-backpack-3.jpg"
+   ]
+  },
+  {
+   "id": "p6",
+   "questionCount": 0,
+   "createdAt": "2026-11-03T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "peach",
+   "icon": "battery-charging",
+   "slug": "power-bank-20000-22w",
+   "title": "Power bank 20,000 mAh, 22.5 W fast charge",
+   "categorySlug": "electronics",
+   "sellerSlug": "gadget-bazar",
+   "price": 1590,
+   "oldPrice": 2290,
+   "rating": 4.6,
+   "reviewCount": 264,
+   "flash": {
+    "sold": 90,
+    "left": 10,
+    "maxPerOrder": 2
+   },
+   "images": [
+    "/images/products/power-bank-2.jpg"
+   ]
+  },
+  {
+   "id": "p7",
+   "questionCount": 3,
+   "createdAt": "2026-11-02T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sky",
+   "icon": "speaker",
+   "slug": "bluetooth-speaker-20w-waterproof",
+   "title": "Bluetooth speaker 20 W, waterproof",
+   "categorySlug": "electronics",
+   "sellerSlug": "sound-corner",
+   "price": 2450,
+   "oldPrice": 3300,
+   "rating": 4.7,
+   "reviewCount": 312,
+   "images": [
+    "/images/products/bluetooth-speaker-2.jpg",
+    "/images/products/bluetooth-speaker-3.jpg"
+   ]
+  },
+  {
+   "id": "p8",
+   "questionCount": 6,
+   "createdAt": "2026-11-01T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "pink",
+   "icon": "shirt",
+   "slug": "womens-cotton-three-piece",
+   "title": "Women's cotton three-piece, unstitched",
+   "categorySlug": "fashion",
+   "sellerSlug": "tant-ghar",
+   "price": 1850,
+   "oldPrice": 2400,
+   "rating": 4.6,
+   "reviewCount": 204,
+   "images": [
+    "/images/products/three-piece-1.jpg"
+   ]
+  },
+  {
+   "id": "p9",
+   "questionCount": 0,
+   "createdAt": "2026-10-31T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "mint",
+   "icon": "soup",
+   "slug": "non-stick-fry-pan-set-3pc",
+   "title": "Non-stick fry pan set, 3 pieces",
+   "categorySlug": "home-kitchen",
+   "sellerSlug": "rannaghor-store",
+   "price": 2190,
+   "oldPrice": 2950,
+   "rating": 4.8,
+   "reviewCount": 167,
+   "images": [
+    "/images/products/fry-pan-set-2.jpg"
+   ]
+  },
+  {
+   "id": "p10",
+   "questionCount": 3,
+   "createdAt": "2026-10-30T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sky",
+   "icon": "camera",
+   "slug": "action-camera-4k-waterproof",
+   "title": "Action camera 4K with waterproof case",
+   "categorySlug": "electronics",
+   "sellerSlug": "gadget-bazar",
+   "price": 4990,
+   "oldPrice": 6800,
+   "rating": 4.5,
+   "reviewCount": 98,
+   "images": [
+    "/images/products/action-camera-1.jpg"
+   ]
+  },
+  {
+   "id": "p11",
+   "questionCount": 6,
+   "createdAt": "2026-10-29T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 3,
+   "tint": "pink",
+   "icon": "sparkles",
+   "slug": "vitamin-c-face-serum-30ml",
+   "title": "Vitamin C face serum, 30 ml",
+   "categorySlug": "beauty",
+   "sellerSlug": "glow-mart",
+   "price": 690,
+   "oldPrice": 950,
+   "rating": 4.6,
+   "reviewCount": 421,
+   "images": []
+  },
+  {
+   "id": "p12",
+   "questionCount": 0,
+   "createdAt": "2026-10-28T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sand",
+   "icon": "wallet",
+   "slug": "mens-leather-wallet-rfid",
+   "title": "Men's leather wallet, RFID-blocking",
+   "categorySlug": "bags-shoes",
+   "sellerSlug": "chamra-house",
+   "price": 850,
+   "oldPrice": 1200,
+   "rating": 4.4,
+   "reviewCount": 133,
+   "images": [
+    "/images/products/leather-wallet-1.jpg",
+    "/images/products/leather-wallet-2.jpg",
+    "/images/products/leather-wallet-3.jpg"
+   ]
+  },
+  {
+   "id": "p13",
+   "questionCount": 3,
+   "createdAt": "2026-10-27T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "lavender",
+   "icon": "monitor",
+   "slug": "laptop-stand-aluminium-adjustable",
+   "title": "Laptop stand, aluminium, adjustable",
+   "categorySlug": "electronics",
+   "sellerSlug": "desk-setup-bd",
+   "price": 1350,
+   "oldPrice": 1900,
+   "rating": 4.7,
+   "reviewCount": 89,
+   "images": [
+    "/images/products/laptop-stand-2.jpg",
+    "/images/products/laptop-stand-3.jpg"
+   ]
+  },
+  {
+   "id": "p14",
+   "questionCount": 6,
+   "createdAt": "2026-10-26T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "peach",
+   "icon": "bed",
+   "slug": "cotton-bedsheet-set-king",
+   "title": "Cotton bedsheet set, king size",
+   "categorySlug": "home-kitchen",
+   "sellerSlug": "ghor-sajano",
+   "price": 1990,
+   "oldPrice": 2700,
+   "rating": 4.5,
+   "reviewCount": 256,
+   "images": [
+    "/images/products/bedsheet-set-1.jpg",
+    "/images/products/bedsheet-set-2.jpg",
+    "/images/products/bedsheet-set-3.jpg"
+   ]
+  },
+  {
+   "id": "p15",
+   "questionCount": 0,
+   "createdAt": "2026-10-25T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "pink",
+   "icon": "wind",
+   "slug": "hair-dryer-2000w-diffuser",
+   "title": "Hair dryer 2000 W with diffuser",
+   "categorySlug": "beauty",
+   "sellerSlug": "glow-mart",
+   "price": 1750,
+   "oldPrice": 2300,
+   "rating": 4.3,
+   "reviewCount": 74,
+   "images": [
+    "/images/products/hair-dryer-1.jpg",
+    "/images/products/hair-dryer-3.jpg"
+   ]
+  },
+  {
+   "id": "p16",
+   "questionCount": 3,
+   "createdAt": "2026-10-24T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "mint",
+   "icon": "cooking-pot",
+   "slug": "rice-cooker-1-8l-keep-warm",
+   "title": "Rice cooker 1.8 L, keep-warm",
+   "categorySlug": "home-kitchen",
+   "sellerSlug": "rannaghor-store",
+   "price": 2650,
+   "oldPrice": 3400,
+   "rating": 4.8,
+   "reviewCount": 389,
+   "images": [
+    "/images/products/rice-cooker-1.jpg"
+   ]
+  },
+  {
+   "id": "p17",
+   "questionCount": 6,
+   "createdAt": "2026-10-23T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sky",
+   "icon": "headphones",
+   "slug": "neckband-earphones",
+   "title": "Neckband earphones",
+   "categorySlug": "electronics",
+   "sellerSlug": "sound-corner",
+   "price": 890,
+   "rating": 4.4,
+   "reviewCount": 96,
+   "images": [
+    "/images/products/neckband-earphones-1.jpg"
+   ]
+  },
+  {
+   "id": "p18",
+   "questionCount": 0,
+   "createdAt": "2026-10-22T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sky",
+   "icon": "mic",
+   "slug": "lavalier-microphone-kit",
+   "title": "Lavalier microphone kit",
+   "categorySlug": "electronics",
+   "sellerSlug": "sound-corner",
+   "price": 1150,
+   "rating": 4.5,
+   "reviewCount": 61,
+   "images": [
+    "/images/products/lavalier-mic-1.jpg"
+   ]
+  },
+  {
+   "id": "p19",
+   "questionCount": 3,
+   "createdAt": "2026-10-21T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sky",
+   "icon": "headphones",
+   "slug": "earbud-case-silicone",
+   "title": "Earbud case, silicone",
+   "categorySlug": "electronics",
+   "sellerSlug": "sound-corner",
+   "price": 290,
+   "oldPrice": 290,
+   "rating": 4.3,
+   "reviewCount": 45,
+   "images": [
+    "/images/products/earbud-case-1.jpg"
+   ]
+  },
+  {
+   "id": "p20",
+   "questionCount": 6,
+   "createdAt": "2026-10-20T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "peach",
+   "icon": "smartphone",
+   "slug": "smartphone-6-gb-128-gb-mobiles",
+   "title": "Smartphone 6 GB / 128 GB",
+   "categorySlug": "mobiles",
+   "sellerSlug": "gadget-bazar",
+   "price": 990,
+   "oldPrice": 1200,
+   "rating": 4.2,
+   "reviewCount": 30,
+   "images": [
+    "/images/products/smartphone-6-gb-128-gb-mobiles-1.jpg"
+   ]
+  },
+  {
+   "id": "p21",
+   "questionCount": 0,
+   "createdAt": "2026-10-19T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sky",
+   "icon": "smartphone",
+   "slug": "smartphone-8-gb-256-gb-mobiles",
+   "title": "Smartphone 8 GB / 256 GB",
+   "categorySlug": "mobiles",
+   "sellerSlug": "sound-corner",
+   "price": 1320,
+   "oldPrice": 1700,
+   "rating": 4.3,
+   "reviewCount": 83,
+   "images": [
+    "/images/products/smartphone-8-gb-256-gb-mobiles-1.jpg"
+   ]
+  },
+  {
+   "id": "p22",
+   "questionCount": 3,
+   "createdAt": "2026-10-18T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "peach",
+   "icon": "smartphone",
+   "slug": "feature-phone-dual-sim-mobiles",
+   "title": "Feature phone, dual SIM",
+   "categorySlug": "mobiles",
+   "sellerSlug": "gadget-bazar",
+   "price": 1660,
+   "oldPrice": 2240,
+   "rating": 4.4,
+   "reviewCount": 136,
+   "images": [
+    "/images/products/feature-phone-dual-sim-mobiles-1.jpg"
+   ]
+  },
+  {
+   "id": "p23",
+   "questionCount": 6,
+   "createdAt": "2026-10-17T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 3,
+   "tint": "sky",
+   "icon": "smartphone",
+   "slug": "tempered-glass-pack-mobiles",
+   "title": "Tempered glass pack",
+   "categorySlug": "mobiles",
+   "sellerSlug": "sound-corner",
+   "price": 2000,
+   "oldPrice": 2850,
+   "rating": 4.5,
+   "reviewCount": 189,
+   "images": []
+  },
+  {
+   "id": "p24",
+   "questionCount": 0,
+   "createdAt": "2026-10-16T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "peach",
+   "icon": "smartphone",
+   "slug": "phone-back-cover-mobiles",
+   "title": "Phone back cover",
+   "categorySlug": "mobiles",
+   "sellerSlug": "gadget-bazar",
+   "price": 2340,
+   "oldPrice": 2750,
+   "rating": 4.6,
+   "reviewCount": 242,
+   "images": []
+  },
+  {
+   "id": "p25",
+   "questionCount": 3,
+   "createdAt": "2026-10-15T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sky",
+   "icon": "smartphone",
+   "slug": "fast-charger-33-w-mobiles",
+   "title": "Fast charger 33 W",
+   "categorySlug": "mobiles",
+   "sellerSlug": "sound-corner",
+   "price": 2670,
+   "oldPrice": 3260,
+   "rating": 4.7,
+   "reviewCount": 35,
+   "images": [
+    "/images/products/fast-charger-33-w-mobiles-1.jpg"
+   ]
+  },
+  {
+   "id": "p26",
+   "questionCount": 6,
+   "createdAt": "2026-10-14T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "peach",
+   "icon": "smartphone",
+   "slug": "wireless-charging-pad-mobiles",
+   "title": "Wireless charging pad",
+   "categorySlug": "mobiles",
+   "sellerSlug": "gadget-bazar",
+   "price": 610,
+   "oldPrice": 780,
+   "rating": 4.2,
+   "reviewCount": 88,
+   "images": []
+  },
+  {
+   "id": "p27",
+   "questionCount": 0,
+   "createdAt": "2026-10-13T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sky",
+   "icon": "smartphone",
+   "slug": "phone-tripod-stand-mobiles",
+   "title": "Phone tripod stand",
+   "categorySlug": "mobiles",
+   "sellerSlug": "sound-corner",
+   "price": 950,
+   "oldPrice": 1280,
+   "rating": 4.3,
+   "reviewCount": 141,
+   "images": []
+  },
+  {
+   "id": "p28",
+   "questionCount": 3,
+   "createdAt": "2026-10-12T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "pink",
+   "icon": "shirt",
+   "slug": "men-s-polo-shirt-fashion",
+   "title": "Men's polo shirt",
+   "categorySlug": "fashion",
+   "sellerSlug": "tant-ghar",
+   "price": 990,
+   "oldPrice": 1200,
+   "rating": 4.2,
+   "reviewCount": 30,
+   "images": [
+    "/images/products/men-s-polo-shirt-fashion-1.jpg"
+   ]
+  },
+  {
+   "id": "p29",
+   "questionCount": 6,
+   "createdAt": "2026-10-11T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "peach",
+   "icon": "shirt",
+   "slug": "women-s-kurti-printed-fashion",
+   "title": "Women's kurti, printed",
+   "categorySlug": "fashion",
+   "sellerSlug": "tant-ghar",
+   "price": 1320,
+   "oldPrice": 1700,
+   "rating": 4.3,
+   "reviewCount": 83,
+   "images": []
+  },
+  {
+   "id": "p30",
+   "questionCount": 0,
+   "createdAt": "2026-10-10T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "pink",
+   "icon": "shirt",
+   "slug": "cotton-lungi-fashion",
+   "title": "Cotton lungi",
+   "categorySlug": "fashion",
+   "sellerSlug": "tant-ghar",
+   "price": 1660,
+   "oldPrice": 2240,
+   "rating": 4.4,
+   "reviewCount": 136,
+   "images": []
+  },
+  {
+   "id": "p31",
+   "questionCount": 3,
+   "createdAt": "2026-10-09T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 3,
+   "tint": "peach",
+   "icon": "shirt",
+   "slug": "denim-jeans-slim-fit-fashion",
+   "title": "Denim jeans, slim fit",
+   "categorySlug": "fashion",
+   "sellerSlug": "tant-ghar",
+   "price": 2000,
+   "oldPrice": 2850,
+   "rating": 4.5,
+   "reviewCount": 189,
+   "images": [
+    "/images/products/denim-jeans-slim-fit-fashion-1.jpg"
+   ]
+  },
+  {
+   "id": "p32",
+   "questionCount": 6,
+   "createdAt": "2026-10-08T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "pink",
+   "icon": "shirt",
+   "slug": "girls-frock-fashion",
+   "title": "Girls' frock",
+   "categorySlug": "fashion",
+   "sellerSlug": "tant-ghar",
+   "price": 2340,
+   "oldPrice": 2750,
+   "rating": 4.6,
+   "reviewCount": 242,
+   "images": []
+  },
+  {
+   "id": "p33",
+   "questionCount": 0,
+   "createdAt": "2026-10-07T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "peach",
+   "icon": "shirt",
+   "slug": "silk-scarf-fashion",
+   "title": "Silk scarf",
+   "categorySlug": "fashion",
+   "sellerSlug": "tant-ghar",
+   "price": 2670,
+   "oldPrice": 3260,
+   "rating": 4.7,
+   "reviewCount": 35,
+   "images": [
+    "/images/products/silk-scarf-fashion-1.jpg"
+   ]
+  },
+  {
+   "id": "p34",
+   "questionCount": 3,
+   "createdAt": "2026-10-06T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sand",
+   "icon": "backpack",
+   "slug": "ladies-handbag-bags-shoes",
+   "title": "Ladies' handbag",
+   "categorySlug": "bags-shoes",
+   "sellerSlug": "chamra-house",
+   "price": 1260,
+   "oldPrice": 1540,
+   "rating": 4.2,
+   "reviewCount": 30,
+   "images": []
+  },
+  {
+   "id": "p35",
+   "questionCount": 6,
+   "createdAt": "2026-10-05T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "peach",
+   "icon": "backpack",
+   "slug": "men-s-loafers-bags-shoes",
+   "title": "Men's loafers",
+   "categorySlug": "bags-shoes",
+   "sellerSlug": "chamra-house",
+   "price": 1600,
+   "oldPrice": 2050,
+   "rating": 4.3,
+   "reviewCount": 83,
+   "images": [
+    "/images/products/men-s-loafers-bags-shoes-1.jpg"
+   ]
+  },
+  {
+   "id": "p36",
+   "questionCount": 0,
+   "createdAt": "2026-10-04T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sand",
+   "icon": "backpack",
+   "slug": "running-shoes-bags-shoes",
+   "title": "Running shoes",
+   "categorySlug": "bags-shoes",
+   "sellerSlug": "chamra-house",
+   "price": 1930,
+   "oldPrice": 2610,
+   "rating": 4.4,
+   "reviewCount": 136,
+   "images": []
+  },
+  {
+   "id": "p37",
+   "questionCount": 3,
+   "createdAt": "2026-10-03T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 3,
+   "tint": "peach",
+   "icon": "backpack",
+   "slug": "travel-duffel-bag-bags-shoes",
+   "title": "Travel duffel bag",
+   "categorySlug": "bags-shoes",
+   "sellerSlug": "chamra-house",
+   "price": 2270,
+   "oldPrice": 3240,
+   "rating": 4.5,
+   "reviewCount": 189,
+   "images": [
+    "/images/products/travel-duffel-bag-bags-shoes-1.jpg"
+   ]
+  },
+  {
+   "id": "p38",
+   "questionCount": 6,
+   "createdAt": "2026-10-02T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sand",
+   "icon": "backpack",
+   "slug": "sandals-leather-bags-shoes",
+   "title": "Sandals, leather",
+   "categorySlug": "bags-shoes",
+   "sellerSlug": "chamra-house",
+   "price": 2610,
+   "oldPrice": 3070,
+   "rating": 4.6,
+   "reviewCount": 242,
+   "images": [
+    "/images/products/sandals-leather-bags-shoes-1.jpg"
+   ]
+  },
+  {
+   "id": "p39",
+   "questionCount": 0,
+   "createdAt": "2026-10-01T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "peach",
+   "icon": "backpack",
+   "slug": "school-bag-bags-shoes",
+   "title": "School bag",
+   "categorySlug": "bags-shoes",
+   "sellerSlug": "chamra-house",
+   "price": 550,
+   "oldPrice": 660,
+   "rating": 4.7,
+   "reviewCount": 35,
+   "images": [
+    "/images/products/school-bag-bags-shoes-1.jpg"
+   ]
+  },
+  {
+   "id": "p40",
+   "questionCount": 3,
+   "createdAt": "2026-09-30T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "mint",
+   "icon": "cooking-pot",
+   "slug": "blender-600-w-home-kitchen",
+   "title": "Blender 600 W",
+   "categorySlug": "home-kitchen",
+   "sellerSlug": "rannaghor-store",
+   "price": 1440,
+   "oldPrice": 1760,
+   "rating": 4.2,
+   "reviewCount": 30,
+   "images": []
+  },
+  {
+   "id": "p41",
+   "questionCount": 6,
+   "createdAt": "2026-09-29T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sand",
+   "icon": "cooking-pot",
+   "slug": "glass-storage-jar-set-home-kitchen",
+   "title": "Glass storage jar set",
+   "categorySlug": "home-kitchen",
+   "sellerSlug": "ghor-sajano",
+   "price": 1780,
+   "oldPrice": 2280,
+   "rating": 4.3,
+   "reviewCount": 83,
+   "images": [
+    "/images/products/glass-storage-jar-set-home-kitchen-1.jpg"
+   ]
+  },
+  {
+   "id": "p42",
+   "questionCount": 0,
+   "createdAt": "2026-09-28T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "mint",
+   "icon": "cooking-pot",
+   "slug": "dinner-set-24-pieces-home-kitchen",
+   "title": "Dinner set, 24 pieces",
+   "categorySlug": "home-kitchen",
+   "sellerSlug": "rannaghor-store",
+   "price": 2120,
+   "oldPrice": 2860,
+   "rating": 4.4,
+   "reviewCount": 136,
+   "images": []
+  },
+  {
+   "id": "p43",
+   "questionCount": 3,
+   "createdAt": "2026-09-27T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 3,
+   "tint": "sand",
+   "icon": "cooking-pot",
+   "slug": "pressure-cooker-5-l-home-kitchen",
+   "title": "Pressure cooker 5 L",
+   "categorySlug": "home-kitchen",
+   "sellerSlug": "ghor-sajano",
+   "price": 2450,
+   "oldPrice": 3500,
+   "rating": 4.5,
+   "reviewCount": 189,
+   "images": []
+  },
+  {
+   "id": "p44",
+   "questionCount": 6,
+   "createdAt": "2026-09-26T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "lavender",
+   "icon": "sofa",
+   "slug": "study-table-wood-furniture",
+   "title": "Study table, wood",
+   "categorySlug": "furniture",
+   "sellerSlug": "ghor-sajano",
+   "price": 1170,
+   "oldPrice": 1430,
+   "rating": 4.2,
+   "reviewCount": 30,
+   "images": [
+    "/images/products/study-table-wood-furniture-1.jpg"
+   ]
+  },
+  {
+   "id": "p45",
+   "questionCount": 0,
+   "createdAt": "2026-09-25T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sand",
+   "icon": "sofa",
+   "slug": "office-chair-mesh-furniture",
+   "title": "Office chair, mesh",
+   "categorySlug": "furniture",
+   "sellerSlug": "desk-setup-bd",
+   "price": 1510,
+   "oldPrice": 1930,
+   "rating": 4.3,
+   "reviewCount": 83,
+   "images": []
+  },
+  {
+   "id": "p46",
+   "questionCount": 3,
+   "createdAt": "2026-09-24T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "lavender",
+   "icon": "sofa",
+   "slug": "bookshelf-5-tier-furniture",
+   "title": "Bookshelf, 5 tier",
+   "categorySlug": "furniture",
+   "sellerSlug": "ghor-sajano",
+   "price": 1840,
+   "oldPrice": 2490,
+   "rating": 4.4,
+   "reviewCount": 136,
+   "images": [
+    "/images/products/bookshelf-5-tier-furniture-1.jpg"
+   ]
+  },
+  {
+   "id": "p47",
+   "questionCount": 6,
+   "createdAt": "2026-09-23T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 3,
+   "tint": "sand",
+   "icon": "sofa",
+   "slug": "shoe-rack-furniture",
+   "title": "Shoe rack",
+   "categorySlug": "furniture",
+   "sellerSlug": "desk-setup-bd",
+   "price": 2180,
+   "oldPrice": 3110,
+   "rating": 4.5,
+   "reviewCount": 189,
+   "images": []
+  },
+  {
+   "id": "p48",
+   "questionCount": 0,
+   "createdAt": "2026-09-22T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "lavender",
+   "icon": "sofa",
+   "slug": "folding-bed-furniture",
+   "title": "Folding bed",
+   "categorySlug": "furniture",
+   "sellerSlug": "ghor-sajano",
+   "price": 2520,
+   "oldPrice": 2960,
+   "rating": 4.6,
+   "reviewCount": 242,
+   "images": []
+  },
+  {
+   "id": "p49",
+   "questionCount": 3,
+   "createdAt": "2026-09-21T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sand",
+   "icon": "sofa",
+   "slug": "wardrobe-2-door-furniture",
+   "title": "Wardrobe, 2 door",
+   "categorySlug": "furniture",
+   "sellerSlug": "desk-setup-bd",
+   "price": 450,
+   "oldPrice": 550,
+   "rating": 4.7,
+   "reviewCount": 35,
+   "images": []
+  },
+  {
+   "id": "p50",
+   "questionCount": 6,
+   "createdAt": "2026-09-20T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "lavender",
+   "icon": "sofa",
+   "slug": "side-table-furniture",
+   "title": "Side table",
+   "categorySlug": "furniture",
+   "sellerSlug": "ghor-sajano",
+   "price": 790,
+   "oldPrice": 1010,
+   "rating": 4.2,
+   "reviewCount": 88,
+   "images": [
+    "/images/products/side-table-furniture-1.jpg"
+   ]
+  },
+  {
+   "id": "p51",
+   "questionCount": 0,
+   "createdAt": "2026-09-19T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sand",
+   "icon": "sofa",
+   "slug": "bean-bag-furniture",
+   "title": "Bean bag",
+   "categorySlug": "furniture",
+   "sellerSlug": "desk-setup-bd",
+   "price": 1130,
+   "oldPrice": 1520,
+   "rating": 4.3,
+   "reviewCount": 141,
+   "images": [
+    "/images/products/bean-bag-furniture-1.jpg"
+   ]
+  },
+  {
+   "id": "p52",
+   "questionCount": 3,
+   "createdAt": "2026-09-18T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "pink",
+   "icon": "sparkles",
+   "slug": "sunscreen-spf-50-beauty",
+   "title": "Sunscreen SPF 50",
+   "categorySlug": "beauty",
+   "sellerSlug": "glow-mart",
+   "price": 900,
+   "oldPrice": 1090,
+   "rating": 4.2,
+   "reviewCount": 30,
+   "images": []
+  },
+  {
+   "id": "p53",
+   "questionCount": 6,
+   "createdAt": "2026-09-17T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "peach",
+   "icon": "sparkles",
+   "slug": "matte-lipstick-beauty",
+   "title": "Matte lipstick",
+   "categorySlug": "beauty",
+   "sellerSlug": "glow-mart",
+   "price": 1230,
+   "oldPrice": 1580,
+   "rating": 4.3,
+   "reviewCount": 83,
+   "images": []
+  },
+  {
+   "id": "p54",
+   "questionCount": 0,
+   "createdAt": "2026-09-16T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "pink",
+   "icon": "sparkles",
+   "slug": "hair-oil-200-ml-beauty",
+   "title": "Hair oil 200 ml",
+   "categorySlug": "beauty",
+   "sellerSlug": "glow-mart",
+   "price": 1570,
+   "oldPrice": 2120,
+   "rating": 4.4,
+   "reviewCount": 136,
+   "images": [
+    "/images/products/hair-oil-200-ml-beauty-1.jpg"
+   ]
+  },
+  {
+   "id": "p55",
+   "questionCount": 3,
+   "createdAt": "2026-09-15T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 3,
+   "tint": "peach",
+   "icon": "sparkles",
+   "slug": "face-wash-100-ml-beauty",
+   "title": "Face wash 100 ml",
+   "categorySlug": "beauty",
+   "sellerSlug": "glow-mart",
+   "price": 1910,
+   "oldPrice": 2720,
+   "rating": 4.5,
+   "reviewCount": 189,
+   "images": [
+    "/images/products/face-wash-100-ml-beauty-1.jpg"
+   ]
+  },
+  {
+   "id": "p56",
+   "questionCount": 6,
+   "createdAt": "2026-09-14T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "pink",
+   "icon": "sparkles",
+   "slug": "perfume-50-ml-beauty",
+   "title": "Perfume 50 ml",
+   "categorySlug": "beauty",
+   "sellerSlug": "glow-mart",
+   "price": 2240,
+   "oldPrice": 2640,
+   "rating": 4.6,
+   "reviewCount": 242,
+   "images": []
+  },
+  {
+   "id": "p57",
+   "questionCount": 0,
+   "createdAt": "2026-09-13T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "peach",
+   "icon": "sparkles",
+   "slug": "beard-trimmer-beauty",
+   "title": "Beard trimmer",
+   "categorySlug": "beauty",
+   "sellerSlug": "glow-mart",
+   "price": 2580,
+   "oldPrice": 3150,
+   "rating": 4.7,
+   "reviewCount": 35,
+   "images": []
+  },
+  {
+   "id": "p58",
+   "questionCount": 3,
+   "createdAt": "2026-09-12T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "mint",
+   "icon": "apple",
+   "slug": "miniket-rice-5-kg-groceries",
+   "title": "Miniket rice 5 kg",
+   "categorySlug": "groceries",
+   "sellerSlug": "rannaghor-store",
+   "price": 1170,
+   "oldPrice": 1430,
+   "rating": 4.2,
+   "reviewCount": 30,
+   "images": []
+  },
+  {
+   "id": "p59",
+   "questionCount": 6,
+   "createdAt": "2026-09-11T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sand",
+   "icon": "apple",
+   "slug": "mustard-oil-1-l-groceries",
+   "title": "Mustard oil 1 L",
+   "categorySlug": "groceries",
+   "sellerSlug": "rannaghor-store",
+   "price": 1510,
+   "oldPrice": 1930,
+   "rating": 4.3,
+   "reviewCount": 83,
+   "images": []
+  },
+  {
+   "id": "p60",
+   "questionCount": 0,
+   "createdAt": "2026-09-10T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "mint",
+   "icon": "apple",
+   "slug": "tea-leaves-500-g-groceries",
+   "title": "Tea leaves 500 g",
+   "categorySlug": "groceries",
+   "sellerSlug": "rannaghor-store",
+   "price": 1840,
+   "oldPrice": 2490,
+   "rating": 4.4,
+   "reviewCount": 136,
+   "images": []
+  },
+  {
+   "id": "p61",
+   "questionCount": 3,
+   "createdAt": "2026-09-09T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 3,
+   "tint": "sand",
+   "icon": "apple",
+   "slug": "honey-500-g-groceries",
+   "title": "Honey 500 g",
+   "categorySlug": "groceries",
+   "sellerSlug": "rannaghor-store",
+   "price": 2180,
+   "oldPrice": 3110,
+   "rating": 4.5,
+   "reviewCount": 189,
+   "images": []
+  },
+  {
+   "id": "p62",
+   "questionCount": 6,
+   "createdAt": "2026-09-08T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "mint",
+   "icon": "apple",
+   "slug": "dates-1-kg-groceries",
+   "title": "Dates, 1 kg",
+   "categorySlug": "groceries",
+   "sellerSlug": "rannaghor-store",
+   "price": 2520,
+   "oldPrice": 2960,
+   "rating": 4.6,
+   "reviewCount": 242,
+   "images": []
+  },
+  {
+   "id": "p63",
+   "questionCount": 0,
+   "createdAt": "2026-09-07T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sand",
+   "icon": "apple",
+   "slug": "lentils-2-kg-groceries",
+   "title": "Lentils 2 kg",
+   "categorySlug": "groceries",
+   "sellerSlug": "rannaghor-store",
+   "price": 450,
+   "oldPrice": 550,
+   "rating": 4.7,
+   "reviewCount": 35,
+   "images": [
+    "/images/products/lentils-2-kg-groceries-1.jpg"
+   ]
+  },
+  {
+   "id": "p64",
+   "questionCount": 3,
+   "createdAt": "2026-09-06T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "mint",
+   "icon": "apple",
+   "slug": "spice-mix-pack-groceries",
+   "title": "Spice mix pack",
+   "categorySlug": "groceries",
+   "sellerSlug": "rannaghor-store",
+   "price": 790,
+   "oldPrice": 1010,
+   "rating": 4.2,
+   "reviewCount": 88,
+   "images": []
+  },
+  {
+   "id": "p65",
+   "questionCount": 6,
+   "createdAt": "2026-09-05T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sand",
+   "icon": "apple",
+   "slug": "ghee-400-g-groceries",
+   "title": "Ghee 400 g",
+   "categorySlug": "groceries",
+   "sellerSlug": "rannaghor-store",
+   "price": 1130,
+   "oldPrice": 1520,
+   "rating": 4.3,
+   "reviewCount": 141,
+   "images": []
+  },
+  {
+   "id": "p66",
+   "questionCount": 0,
+   "createdAt": "2026-09-04T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "lavender",
+   "icon": "watch",
+   "slug": "men-s-analog-watch-watches",
+   "title": "Men's analog watch",
+   "categorySlug": "watches",
+   "sellerSlug": "gadget-bazar",
+   "price": 990,
+   "oldPrice": 1200,
+   "rating": 4.2,
+   "reviewCount": 30,
+   "images": [
+    "/images/products/men-s-analog-watch-watches-1.jpg"
+   ]
+  },
+  {
+   "id": "p67",
+   "questionCount": 3,
+   "createdAt": "2026-09-03T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sky",
+   "icon": "watch",
+   "slug": "women-s-bracelet-watch-watches",
+   "title": "Women's bracelet watch",
+   "categorySlug": "watches",
+   "sellerSlug": "gadget-bazar",
+   "price": 1320,
+   "oldPrice": 1700,
+   "rating": 4.3,
+   "reviewCount": 83,
+   "images": []
+  },
+  {
+   "id": "p68",
+   "questionCount": 6,
+   "createdAt": "2026-09-02T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "lavender",
+   "icon": "watch",
+   "slug": "digital-sports-watch-watches",
+   "title": "Digital sports watch",
+   "categorySlug": "watches",
+   "sellerSlug": "gadget-bazar",
+   "price": 1660,
+   "oldPrice": 2240,
+   "rating": 4.4,
+   "reviewCount": 136,
+   "images": []
+  },
+  {
+   "id": "p69",
+   "questionCount": 0,
+   "createdAt": "2026-09-01T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 3,
+   "tint": "sky",
+   "icon": "watch",
+   "slug": "smart-band-7-watches",
+   "title": "Smart band 7",
+   "categorySlug": "watches",
+   "sellerSlug": "gadget-bazar",
+   "price": 2000,
+   "oldPrice": 2850,
+   "rating": 4.5,
+   "reviewCount": 189,
+   "images": []
+  },
+  {
+   "id": "p70",
+   "questionCount": 3,
+   "createdAt": "2026-08-31T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "lavender",
+   "icon": "watch",
+   "slug": "kids-watch-watches",
+   "title": "Kids' watch",
+   "categorySlug": "watches",
+   "sellerSlug": "gadget-bazar",
+   "price": 2340,
+   "oldPrice": 2750,
+   "rating": 4.6,
+   "reviewCount": 242,
+   "images": []
+  },
+  {
+   "id": "p71",
+   "questionCount": 6,
+   "createdAt": "2026-08-30T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sky",
+   "icon": "watch",
+   "slug": "watch-strap-silicone-watches",
+   "title": "Watch strap, silicone",
+   "categorySlug": "watches",
+   "sellerSlug": "gadget-bazar",
+   "price": 2670,
+   "oldPrice": 3260,
+   "rating": 4.7,
+   "reviewCount": 35,
+   "images": [
+    "/images/products/watch-strap-silicone-watches-1.jpg"
+   ]
+  },
+  {
+   "id": "p72",
+   "questionCount": 0,
+   "createdAt": "2026-08-29T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "lavender",
+   "icon": "watch",
+   "slug": "couple-watch-set-watches",
+   "title": "Couple watch set",
+   "categorySlug": "watches",
+   "sellerSlug": "gadget-bazar",
+   "price": 610,
+   "oldPrice": 780,
+   "rating": 4.2,
+   "reviewCount": 88,
+   "images": []
+  },
+  {
+   "id": "p73",
+   "questionCount": 3,
+   "createdAt": "2026-08-28T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sky",
+   "icon": "dumbbell",
+   "slug": "yoga-mat-6-mm-sports",
+   "title": "Yoga mat 6 mm",
+   "categorySlug": "sports",
+   "sellerSlug": "desk-setup-bd",
+   "price": 900,
+   "oldPrice": 1090,
+   "rating": 4.2,
+   "reviewCount": 30,
+   "images": [
+    "/images/products/yoga-mat-6-mm-sports-1.jpg"
+   ]
+  },
+  {
+   "id": "p74",
+   "questionCount": 6,
+   "createdAt": "2026-08-27T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "mint",
+   "icon": "dumbbell",
+   "slug": "dumbbell-pair-10-kg-sports",
+   "title": "Dumbbell pair 10 kg",
+   "categorySlug": "sports",
+   "sellerSlug": "gadget-bazar",
+   "price": 1230,
+   "oldPrice": 1580,
+   "rating": 4.3,
+   "reviewCount": 83,
+   "images": []
+  },
+  {
+   "id": "p75",
+   "questionCount": 0,
+   "createdAt": "2026-08-26T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sky",
+   "icon": "dumbbell",
+   "slug": "football-size-5-sports",
+   "title": "Football, size 5",
+   "categorySlug": "sports",
+   "sellerSlug": "desk-setup-bd",
+   "price": 1570,
+   "oldPrice": 2120,
+   "rating": 4.4,
+   "reviewCount": 136,
+   "images": []
+  },
+  {
+   "id": "p76",
+   "questionCount": 3,
+   "createdAt": "2026-08-25T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 3,
+   "tint": "mint",
+   "icon": "dumbbell",
+   "slug": "badminton-set-sports",
+   "title": "Badminton set",
+   "categorySlug": "sports",
+   "sellerSlug": "gadget-bazar",
+   "price": 1910,
+   "oldPrice": 2720,
+   "rating": 4.5,
+   "reviewCount": 189,
+   "images": []
+  },
+  {
+   "id": "p77",
+   "questionCount": 6,
+   "createdAt": "2026-08-24T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sky",
+   "icon": "dumbbell",
+   "slug": "skipping-rope-sports",
+   "title": "Skipping rope",
+   "categorySlug": "sports",
+   "sellerSlug": "desk-setup-bd",
+   "price": 2240,
+   "oldPrice": 2640,
+   "rating": 4.6,
+   "reviewCount": 242,
+   "images": []
+  },
+  {
+   "id": "p78",
+   "questionCount": 0,
+   "createdAt": "2026-08-23T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "mint",
+   "icon": "dumbbell",
+   "slug": "cricket-bat-sports",
+   "title": "Cricket bat",
+   "categorySlug": "sports",
+   "sellerSlug": "gadget-bazar",
+   "price": 2580,
+   "oldPrice": 3150,
+   "rating": 4.7,
+   "reviewCount": 35,
+   "images": []
+  },
+  {
+   "id": "p79",
+   "questionCount": 3,
+   "createdAt": "2026-08-22T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sky",
+   "icon": "dumbbell",
+   "slug": "resistance-bands-sports",
+   "title": "Resistance bands",
+   "categorySlug": "sports",
+   "sellerSlug": "desk-setup-bd",
+   "price": 520,
+   "oldPrice": 660,
+   "rating": 4.2,
+   "reviewCount": 88,
+   "images": [
+    "/images/products/resistance-bands-sports-1.jpg"
+   ]
+  },
+  {
+   "id": "p80",
+   "questionCount": 6,
+   "createdAt": "2026-08-21T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "mint",
+   "icon": "dumbbell",
+   "slug": "water-bottle-1-l-sports",
+   "title": "Water bottle 1 L",
+   "categorySlug": "sports",
+   "sellerSlug": "gadget-bazar",
+   "price": 860,
+   "oldPrice": 1160,
+   "rating": 4.3,
+   "reviewCount": 141,
+   "images": []
+  },
+  {
+   "id": "p81",
+   "questionCount": 0,
+   "createdAt": "2026-08-20T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sand",
+   "icon": "book-open",
+   "slug": "bangla-novel-collection-books",
+   "title": "Bangla novel collection",
+   "categorySlug": "books",
+   "sellerSlug": "desk-setup-bd",
+   "price": 810,
+   "oldPrice": 980,
+   "rating": 4.2,
+   "reviewCount": 30,
+   "images": []
+  },
+  {
+   "id": "p82",
+   "questionCount": 3,
+   "createdAt": "2026-08-19T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "lavender",
+   "icon": "book-open",
+   "slug": "english-grammar-guide-books",
+   "title": "English grammar guide",
+   "categorySlug": "books",
+   "sellerSlug": "desk-setup-bd",
+   "price": 1140,
+   "oldPrice": 1460,
+   "rating": 4.3,
+   "reviewCount": 83,
+   "images": []
+  },
+  {
+   "id": "p83",
+   "questionCount": 6,
+   "createdAt": "2026-08-18T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sand",
+   "icon": "book-open",
+   "slug": "programming-basics-books",
+   "title": "Programming basics",
+   "categorySlug": "books",
+   "sellerSlug": "desk-setup-bd",
+   "price": 1480,
+   "oldPrice": 2000,
+   "rating": 4.4,
+   "reviewCount": 136,
+   "images": []
+  },
+  {
+   "id": "p84",
+   "questionCount": 0,
+   "createdAt": "2026-08-17T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 3,
+   "tint": "lavender",
+   "icon": "book-open",
+   "slug": "children-s-story-book-books",
+   "title": "Children's story book",
+   "categorySlug": "books",
+   "sellerSlug": "desk-setup-bd",
+   "price": 1820,
+   "oldPrice": 2590,
+   "rating": 4.5,
+   "reviewCount": 189,
+   "images": []
+  },
+  {
+   "id": "p85",
+   "questionCount": 3,
+   "createdAt": "2026-08-16T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sand",
+   "icon": "book-open",
+   "slug": "notebook-set-5-pack-books",
+   "title": "Notebook set, 5 pack",
+   "categorySlug": "books",
+   "sellerSlug": "desk-setup-bd",
+   "price": 2150,
+   "oldPrice": 2530,
+   "rating": 4.6,
+   "reviewCount": 242,
+   "images": []
+  },
+  {
+   "id": "p86",
+   "questionCount": 6,
+   "createdAt": "2026-08-15T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "lavender",
+   "icon": "book-open",
+   "slug": "pen-set-books",
+   "title": "Pen set",
+   "categorySlug": "books",
+   "sellerSlug": "desk-setup-bd",
+   "price": 2490,
+   "oldPrice": 3040,
+   "rating": 4.7,
+   "reviewCount": 35,
+   "images": []
+  },
+  {
+   "id": "p87",
+   "questionCount": 0,
+   "createdAt": "2026-08-14T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "sand",
+   "icon": "book-open",
+   "slug": "poetry-anthology-books",
+   "title": "Poetry anthology",
+   "categorySlug": "books",
+   "sellerSlug": "desk-setup-bd",
+   "price": 430,
+   "oldPrice": 550,
+   "rating": 4.2,
+   "reviewCount": 88,
+   "images": []
+  },
+  {
+   "id": "p88",
+   "questionCount": 3,
+   "createdAt": "2026-08-13T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "lavender",
+   "icon": "book-open",
+   "slug": "dictionary-books",
+   "title": "Dictionary",
+   "categorySlug": "books",
+   "sellerSlug": "desk-setup-bd",
+   "price": 760,
+   "oldPrice": 1030,
+   "rating": 4.3,
+   "reviewCount": 141,
+   "images": [
+    "/images/products/dictionary-books-1.jpg"
+   ]
+  },
+  {
+   "id": "p89",
+   "questionCount": 6,
+   "createdAt": "2026-08-12T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "peach",
+   "icon": "baby",
+   "slug": "baby-lotion-200-ml-baby-kids",
+   "title": "Baby lotion 200 ml",
+   "categorySlug": "baby-kids",
+   "sellerSlug": "ghor-sajano",
+   "price": 1170,
+   "oldPrice": 1430,
+   "rating": 4.2,
+   "reviewCount": 30,
+   "images": []
+  },
+  {
+   "id": "p90",
+   "questionCount": 0,
+   "createdAt": "2026-08-11T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "pink",
+   "icon": "baby",
+   "slug": "diaper-pack-m-baby-kids",
+   "title": "Diaper pack, M",
+   "categorySlug": "baby-kids",
+   "sellerSlug": "glow-mart",
+   "price": 1510,
+   "oldPrice": 1930,
+   "rating": 4.3,
+   "reviewCount": 83,
+   "images": []
+  },
+  {
+   "id": "p91",
+   "questionCount": 3,
+   "createdAt": "2026-08-10T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "peach",
+   "icon": "baby",
+   "slug": "feeding-bottle-baby-kids",
+   "title": "Feeding bottle",
+   "categorySlug": "baby-kids",
+   "sellerSlug": "ghor-sajano",
+   "price": 1840,
+   "oldPrice": 2490,
+   "rating": 4.4,
+   "reviewCount": 136,
+   "images": [
+    "/images/products/feeding-bottle-baby-kids-1.jpg"
+   ]
+  },
+  {
+   "id": "p92",
+   "questionCount": 6,
+   "createdAt": "2026-08-09T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 3,
+   "tint": "pink",
+   "icon": "baby",
+   "slug": "soft-toy-baby-kids",
+   "title": "Soft toy",
+   "categorySlug": "baby-kids",
+   "sellerSlug": "glow-mart",
+   "price": 2180,
+   "oldPrice": 3110,
+   "rating": 4.5,
+   "reviewCount": 189,
+   "images": [
+    "/images/products/soft-toy-baby-kids-1.jpg"
+   ]
+  },
+  {
+   "id": "p93",
+   "questionCount": 0,
+   "createdAt": "2026-08-08T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "peach",
+   "icon": "baby",
+   "slug": "building-blocks-baby-kids",
+   "title": "Building blocks",
+   "categorySlug": "baby-kids",
+   "sellerSlug": "ghor-sajano",
+   "price": 2520,
+   "oldPrice": 2960,
+   "rating": 4.6,
+   "reviewCount": 242,
+   "images": []
+  },
+  {
+   "id": "p94",
+   "questionCount": 3,
+   "createdAt": "2026-08-07T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "pink",
+   "icon": "baby",
+   "slug": "baby-blanket-baby-kids",
+   "title": "Baby blanket",
+   "categorySlug": "baby-kids",
+   "sellerSlug": "glow-mart",
+   "price": 450,
+   "oldPrice": 550,
+   "rating": 4.7,
+   "reviewCount": 35,
+   "images": [
+    "/images/products/baby-blanket-baby-kids-1.jpg"
+   ]
+  },
+  {
+   "id": "p95",
+   "questionCount": 6,
+   "createdAt": "2026-08-06T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "peach",
+   "icon": "baby",
+   "slug": "stroller-foldable-baby-kids",
+   "title": "Stroller, foldable",
+   "categorySlug": "baby-kids",
+   "sellerSlug": "ghor-sajano",
+   "price": 790,
+   "oldPrice": 1010,
+   "rating": 4.2,
+   "reviewCount": 88,
+   "images": []
+  },
+  {
+   "id": "p96",
+   "questionCount": 0,
+   "createdAt": "2026-08-05T00:00:00.000Z",
+   "cod": true,
+   "returnDays": 7,
+   "tint": "pink",
+   "icon": "baby",
+   "slug": "kids-lunch-box-baby-kids",
+   "title": "Kids' lunch box",
+   "categorySlug": "baby-kids",
+   "sellerSlug": "glow-mart",
+   "price": 1130,
+   "oldPrice": 1520,
+   "rating": 4.3,
+   "reviewCount": 141,
+   "images": []
+  },
+  {
+   "id": "med-m1",
+   "slug": "feverin-500-mg",
+   "title": "Feverin 500 mg (Paracetamol)",
+   "categorySlug": "medicine",
+   "subcategory": "Tablet",
+   "sellerSlug": "green-cross-pharmacy",
+   "price": 12,
+   "oldPrice": 14,
+   "rating": 4.5,
+   "reviewCount": 40,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": false,
+   "createdAt": "2026-10-01T00:00:00.000Z",
+   "about": [
+    "Paracetamol 500 mg, tablet",
+    "10 tablets / strip",
+    "Made by Medisun Pharma"
+   ]
+  },
+  {
+   "id": "med-m1-box",
+   "slug": "feverin-500-mg-box",
+   "title": "Feverin 500 mg, box of 10 strips (Paracetamol)",
+   "categorySlug": "medicine",
+   "subcategory": "Tablet",
+   "sellerSlug": "green-cross-pharmacy",
+   "price": 120,
+   "oldPrice": 140,
+   "rating": 4.5,
+   "reviewCount": 40,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": false,
+   "createdAt": "2026-10-01T00:00:00.000Z",
+   "about": [
+    "Paracetamol 500 mg, tablet",
+    "10 tablets / strip",
+    "Made by Medisun Pharma"
+   ]
+  },
+  {
+   "id": "med-m2",
+   "slug": "gastrocap-20-mg",
+   "title": "Gastrocap 20 mg (Omeprazole)",
+   "categorySlug": "medicine",
+   "subcategory": "Capsule",
+   "sellerSlug": "lifeline-pharmacy",
+   "price": 50,
+   "oldPrice": 60,
+   "rating": 4.8,
+   "reviewCount": 77,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": true,
+   "createdAt": "2026-09-30T00:00:00.000Z",
+   "about": [
+    "Omeprazole 20 mg, capsule",
+    "10 capsules / strip",
+    "Made by Novacare Labs",
+    "Needs a valid prescription. A pharmacist verifies it before your order ships."
+   ]
+  },
+  {
+   "id": "med-m2-box",
+   "slug": "gastrocap-20-mg-box",
+   "title": "Gastrocap 20 mg, box of 10 strips (Omeprazole)",
+   "categorySlug": "medicine",
+   "subcategory": "Capsule",
+   "sellerSlug": "lifeline-pharmacy",
+   "price": 500,
+   "oldPrice": 600,
+   "rating": 4.8,
+   "reviewCount": 77,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": true,
+   "createdAt": "2026-09-30T00:00:00.000Z",
+   "about": [
+    "Omeprazole 20 mg, capsule",
+    "10 capsules / strip",
+    "Made by Novacare Labs",
+    "Needs a valid prescription. A pharmacist verifies it before your order ships."
+   ]
+  },
+  {
+   "id": "med-m3",
+   "slug": "allerfree-10-mg",
+   "title": "Allerfree 10 mg (Cetirizine)",
+   "categorySlug": "medicine",
+   "subcategory": "Tablet",
+   "sellerSlug": "green-cross-pharmacy",
+   "price": 30,
+   "oldPrice": 35,
+   "rating": 4.6,
+   "reviewCount": 114,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": false,
+   "createdAt": "2026-09-29T00:00:00.000Z",
+   "about": [
+    "Cetirizine 10 mg, tablet",
+    "10 tablets / strip",
+    "Made by Ralston Healthcare"
+   ]
+  },
+  {
+   "id": "med-m3-box",
+   "slug": "allerfree-10-mg-box",
+   "title": "Allerfree 10 mg, box of 10 strips (Cetirizine)",
+   "categorySlug": "medicine",
+   "subcategory": "Tablet",
+   "sellerSlug": "green-cross-pharmacy",
+   "price": 300,
+   "oldPrice": 350,
+   "rating": 4.6,
+   "reviewCount": 114,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": false,
+   "createdAt": "2026-09-29T00:00:00.000Z",
+   "about": [
+    "Cetirizine 10 mg, tablet",
+    "10 tablets / strip",
+    "Made by Ralston Healthcare"
+   ]
+  },
+  {
+   "id": "med-m4",
+   "slug": "glucomet-500-mg",
+   "title": "Glucomet 500 mg (Metformin)",
+   "categorySlug": "medicine",
+   "subcategory": "Tablet",
+   "sellerSlug": "lifeline-pharmacy",
+   "price": 40,
+   "rating": 4.9,
+   "reviewCount": 151,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": true,
+   "createdAt": "2026-09-28T00:00:00.000Z",
+   "about": [
+    "Metformin 500 mg, tablet",
+    "10 tablets / strip",
+    "Made by Medisun Pharma",
+    "Needs a valid prescription. A pharmacist verifies it before your order ships."
+   ]
+  },
+  {
+   "id": "med-m4-box",
+   "slug": "glucomet-500-mg-box",
+   "title": "Glucomet 500 mg, box of 10 strips (Metformin)",
+   "categorySlug": "medicine",
+   "subcategory": "Tablet",
+   "sellerSlug": "lifeline-pharmacy",
+   "price": 400,
+   "rating": 4.9,
+   "reviewCount": 151,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": true,
+   "createdAt": "2026-09-28T00:00:00.000Z",
+   "about": [
+    "Metformin 500 mg, tablet",
+    "10 tablets / strip",
+    "Made by Medisun Pharma",
+    "Needs a valid prescription. A pharmacist verifies it before your order ships."
+   ]
+  },
+  {
+   "id": "med-m5",
+   "slug": "sunvita-d3-2000-iu",
+   "title": "Sunvita D3 2000 IU (Cholecalciferol)",
+   "categorySlug": "medicine",
+   "subcategory": "Capsule",
+   "sellerSlug": "green-cross-pharmacy",
+   "price": 360,
+   "oldPrice": 420,
+   "rating": 4.7,
+   "reviewCount": 188,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": false,
+   "createdAt": "2026-09-27T00:00:00.000Z",
+   "about": [
+    "Cholecalciferol 2000 IU, capsule",
+    "30 capsules / box",
+    "Made by Orbis Nutrition"
+   ]
+  },
+  {
+   "id": "med-m6",
+   "slug": "amlopress-5-mg",
+   "title": "Amlopress 5 mg (Amlodipine)",
+   "categorySlug": "medicine",
+   "subcategory": "Tablet",
+   "sellerSlug": "lifeline-pharmacy",
+   "price": 45,
+   "rating": 4.5,
+   "reviewCount": 225,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": true,
+   "createdAt": "2026-09-26T00:00:00.000Z",
+   "about": [
+    "Amlodipine 5 mg, tablet",
+    "10 tablets / strip",
+    "Made by Novacare Labs",
+    "Needs a valid prescription. A pharmacist verifies it before your order ships."
+   ]
+  },
+  {
+   "id": "med-m6-box",
+   "slug": "amlopress-5-mg-box",
+   "title": "Amlopress 5 mg, box of 10 strips (Amlodipine)",
+   "categorySlug": "medicine",
+   "subcategory": "Tablet",
+   "sellerSlug": "lifeline-pharmacy",
+   "price": 450,
+   "rating": 4.5,
+   "reviewCount": 225,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": true,
+   "createdAt": "2026-09-26T00:00:00.000Z",
+   "about": [
+    "Amlodipine 5 mg, tablet",
+    "10 tablets / strip",
+    "Made by Novacare Labs",
+    "Needs a valid prescription. A pharmacist verifies it before your order ships."
+   ]
+  },
+  {
+   "id": "med-m7",
+   "slug": "rehydra-20-5-g",
+   "title": "Rehydra 20.5 g (Oral rehydration salts)",
+   "categorySlug": "medicine",
+   "subcategory": "Sachet",
+   "sellerSlug": "green-cross-pharmacy",
+   "price": 6,
+   "rating": 4.8,
+   "reviewCount": 262,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": false,
+   "createdAt": "2026-09-25T00:00:00.000Z",
+   "about": [
+    "Oral rehydration salts 20.5 g, sachet",
+    "1 sachet",
+    "Made by Ralston Healthcare"
+   ]
+  },
+  {
+   "id": "med-m8",
+   "slug": "coflex-10-mg-5-ml",
+   "title": "Coflex 10 mg / 5 ml (Dextromethorphan)",
+   "categorySlug": "medicine",
+   "subcategory": "Syrup",
+   "sellerSlug": "lifeline-pharmacy",
+   "price": 95,
+   "oldPrice": 110,
+   "rating": 4.6,
+   "reviewCount": 299,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": false,
+   "createdAt": "2026-09-24T00:00:00.000Z",
+   "about": [
+    "Dextromethorphan 10 mg / 5 ml, syrup",
+    "100 ml bottle",
+    "Made by Medisun Pharma"
+   ]
+  },
+  {
+   "id": "med-m9",
+   "slug": "painease-650-mg",
+   "title": "Painease 650 mg (Paracetamol)",
+   "categorySlug": "medicine",
+   "subcategory": "Tablet",
+   "sellerSlug": "green-cross-pharmacy",
+   "price": 18,
+   "oldPrice": 20,
+   "rating": 4.9,
+   "reviewCount": 336,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": false,
+   "createdAt": "2026-09-23T00:00:00.000Z",
+   "about": [
+    "Paracetamol 650 mg, tablet",
+    "10 tablets / strip",
+    "Made by Ralston Healthcare"
+   ]
+  },
+  {
+   "id": "med-m9-box",
+   "slug": "painease-650-mg-box",
+   "title": "Painease 650 mg, box of 10 strips (Paracetamol)",
+   "categorySlug": "medicine",
+   "subcategory": "Tablet",
+   "sellerSlug": "green-cross-pharmacy",
+   "price": 180,
+   "oldPrice": 200,
+   "rating": 4.9,
+   "reviewCount": 336,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": false,
+   "createdAt": "2026-09-23T00:00:00.000Z",
+   "about": [
+    "Paracetamol 650 mg, tablet",
+    "10 tablets / strip",
+    "Made by Ralston Healthcare"
+   ]
+  },
+  {
+   "id": "med-m10",
+   "slug": "ibufen-400-mg",
+   "title": "Ibufen 400 mg (Ibuprofen)",
+   "categorySlug": "medicine",
+   "subcategory": "Tablet",
+   "sellerSlug": "lifeline-pharmacy",
+   "price": 25,
+   "oldPrice": 30,
+   "rating": 4.7,
+   "reviewCount": 73,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": false,
+   "createdAt": "2026-09-22T00:00:00.000Z",
+   "about": [
+    "Ibuprofen 400 mg, tablet",
+    "10 tablets / strip",
+    "Made by Novacare Labs"
+   ]
+  },
+  {
+   "id": "med-m10-box",
+   "slug": "ibufen-400-mg-box",
+   "title": "Ibufen 400 mg, box of 10 strips (Ibuprofen)",
+   "categorySlug": "medicine",
+   "subcategory": "Tablet",
+   "sellerSlug": "lifeline-pharmacy",
+   "price": 250,
+   "oldPrice": 300,
+   "rating": 4.7,
+   "reviewCount": 73,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": false,
+   "createdAt": "2026-09-22T00:00:00.000Z",
+   "about": [
+    "Ibuprofen 400 mg, tablet",
+    "10 tablets / strip",
+    "Made by Novacare Labs"
+   ]
+  },
+  {
+   "id": "med-m11",
+   "slug": "acidfix-200-ml",
+   "title": "Acidfix 200 ml (Antacid (Al + Mg hydroxide))",
+   "categorySlug": "medicine",
+   "subcategory": "Suspension",
+   "sellerSlug": "green-cross-pharmacy",
+   "price": 120,
+   "oldPrice": 135,
+   "rating": 4.5,
+   "reviewCount": 110,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": false,
+   "createdAt": "2026-09-21T00:00:00.000Z",
+   "about": [
+    "Antacid (Al + Mg hydroxide) 200 ml, suspension",
+    "200 ml bottle",
+    "Made by Medisun Pharma"
+   ]
+  },
+  {
+   "id": "med-m12",
+   "slug": "pantoloc-40-mg",
+   "title": "Pantoloc 40 mg (Pantoprazole)",
+   "categorySlug": "medicine",
+   "subcategory": "Tablet",
+   "sellerSlug": "lifeline-pharmacy",
+   "price": 98,
+   "oldPrice": 110,
+   "rating": 4.8,
+   "reviewCount": 147,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": true,
+   "createdAt": "2026-09-20T00:00:00.000Z",
+   "about": [
+    "Pantoprazole 40 mg, tablet",
+    "14 tablets / strip",
+    "Made by Novacare Labs",
+    "Needs a valid prescription. A pharmacist verifies it before your order ships."
+   ]
+  },
+  {
+   "id": "med-m12-box",
+   "slug": "pantoloc-40-mg-box",
+   "title": "Pantoloc 40 mg, box of 5 strips (Pantoprazole)",
+   "categorySlug": "medicine",
+   "subcategory": "Tablet",
+   "sellerSlug": "lifeline-pharmacy",
+   "price": 490,
+   "oldPrice": 550,
+   "rating": 4.8,
+   "reviewCount": 147,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": true,
+   "createdAt": "2026-09-20T00:00:00.000Z",
+   "about": [
+    "Pantoprazole 40 mg, tablet",
+    "14 tablets / strip",
+    "Made by Novacare Labs",
+    "Needs a valid prescription. A pharmacist verifies it before your order ships."
+   ]
+  },
+  {
+   "id": "med-m13",
+   "slug": "montelair-10-mg",
+   "title": "Montelair 10 mg (Montelukast)",
+   "categorySlug": "medicine",
+   "subcategory": "Tablet",
+   "sellerSlug": "green-cross-pharmacy",
+   "price": 140,
+   "oldPrice": 160,
+   "rating": 4.6,
+   "reviewCount": 184,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": true,
+   "createdAt": "2026-09-19T00:00:00.000Z",
+   "about": [
+    "Montelukast 10 mg, tablet",
+    "10 tablets / strip",
+    "Made by Ralston Healthcare",
+    "Needs a valid prescription. A pharmacist verifies it before your order ships."
+   ]
+  },
+  {
+   "id": "med-m13-box",
+   "slug": "montelair-10-mg-box",
+   "title": "Montelair 10 mg, box of 3 strips (Montelukast)",
+   "categorySlug": "medicine",
+   "subcategory": "Tablet",
+   "sellerSlug": "green-cross-pharmacy",
+   "price": 420,
+   "oldPrice": 480,
+   "rating": 4.6,
+   "reviewCount": 184,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": true,
+   "createdAt": "2026-09-19T00:00:00.000Z",
+   "about": [
+    "Montelukast 10 mg, tablet",
+    "10 tablets / strip",
+    "Made by Ralston Healthcare",
+    "Needs a valid prescription. A pharmacist verifies it before your order ships."
+   ]
+  },
+  {
+   "id": "med-m14",
+   "slug": "azithro-500-mg",
+   "title": "Azithro 500 mg (Azithromycin)",
+   "categorySlug": "medicine",
+   "subcategory": "Tablet",
+   "sellerSlug": "lifeline-pharmacy",
+   "price": 180,
+   "oldPrice": 200,
+   "rating": 4.9,
+   "reviewCount": 221,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": true,
+   "createdAt": "2026-09-18T00:00:00.000Z",
+   "about": [
+    "Azithromycin 500 mg, tablet",
+    "6 tablets / strip",
+    "Made by Medisun Pharma",
+    "Needs a valid prescription. A pharmacist verifies it before your order ships."
+   ]
+  },
+  {
+   "id": "med-m15",
+   "slug": "cefix-200-mg",
+   "title": "Cefix 200 mg (Cefixime)",
+   "categorySlug": "medicine",
+   "subcategory": "Capsule",
+   "sellerSlug": "green-cross-pharmacy",
+   "price": 220,
+   "oldPrice": 250,
+   "rating": 4.7,
+   "reviewCount": 258,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": true,
+   "createdAt": "2026-09-17T00:00:00.000Z",
+   "about": [
+    "Cefixime 200 mg, capsule",
+    "10 capsules / strip",
+    "Made by Novacare Labs",
+    "Needs a valid prescription. A pharmacist verifies it before your order ships."
+   ]
+  },
+  {
+   "id": "med-m15-box",
+   "slug": "cefix-200-mg-box",
+   "title": "Cefix 200 mg, box of 2 strips (Cefixime)",
+   "categorySlug": "medicine",
+   "subcategory": "Capsule",
+   "sellerSlug": "green-cross-pharmacy",
+   "price": 440,
+   "oldPrice": 500,
+   "rating": 4.7,
+   "reviewCount": 258,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": true,
+   "createdAt": "2026-09-17T00:00:00.000Z",
+   "about": [
+    "Cefixime 200 mg, capsule",
+    "10 capsules / strip",
+    "Made by Novacare Labs",
+    "Needs a valid prescription. A pharmacist verifies it before your order ships."
+   ]
+  },
+  {
+   "id": "med-m16",
+   "slug": "losarton-50-mg",
+   "title": "Losarton 50 mg (Losartan)",
+   "categorySlug": "medicine",
+   "subcategory": "Tablet",
+   "sellerSlug": "lifeline-pharmacy",
+   "price": 65,
+   "oldPrice": 75,
+   "rating": 4.5,
+   "reviewCount": 295,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": true,
+   "createdAt": "2026-09-16T00:00:00.000Z",
+   "about": [
+    "Losartan 50 mg, tablet",
+    "10 tablets / strip",
+    "Made by Ralston Healthcare",
+    "Needs a valid prescription. A pharmacist verifies it before your order ships."
+   ]
+  },
+  {
+   "id": "med-m16-box",
+   "slug": "losarton-50-mg-box",
+   "title": "Losarton 50 mg, box of 3 strips (Losartan)",
+   "categorySlug": "medicine",
+   "subcategory": "Tablet",
+   "sellerSlug": "lifeline-pharmacy",
+   "price": 195,
+   "oldPrice": 225,
+   "rating": 4.5,
+   "reviewCount": 295,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": true,
+   "createdAt": "2026-09-16T00:00:00.000Z",
+   "about": [
+    "Losartan 50 mg, tablet",
+    "10 tablets / strip",
+    "Made by Ralston Healthcare",
+    "Needs a valid prescription. A pharmacist verifies it before your order ships."
+   ]
+  },
+  {
+   "id": "med-m17",
+   "slug": "atorva-10-mg",
+   "title": "Atorva 10 mg (Atorvastatin)",
+   "categorySlug": "medicine",
+   "subcategory": "Tablet",
+   "sellerSlug": "green-cross-pharmacy",
+   "price": 85,
+   "rating": 4.8,
+   "reviewCount": 332,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": true,
+   "createdAt": "2026-09-15T00:00:00.000Z",
+   "about": [
+    "Atorvastatin 10 mg, tablet",
+    "10 tablets / strip",
+    "Made by Medisun Pharma",
+    "Needs a valid prescription. A pharmacist verifies it before your order ships."
+   ]
+  },
+  {
+   "id": "med-m17-box",
+   "slug": "atorva-10-mg-box",
+   "title": "Atorva 10 mg, box of 3 strips (Atorvastatin)",
+   "categorySlug": "medicine",
+   "subcategory": "Tablet",
+   "sellerSlug": "green-cross-pharmacy",
+   "price": 255,
+   "rating": 4.8,
+   "reviewCount": 332,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": true,
+   "createdAt": "2026-09-15T00:00:00.000Z",
+   "about": [
+    "Atorvastatin 10 mg, tablet",
+    "10 tablets / strip",
+    "Made by Medisun Pharma",
+    "Needs a valid prescription. A pharmacist verifies it before your order ships."
+   ]
+  },
+  {
+   "id": "med-m18",
+   "slug": "glimepro-2-mg",
+   "title": "Glimepro 2 mg (Glimepiride)",
+   "categorySlug": "medicine",
+   "subcategory": "Tablet",
+   "sellerSlug": "lifeline-pharmacy",
+   "price": 55,
+   "oldPrice": 65,
+   "rating": 4.6,
+   "reviewCount": 69,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": true,
+   "createdAt": "2026-09-14T00:00:00.000Z",
+   "about": [
+    "Glimepiride 2 mg, tablet",
+    "10 tablets / strip",
+    "Made by Novacare Labs",
+    "Needs a valid prescription. A pharmacist verifies it before your order ships."
+   ]
+  },
+  {
+   "id": "med-m18-box",
+   "slug": "glimepro-2-mg-box",
+   "title": "Glimepro 2 mg, box of 3 strips (Glimepiride)",
+   "categorySlug": "medicine",
+   "subcategory": "Tablet",
+   "sellerSlug": "lifeline-pharmacy",
+   "price": 165,
+   "oldPrice": 195,
+   "rating": 4.6,
+   "reviewCount": 69,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": true,
+   "createdAt": "2026-09-14T00:00:00.000Z",
+   "about": [
+    "Glimepiride 2 mg, tablet",
+    "10 tablets / strip",
+    "Made by Novacare Labs",
+    "Needs a valid prescription. A pharmacist verifies it before your order ships."
+   ]
+  },
+  {
+   "id": "med-m19",
+   "slug": "insulex-30-70-100-iu-ml",
+   "title": "Insulex 30/70 100 IU / ml (Human insulin (30/70))",
+   "categorySlug": "medicine",
+   "subcategory": "Injection",
+   "sellerSlug": "green-cross-pharmacy",
+   "price": 620,
+   "oldPrice": 680,
+   "rating": 4.9,
+   "reviewCount": 106,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": true,
+   "createdAt": "2026-09-13T00:00:00.000Z",
+   "about": [
+    "Human insulin (30/70) 100 IU / ml, injection",
+    "10 ml vial",
+    "Made by Orbis Nutrition",
+    "Needs a valid prescription. A pharmacist verifies it before your order ships."
+   ]
+  },
+  {
+   "id": "med-m20",
+   "slug": "vitaplex-c-500-mg",
+   "title": "Vitaplex C 500 mg (Vitamin C)",
+   "categorySlug": "medicine",
+   "subcategory": "Effervescent tablet",
+   "sellerSlug": "lifeline-pharmacy",
+   "price": 140,
+   "oldPrice": 160,
+   "rating": 4.7,
+   "reviewCount": 143,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": false,
+   "createdAt": "2026-09-12T00:00:00.000Z",
+   "about": [
+    "Vitamin C 500 mg, effervescent tablet",
+    "10 tablets / tube",
+    "Made by Orbis Nutrition"
+   ]
+  },
+  {
+   "id": "med-m21",
+   "slug": "zincora-20-mg",
+   "title": "Zincora 20 mg (Zinc sulphate)",
+   "categorySlug": "medicine",
+   "subcategory": "Tablet",
+   "sellerSlug": "green-cross-pharmacy",
+   "price": 35,
+   "oldPrice": 40,
+   "rating": 4.5,
+   "reviewCount": 180,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": false,
+   "createdAt": "2026-09-11T00:00:00.000Z",
+   "about": [
+    "Zinc sulphate 20 mg, tablet",
+    "10 tablets / strip",
+    "Made by Ralston Healthcare"
+   ]
+  },
+  {
+   "id": "med-m21-box",
+   "slug": "zincora-20-mg-box",
+   "title": "Zincora 20 mg, box of 5 strips (Zinc sulphate)",
+   "categorySlug": "medicine",
+   "subcategory": "Tablet",
+   "sellerSlug": "green-cross-pharmacy",
+   "price": 175,
+   "oldPrice": 200,
+   "rating": 4.5,
+   "reviewCount": 180,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": false,
+   "createdAt": "2026-09-11T00:00:00.000Z",
+   "about": [
+    "Zinc sulphate 20 mg, tablet",
+    "10 tablets / strip",
+    "Made by Ralston Healthcare"
+   ]
+  },
+  {
+   "id": "med-m22",
+   "slug": "calcimax-500-mg-200-iu",
+   "title": "Calcimax 500 mg / 200 IU (Calcium + Vitamin D3)",
+   "categorySlug": "medicine",
+   "subcategory": "Tablet",
+   "sellerSlug": "lifeline-pharmacy",
+   "price": 280,
+   "oldPrice": 320,
+   "rating": 4.8,
+   "reviewCount": 217,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": false,
+   "createdAt": "2026-09-10T00:00:00.000Z",
+   "about": [
+    "Calcium + Vitamin D3 500 mg / 200 IU, tablet",
+    "30 tablets / box",
+    "Made by Orbis Nutrition"
+   ]
+  },
+  {
+   "id": "med-m23",
+   "slug": "omegaplus-1000-mg",
+   "title": "Omegaplus 1000 mg (Omega-3 fish oil)",
+   "categorySlug": "medicine",
+   "subcategory": "Capsule",
+   "sellerSlug": "green-cross-pharmacy",
+   "price": 650,
+   "oldPrice": 720,
+   "rating": 4.6,
+   "reviewCount": 254,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": false,
+   "createdAt": "2026-09-09T00:00:00.000Z",
+   "about": [
+    "Omega-3 fish oil 1000 mg, capsule",
+    "30 capsules / box",
+    "Made by Orbis Nutrition"
+   ]
+  },
+  {
+   "id": "med-m24",
+   "slug": "dermacalm-1-15-g",
+   "title": "Dermacalm 1%, 15 g (Hydrocortisone cream)",
+   "categorySlug": "medicine",
+   "subcategory": "Cream",
+   "sellerSlug": "lifeline-pharmacy",
+   "price": 85,
+   "oldPrice": 95,
+   "rating": 4.9,
+   "reviewCount": 291,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": true,
+   "createdAt": "2026-09-08T00:00:00.000Z",
+   "about": [
+    "Hydrocortisone cream 1%, 15 g, cream",
+    "15 g tube",
+    "Made by Ralston Healthcare",
+    "Needs a valid prescription. A pharmacist verifies it before your order ships."
+   ]
+  },
+  {
+   "id": "med-m25",
+   "slug": "clearskin-1-15-g",
+   "title": "Clearskin 1%, 15 g (Clotrimazole cream)",
+   "categorySlug": "medicine",
+   "subcategory": "Cream",
+   "sellerSlug": "green-cross-pharmacy",
+   "price": 70,
+   "oldPrice": 80,
+   "rating": 4.7,
+   "reviewCount": 328,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": false,
+   "createdAt": "2026-09-07T00:00:00.000Z",
+   "about": [
+    "Clotrimazole cream 1%, 15 g, cream",
+    "15 g tube",
+    "Made by Medisun Pharma"
+   ]
+  },
+  {
+   "id": "med-m26",
+   "slug": "accuread-glucometer-with-10-strips",
+   "title": "Accuread Glucometer with 10 strips (Blood glucose meter)",
+   "categorySlug": "medicine",
+   "subcategory": "Device",
+   "sellerSlug": "lifeline-pharmacy",
+   "price": 1450,
+   "oldPrice": 1650,
+   "rating": 4.5,
+   "reviewCount": 65,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": false,
+   "createdAt": "2026-09-06T00:00:00.000Z",
+   "about": [
+    "Blood glucose meter with 10 strips, device",
+    "1 meter + strips",
+    "Made by Accuread Health"
+   ]
+  },
+  {
+   "id": "med-m27",
+   "slug": "cardiosense-bp-monitor-upper-arm",
+   "title": "Cardiosense BP Monitor upper arm (Digital blood pressure monitor)",
+   "categorySlug": "medicine",
+   "subcategory": "Device",
+   "sellerSlug": "green-cross-pharmacy",
+   "price": 2450,
+   "oldPrice": 2800,
+   "rating": 4.8,
+   "reviewCount": 102,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": false,
+   "createdAt": "2026-09-05T00:00:00.000Z",
+   "about": [
+    "Digital blood pressure monitor upper arm, device",
+    "1 monitor",
+    "Made by Accuread Health"
+   ]
+  },
+  {
+   "id": "med-m28",
+   "slug": "thermoquick-10-second",
+   "title": "Thermoquick 10 second (Digital thermometer)",
+   "categorySlug": "medicine",
+   "subcategory": "Device",
+   "sellerSlug": "lifeline-pharmacy",
+   "price": 220,
+   "oldPrice": 260,
+   "rating": 4.6,
+   "reviewCount": 139,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": false,
+   "createdAt": "2026-09-04T00:00:00.000Z",
+   "about": [
+    "Digital thermometer 10 second, device",
+    "1 thermometer",
+    "Made by Accuread Health"
+   ]
+  },
+  {
+   "id": "med-m29",
+   "slug": "tummy-calm-100-ml",
+   "title": "Tummy Calm 100 ml (Gripe water (dill + ginger))",
+   "categorySlug": "medicine",
+   "subcategory": "Liquid",
+   "sellerSlug": "green-cross-pharmacy",
+   "price": 130,
+   "oldPrice": 150,
+   "rating": 4.9,
+   "reviewCount": 176,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": false,
+   "createdAt": "2026-09-03T00:00:00.000Z",
+   "about": [
+    "Gripe water (dill + ginger) 100 ml, liquid",
+    "100 ml bottle",
+    "Made by Babycare Naturals"
+   ]
+  },
+  {
+   "id": "med-m30",
+   "slug": "tulsi-drops-30-ml",
+   "title": "Tulsi Drops 30 ml (Holy basil extract)",
+   "categorySlug": "medicine",
+   "subcategory": "Drops",
+   "sellerSlug": "lifeline-pharmacy",
+   "price": 160,
+   "oldPrice": 180,
+   "rating": 4.7,
+   "reviewCount": 213,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": false,
+   "createdAt": "2026-09-02T00:00:00.000Z",
+   "about": [
+    "Holy basil extract 30 ml, drops",
+    "30 ml bottle",
+    "Made by Shifa Unani"
+   ]
+  },
+  {
+   "id": "med-m31",
+   "slug": "sharbat-sehat-200-ml",
+   "title": "Sharbat Sehat 200 ml (Unani digestive tonic)",
+   "categorySlug": "medicine",
+   "subcategory": "Syrup",
+   "sellerSlug": "green-cross-pharmacy",
+   "price": 180,
+   "oldPrice": 200,
+   "rating": 4.5,
+   "reviewCount": 250,
+   "questionCount": 0,
+   "returnDays": 3,
+   "cod": true,
+   "tint": "mint",
+   "images": [],
+   "rx": false,
+   "createdAt": "2026-09-01T00:00:00.000Z",
+   "about": [
+    "Unani digestive tonic 200 ml, syrup",
+    "200 ml bottle",
+    "Made by Shifa Unani"
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "slug": "about",
+   "title": "About us",
+   "body": {
+    "meta": {
+     "group": "Freya Trading",
+     "groupLabel": "Company",
+     "groupHref": "/about",
+     "path": "/about",
+     "kicker": "Our story",
+     "kickerIcon": "Handshake",
+     "title": "About us",
+     "h1": "Shopping in Bangladesh, built on trust.",
+     "accent": "built on trust.",
+     "lead": "Freya Trading is an online marketplace where every seller is verified, every order is cash on delivery, and anyone can track a parcel with just a phone number."
+    },
+    "stats": [
+     {
+      "value": 64,
+      "suffix": "",
+      "label": "districts we deliver to"
+     },
+     {
+      "value": 2400,
+      "suffix": "+",
+      "label": "verified sellers"
+     },
+     {
+      "value": 98,
+      "suffix": "%",
+      "label": "orders delivered on time"
+     },
+     {
+      "value": 4.8,
+      "suffix": "★",
+      "decimals": 1,
+      "label": "average customer rating"
+     }
+    ],
+    "whyHeading": "Why we started",
+    "why": [
+     "Too many people in Bangladesh have paid in advance for something that never came, or came fake. We built Freya Trading so that buying online feels as safe as buying from the shop down the road.",
+     "So we check every seller before they can list a product, we let you pay only when the parcel is in your hands, and we show the return window on every product before you buy."
+    ],
+    "standHeading": "What we stand for",
+    "stand": [
+     {
+      "title": "Trust first",
+      "text": "Every seller is checked with an NID or trade licence. Fake products mean the shop is closed."
+     },
+     {
+      "title": "Clear prices",
+      "text": "The price, delivery fee and return window are shown before you order. No surprises at the door."
+     },
+     {
+      "title": "Every district",
+      "text": "From Dhaka to Teknaf, we deliver with Pathao, Steadfast and RedX to all 64 districts."
+     }
+    ],
+    "journeyHeading": "Our journey",
+    "journey": [
+     {
+      "year": "2024",
+      "text": "The idea: a marketplace where buyers never pay in advance."
+     },
+     {
+      "year": "2025",
+      "text": "The first 100 verified sellers join, starting in Dhaka."
+     },
+     {
+      "year": "2026",
+      "text": "Delivery to all 64 districts, and more than 2,400 sellers."
+     },
+     {
+      "year": "Next",
+      "text": "Freya Pharmacy: genuine medicine from licensed pharmacies."
+     }
+    ],
+    "cta": {
+     "title": "Want to sell with us?",
+     "text": "Open your shop for free and reach buyers in every district.",
+     "buttons": [
+      {
+       "label": "Sell on Freya Trading",
+       "href": "/sell",
+       "primary": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "slug": "contact",
+   "title": "Contact us",
+   "body": {
+    "meta": {
+     "group": "Customer care",
+     "groupLabel": "Customer care",
+     "groupHref": "/help",
+     "path": "/contact",
+     "kicker": "We're here 9 AM – 10 PM",
+     "kickerIcon": "Headset",
+     "title": "Contact us",
+     "h1": "Talk to a real person.",
+     "accent": "real person.",
+     "lead": "Choose the way that suits you. Have your order ID ready and we can help even faster."
+    },
+    "waysHeading": "Ways to reach us",
+    "ways": [
+     {
+      "title": "Live chat",
+      "text": "Fastest. Average reply in 3 minutes."
+     },
+     {
+      "title": "Hotline",
+      "text": "[HOTLINE]. Call during opening hours."
+     },
+     {
+      "title": "WhatsApp",
+      "text": "[WHATSAPP NUMBER]. Message us any time; we reply in opening hours."
+     },
+     {
+      "title": "Email",
+      "text": "[SUPPORT EMAIL]. We reply within 24 hours."
+     }
+    ],
+    "form": {
+     "heading": "Send us a message",
+     "subtitle": "Fill this in and the right team will get back to you.",
+     "badge": "Replies in ~2 hours",
+     "name": "Full name",
+     "namePh": "e.g. Nusrat Jahan",
+     "phone": "Phone number",
+     "phoneHint": "We only call about this message",
+     "topic": "Topic",
+     "topics": [
+      {
+       "value": "Order problem",
+       "icon": "Package"
+      },
+      {
+       "value": "Delivery",
+       "icon": "Truck"
+      },
+      {
+       "value": "Return or refund",
+       "icon": "Receipt"
+      },
+      {
+       "value": "Payment",
+       "icon": "CreditCard"
+      },
+      {
+       "value": "Seller question",
+       "icon": "Storefront"
+      },
+      {
+       "value": "Other",
+       "icon": "Question"
+      }
+     ],
+     "order": "Order ID",
+     "orderPh": "FT-24A7K9",
+     "orderHint": "Find it in My orders or your SMS",
+     "reply": "Preferred reply",
+     "replies": [
+      {
+       "value": "Call",
+       "icon": "Phone"
+      },
+      {
+       "value": "SMS",
+       "icon": "ChatText"
+      },
+      {
+       "value": "Email",
+       "icon": "EnvelopeSimple"
+      }
+     ],
+     "message": "Message",
+     "messagePh": "Tell us what happened. Add the product name and date if you can.",
+     "attach": "Attach a photo",
+     "attachTitle": "Drop a photo here or browse",
+     "attachSub": "JPG, PNG or WEBP · up to 5 MB",
+     "attachBrowse": "Browse",
+     "privacy": "Your details are private. We never share your number.",
+     "button": "Send message",
+     "sending": "Sending…",
+     "sent": "Sent",
+     "successTitle": "Message sent",
+     "again": "Send another message",
+     "toHelp": "Go to Help centre",
+     "errors": {
+      "name": "Please enter your name",
+      "phone": "Enter an 11 digit number starting with 01",
+      "topic": "Please choose a topic",
+      "message": "Please write at least 20 characters",
+      "order": "Order IDs look like FT-24A7K9"
+     }
+    },
+    "office": {
+     "heading": "Our office",
+     "labels": {
+      "address": "Address",
+      "hours": "Opening hours",
+      "phone": "Hotline",
+      "email": "Email"
+     },
+     "lines": [
+      "Freya Trading",
+      "[OFFICE ADDRESS], Dhaka, Bangladesh",
+      "Opening hours: Saturday to Thursday, 9 AM to 10 PM. Friday, 3 PM to 10 PM.",
+      "Please contact us before visiting. We do not keep products at the office."
+     ]
+    }
+   }
+  },
+  {
+   "slug": "help",
+   "title": "Help centre",
+   "body": {
+    "meta": {
+     "group": "Customer care",
+     "groupLabel": "Customer care",
+     "groupHref": "/help",
+     "path": "/help",
+     "kicker": "Help centre",
+     "kickerIcon": "Lifebuoy",
+     "title": "Help centre",
+     "h1": "How can we help you today?",
+     "accent": "help",
+     "lead": "Answers on orders, delivery, returns and payments. Most questions are solved in under 2 minutes."
+    },
+    "search": {
+     "placeholder": "Search help articles, for example \"cancel order\"",
+     "button": "Search",
+     "chips": [
+      "Track my order",
+      "Cancel an order",
+      "Return window",
+      "Delivery fee"
+     ]
+    },
+    "actionsHeading": "Quick actions",
+    "actions": [
+     {
+      "title": "Track an order",
+      "text": "See where your parcel is with your phone number and order ID.",
+      "href": "/track-order"
+     },
+     {
+      "title": "Start a return",
+      "text": "Return an item within its return window. Pickup is free.",
+      "href": "/returns"
+     },
+     {
+      "title": "Chat with us",
+      "text": "Talk to our support team. Average reply in 3 minutes."
+     }
+    ],
+    "topicsHeading": "Browse by topic",
+    "topics": [
+     {
+      "title": "Orders",
+      "text": "Placing, changing and cancelling orders.",
+      "meta": "12 articles",
+      "href": "/help/orders"
+     },
+     {
+      "title": "Delivery",
+      "text": "Fees, delivery times and couriers.",
+      "meta": "9 articles",
+      "href": "/help/delivery"
+     },
+     {
+      "title": "Returns & refunds",
+      "text": "Return windows, pickups and refund times.",
+      "meta": "11 articles",
+      "href": "/help/returns-refunds"
+     },
+     {
+      "title": "Payments",
+      "text": "Cash on delivery and upcoming payment options.",
+      "meta": "6 articles",
+      "href": "/help/payments"
+     },
+     {
+      "title": "Account",
+      "text": "Sign-up, login, addresses and settings.",
+      "meta": "8 articles",
+      "href": "/help/account"
+     },
+     {
+      "title": "Safety & trust",
+      "text": "Verified sellers, fake products and scams.",
+      "meta": "7 articles",
+      "href": "/help/safety"
+     },
+     {
+      "title": "Offers & vouchers",
+      "text": "Flash sales, vouchers and how to use them.",
+      "meta": "5 articles",
+      "href": "/help/offers"
+     },
+     {
+      "title": "Sellers",
+      "text": "Selling on Freya, payouts and seller support.",
+      "meta": "10 articles",
+      "href": "/help/sellers"
+     }
+    ],
+    "faqHeading": "Top questions",
+    "faq": [
+     {
+      "q": "How do I place an order?",
+      "a": "Find the product, check the seller and the return window, tap \"Add to cart\", then \"Place order\". Enter your name, phone number and address. We call or send an SMS to confirm, and you pay the rider when the parcel arrives."
+     },
+     {
+      "q": "Do I need to pay in advance?",
+      "a": "No. Every order on Freya Trading is cash on delivery. You only pay when the parcel is in your hands."
+     },
+     {
+      "q": "How much is delivery?",
+      "a": "Delivery costs ৳60 inside Dhaka and ৳120 outside Dhaka. The exact fee is shown at checkout before you place the order."
+     },
+     {
+      "q": "How long does delivery take?",
+      "a": "Inside Dhaka: 1 to 2 days, and same day for orders placed before 4 PM where available. Outside Dhaka: 3 to 5 days."
+     },
+     {
+      "q": "How do I track my order?",
+      "a": "Go to Track your order and enter the phone number you used and your order ID (for example FT-24A7K9). You do not need an account."
+     },
+     {
+      "q": "Can I cancel my order?",
+      "a": "Yes, for free, until the seller hands it to the courier. Open your order and tap \"Cancel order\", or contact us with your order ID."
+     },
+     {
+      "q": "How do I return an item?",
+      "a": "Open Returns & refunds, enter your order ID and choose the item. We pick it up for free. Most products have a 7-day return window, fashion has 14 days."
+     },
+     {
+      "q": "When will I get my refund?",
+      "a": "After the returned item passes our check: bKash or Nagad in 1 to 3 working days, bank transfer in 5 to 7 working days, Freya credit instantly."
+     }
+    ],
+    "cta": {
+     "title": "Still need help?",
+     "text": "Our team is here Saturday to Thursday 9 AM to 10 PM, and Friday 3 PM to 10 PM.",
+     "buttons": [
+      {
+       "label": "Call [HOTLINE]",
+       "href": "/contact",
+       "primary": false
+      },
+      {
+       "label": "Start a chat",
+       "chat": true,
+       "primary": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "slug": "how-to-buy",
+   "title": "How to buy",
+   "body": {
+    "meta": {
+     "group": "Customer care",
+     "groupLabel": "Customer care",
+     "groupHref": "/help",
+     "path": "/how-to-buy",
+     "kicker": "Guide · 3 min read",
+     "kickerIcon": "BookOpen",
+     "title": "How to buy",
+     "h1": "Buying on Freya is 5 simple steps.",
+     "accent": "5 simple steps.",
+     "lead": "No account needed, no advance payment. Order in a minute and pay only when the parcel is in your hands."
+    },
+    "buttons": [
+     {
+      "label": "Start shopping",
+      "href": "/",
+      "primary": true
+     },
+     {
+      "label": "Ask a question",
+      "href": "/contact"
+     }
+    ],
+    "stepsHeading": "From search to doorstep",
+    "steps": [
+     {
+      "title": "Find it",
+      "text": "Search or browse categories. Use filters for price, brand, rating and delivery area."
+     },
+     {
+      "title": "Check the seller",
+      "text": "Look for the \"Verified seller\" badge, the seller rating and the return window on every product."
+     },
+     {
+      "title": "Add to cart",
+      "text": "Choose size, colour and quantity, then tap \"Add to cart\". You can shop from many sellers in one order."
+     },
+     {
+      "title": "Place the order",
+      "text": "Enter your name, phone number and full address, choose Inside or Outside Dhaka, and tap \"Place order\"."
+     },
+     {
+      "title": "Receive & pay",
+      "text": "We confirm by phone or SMS. Check the parcel in front of the rider, then pay in cash."
+     }
+    ],
+    "knowHeading": "Good to know",
+    "know": [
+     {
+      "title": "Keep your phone on",
+      "text": "We call or SMS to confirm every order. Orders we cannot confirm within 24 hours are cancelled."
+     },
+     {
+      "title": "Check before paying",
+      "text": "Open the parcel in front of the rider. If something is wrong, refuse it and pay nothing."
+     },
+     {
+      "title": "Order before 4 PM",
+      "text": "Inside Dhaka, orders placed before 4 PM can arrive the same day where the seller and courier allow."
+     }
+    ],
+    "faqHeading": "Buying questions",
+    "faq": [
+     {
+      "q": "Do I need an account to buy?",
+      "a": "No. You can order as a guest with your phone number. An account helps you save addresses and see all your orders in one place."
+     },
+     {
+      "q": "Can I order from different sellers at once?",
+      "a": "Yes. Your cart can hold items from many sellers. Each seller ships separately, so you may receive more than one parcel."
+     },
+     {
+      "q": "Can I change my address after ordering?",
+      "a": "Yes, until the order is handed to the courier. Contact us with your order ID and the new address."
+     }
+    ]
+   }
+  },
+  {
+   "slug": "seller/plans",
+   "title": "Subscription plans",
+   "body": {
+    "meta": {
+     "group": "Sell with us",
+     "groupLabel": "Sell with us",
+     "groupHref": "/sell",
+     "path": "/seller/plans",
+     "kicker": "Seller plans",
+     "kickerIcon": "Receipt",
+     "title": "Subscription plans",
+     "h1": "Simple plans. Lower commission as you grow.",
+     "accent": "Lower commission",
+     "lead": "Start free. Upgrade when you sell more and keep more of every sale. Change or cancel any time."
+    },
+    "toggle": {
+     "monthly": "Monthly",
+     "yearly": "Yearly · Save 20%"
+    },
+    "perMonth": "/month",
+    "free": "Free",
+    "plans": [
+     {
+      "id": "starter",
+      "name": "Starter",
+      "monthly": 0,
+      "yearly": 0,
+      "commission": 8,
+      "tagline": "For new shops getting started.",
+      "included": [
+       "Up to 50 products",
+       "Weekly payouts",
+       "Standard support",
+       "Seller Center app"
+      ],
+      "excluded": [
+       "Featured listings",
+       "Ads credit"
+      ],
+      "button": "Start free"
+     },
+     {
+      "id": "growth",
+      "name": "Growth",
+      "monthly": 1199,
+      "yearly": 959,
+      "commission": 5,
+      "tagline": "For shops with regular orders.",
+      "badge": "MOST POPULAR",
+      "included": [
+       "Up to 500 products",
+       "Weekly payouts",
+       "Priority support",
+       "2 featured listings a month",
+       "Sales reports"
+      ],
+      "excluded": [
+       "Ads credit"
+      ],
+      "button": "Choose Growth"
+     },
+     {
+      "id": "pro",
+      "name": "Pro",
+      "monthly": 3999,
+      "yearly": 3199,
+      "commission": 3,
+      "tagline": "For brands and big sellers.",
+      "included": [
+       "Unlimited products",
+       "Payouts every 3 days",
+       "A personal account manager",
+       "10 featured listings a month",
+       "৳2,000 ads credit a month"
+      ],
+      "excluded": [],
+      "button": "Choose Pro"
+     }
+    ],
+    "compareHeading": "Compare plans",
+    "compareHead": [
+     "",
+     "Starter",
+     "Growth",
+     "Pro"
+    ],
+    "compare": [
+     [
+      "Monthly price",
+      "Free",
+      "৳1,199",
+      "৳3,999"
+     ],
+     [
+      "Commission",
+      "8%",
+      "5%",
+      "3%"
+     ],
+     [
+      "Products",
+      "50",
+      "500",
+      "Unlimited"
+     ],
+     [
+      "Payouts",
+      "Every 7 days",
+      "Every 7 days",
+      "Every 3 days"
+     ],
+     [
+      "Featured listings",
+      "—",
+      "2 a month",
+      "10 a month"
+     ],
+     [
+      "Ads credit",
+      "—",
+      "—",
+      "৳2,000 a month"
+     ],
+     [
+      "Support",
+      "Standard",
+      "Priority",
+      "Account manager"
+     ]
+    ],
+    "faqHeading": "Plan questions",
+    "faq": [
+     {
+      "q": "Can I change plans later?",
+      "a": "Yes. Upgrade any time; the new commission starts from your next order. Downgrades start at the next billing month."
+     },
+     {
+      "q": "How do I pay for a plan?",
+      "a": "The plan fee is taken from your payouts, so you never pay up front."
+     },
+     {
+      "q": "What does \"Yearly\" save?",
+      "a": "Paying yearly saves 20%, for example Growth is ৳959 a month instead of ৳1,199."
+     }
+    ]
+   }
+  },
+  {
+   "slug": "privacy",
+   "title": "Privacy policy",
+   "body": {
+    "meta": {
+     "group": "Freya Trading",
+     "groupLabel": "Company",
+     "groupHref": "/about",
+     "path": "/privacy",
+     "kicker": "Your privacy",
+     "kickerIcon": "Lock",
+     "title": "Privacy policy",
+     "h1": "Privacy policy",
+     "accent": "policy",
+     "lead": "We collect only what we need to deliver your order, we never sell your data, and you can ask us to delete it at any time."
+    },
+    "readMinutes": 5,
+    "summary": [
+     {
+      "title": "What we collect",
+      "text": "Your name, phone, address and orders. Nothing more than we need."
+     },
+     {
+      "title": "How we protect it",
+      "text": "Encrypted connections, limited staff access, and couriers see only what they must."
+     },
+     {
+      "title": "Your choices",
+      "text": "See, correct or delete your data, and turn off marketing messages."
+     }
+    ],
+    "sections": [
+     {
+      "id": "information-we-collect",
+      "title": "Information we collect",
+      "blocks": [
+       {
+        "p": "When you order: your name, phone number, delivery address and order details."
+       },
+       {
+        "p": "When you create an account: your email address (optional) and password."
+       },
+       {
+        "p": "When you upload a prescription: the image or PDF, used only by our pharmacists."
+       },
+       {
+        "p": "Automatically: device type, browser, pages visited and approximate location from your IP address, to keep the site secure and working."
+       }
+      ]
+     },
+     {
+      "id": "how-we-use-it",
+      "title": "How we use it",
+      "blocks": [
+       {
+        "list": [
+         "To process, confirm and deliver your orders",
+         "To contact you about your order by phone, SMS or email",
+         "To handle returns, refunds and support requests",
+         "To prevent fraud and keep accounts safe",
+         "To send offers, only if you agree, and you can stop them at any time"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "who-we-share-it-with",
+      "title": "Who we share it with",
+      "blocks": [
+       {
+        "p": "Sellers get your name, phone number and address to send your order. Couriers (Pathao, Steadfast, RedX) get what they need to deliver it. Payment providers get what they need to send refunds."
+       },
+       {
+        "p": "We share data with the authorities only when the law requires it. We never sell your personal data."
+       }
+      ]
+     },
+     {
+      "id": "cookies",
+      "title": "Cookies",
+      "blocks": [
+       {
+        "p": "We use cookies to keep you signed in, remember your cart and your theme (Light, Dark or Auto), and understand which pages are useful."
+       },
+       {
+        "p": "You can block cookies in your browser, but the cart and sign-in may stop working."
+       }
+      ]
+     },
+     {
+      "id": "how-long-we-keep-it",
+      "title": "How long we keep it",
+      "blocks": [
+       {
+        "p": "We keep order records for 5 years for tax and legal reasons. Prescriptions are kept for 1 year. Other data is deleted when you delete your account."
+       }
+      ]
+     },
+     {
+      "id": "your-rights",
+      "title": "Your rights",
+      "blocks": [
+       {
+        "list": [
+         "See the data we hold about you",
+         "Correct anything that is wrong",
+         "Ask us to delete your account and data",
+         "Stop marketing messages by replying STOP or changing your settings"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "contact",
+      "title": "Contact",
+      "blocks": [
+       {
+        "p": "Questions about privacy? Email [PRIVACY EMAIL] or write to Freya Trading, [OFFICE ADDRESS], Dhaka, Bangladesh. We reply within 7 days."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "slug": "refund-policy",
+   "title": "Refund policy",
+   "body": {
+    "meta": {
+     "group": "Freya Trading",
+     "groupLabel": "Company",
+     "groupHref": "/about",
+     "path": "/refund-policy",
+     "kicker": "Money back",
+     "kickerIcon": "Wallet",
+     "title": "Refund policy",
+     "h1": "Refund policy",
+     "accent": "policy",
+     "lead": "When a return is approved, you get your money back quickly, in the way you choose."
+    },
+    "readMinutes": 4,
+    "sections": [
+     {
+      "id": "when-you-get-a-refund",
+      "title": "When you get a refund",
+      "blocks": [
+       {
+        "list": [
+         "You returned an item within its return window and it passed our check",
+         "You refused a wrong or damaged parcel at the door after paying",
+         "Your order was cancelled after you paid",
+         "An item was missing from your parcel"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "how-fast",
+      "title": "How fast",
+      "blocks": [
+       {
+        "table": {
+         "head": [
+          "Refund method",
+          "Time after approval"
+         ],
+         "rows": [
+          [
+           "bKash or Nagad",
+           "1 to 3 working days"
+          ],
+          [
+           "Bank transfer",
+           "5 to 7 working days"
+          ],
+          [
+           "Card (when available)",
+           "7 to 10 working days"
+          ],
+          [
+           "Freya credit",
+           "Instantly"
+          ]
+         ]
+        }
+       },
+       {
+        "p": "Approval happens after the returned item is checked, usually 1 to 2 working days after pickup."
+       }
+      ]
+     },
+     {
+      "id": "cash-on-delivery-orders",
+      "title": "Cash on delivery orders",
+      "blocks": [
+       {
+        "p": "Because you paid in cash, we send the refund to your bKash or Nagad number, to your bank account, or as Freya credit. You choose when you start the return."
+       },
+       {
+        "p": "We never ask for your PIN or OTP to send a refund."
+       }
+      ]
+     },
+     {
+      "id": "delivery-fee",
+      "title": "Delivery fee",
+      "blocks": [
+       {
+        "p": "If the item was wrong, damaged, fake or missing parts, we refund the full price and the delivery fee."
+       },
+       {
+        "p": "For change-of-mind returns, we refund the product price only."
+       }
+      ]
+     },
+     {
+      "id": "if-something-goes-wrong",
+      "title": "If something goes wrong",
+      "blocks": [
+       {
+        "p": "If your refund has not arrived on time, contact us with your order ID. We will check it within 24 hours and, if needed, send it again."
+       },
+       {
+        "p": "Under the Digital Commerce Operation Guidelines, 2021, all refunds are completed within 10 working days of approval."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "slug": "returns",
+   "title": "Returns & refunds",
+   "body": {
+    "meta": {
+     "group": "Customer care",
+     "groupLabel": "Customer care",
+     "groupHref": "/help",
+     "path": "/returns",
+     "kicker": "Easy returns",
+     "kickerIcon": "ArrowUUpLeft",
+     "title": "Returns & refunds",
+     "h1": "Changed your mind? Return it.",
+     "accent": "Return it.",
+     "lead": "Free pickup from your door, a quick quality check, and your money back. Every product page shows its return window before you buy."
+    },
+    "buttons": [
+     {
+      "label": "Start a return",
+      "primary": true
+     },
+     {
+      "label": "Check my eligibility"
+     }
+    ],
+    "windowsHeading": "Return windows",
+    "windows": [
+     {
+      "title": "7 days",
+      "text": "Most products, from the day you receive them."
+     },
+     {
+      "title": "14 days",
+      "text": "Fashion: clothing, shoes and bags."
+     },
+     {
+      "title": "3 days",
+      "text": "Groceries and medicine. Only if wrong, damaged or expired."
+     },
+     {
+      "title": "Not returnable",
+      "text": "Personal care that has been opened, innerwear, digital codes and custom-made items."
+     }
+    ],
+    "stepsHeading": "How a return works",
+    "steps": [
+     {
+      "title": "Request",
+      "text": "Enter your order ID, choose the item and the reason, and add photos if it is damaged."
+     },
+     {
+      "title": "Pickup",
+      "text": "A courier picks it up from your address within 2 to 3 days. Pickup is free."
+     },
+     {
+      "title": "Check",
+      "text": "We check that the item is unused, complete and in its original packaging. This takes 1 to 2 working days."
+     },
+     {
+      "title": "Refund",
+      "text": "We send your money by bKash, Nagad, bank transfer or Freya credit, whichever you choose."
+     }
+    ],
+    "accept": {
+     "title": "We accept",
+     "items": [
+      "Wrong item, size or colour",
+      "Damaged or broken on arrival",
+      "Expired or fake product",
+      "Missing parts or accessories",
+      "Changed your mind, if unused and within the window"
+     ]
+    },
+    "reject": {
+     "title": "We can't accept",
+     "items": [
+      "Used, washed or altered items",
+      "Items without their original box, tags or seal",
+      "Returns after the return window",
+      "Opened personal care, innerwear and digital codes",
+      "Items damaged by misuse"
+     ]
+    },
+    "faqHeading": "Return questions",
+    "faq": [
+     {
+      "q": "Do I pay for the return pickup?",
+      "a": "No. Pickup is free when the item is wrong, damaged or fake. For change-of-mind returns, pickup is also free once per order."
+     },
+     {
+      "q": "Do I get the delivery fee back?",
+      "a": "Yes, if the item was wrong, damaged or fake. For change-of-mind returns, the delivery fee is not refunded."
+     },
+     {
+      "q": "Can I exchange instead of returning?",
+      "a": "Yes, for size or colour, if the seller has stock. Choose \"Exchange\" when you start the return."
+     }
+    ]
+   }
+  },
+  {
+   "slug": "sell",
+   "title": "Sell on Freya Trading",
+   "body": {
+    "meta": {
+     "group": "Sell with us",
+     "groupLabel": "Sell with us",
+     "groupHref": "/sell",
+     "path": "/sell",
+     "kicker": "Seller program",
+     "kickerIcon": "Storefront",
+     "title": "Sell on Freya Trading",
+     "h1": "Your shop, delivered to all 64 districts.",
+     "accent": "all 64 districts.",
+     "lead": "Open your shop for free, list products in minutes, and we book the courier for you. You get paid every 7 days."
+    },
+    "buttons": [
+     {
+      "label": "Register as a seller",
+      "href": "/seller/login",
+      "primary": true
+     },
+     {
+      "label": "See plans",
+      "href": "/seller/plans"
+     }
+    ],
+    "ticks": [
+     "Free to start",
+     "Paid every 7 days",
+     "No warehouse needed"
+    ],
+    "whyHeading": "Why sell with Freya",
+    "why": [
+     {
+      "title": "One-click courier",
+      "text": "Book Pathao, Steadfast or RedX from your Seller Center. We handle the pickup."
+     },
+     {
+      "title": "Weekly payouts",
+      "text": "Your earnings arrive in your bank or bKash every 7 days."
+     },
+     {
+      "title": "Verified buyers",
+      "text": "Every order is confirmed by phone, so fewer fake orders and returns."
+     },
+     {
+      "title": "Clear numbers",
+      "text": "See orders, earnings and fees in one simple dashboard."
+     }
+    ],
+    "stepsHeading": "Start selling in 4 steps",
+    "steps": [
+     {
+      "title": "Register",
+      "text": "Sign up with your phone number and shop name."
+     },
+     {
+      "title": "Verify",
+      "text": "Upload your NID or trade licence. We check it within 48 hours."
+     },
+     {
+      "title": "List products",
+      "text": "Add photos, price, stock and the return window."
+     },
+     {
+      "title": "Get orders",
+      "text": "Pack the order, book the courier, and get paid every 7 days."
+     }
+    ],
+    "calc": {
+     "heading": "How much can you earn?",
+     "text": "Move the sliders to see your monthly earnings after commission.",
+     "aov": {
+      "label": "Average order value",
+      "min": 200,
+      "max": 10000,
+      "step": 100,
+      "value": 1200
+     },
+     "orders": {
+      "label": "Orders per month",
+      "min": 10,
+      "max": 2000,
+      "step": 10,
+      "value": 300
+     },
+     "result": "You receive per month",
+     "sales": "Sales",
+     "commission": "Commission",
+     "planFee": "Plan fee",
+     "button": "Start selling"
+    },
+    "faqHeading": "Seller questions",
+    "faq": [
+     {
+      "q": "What do I need to register?",
+      "a": "A phone number, your NID or trade licence, and a bank or bKash account for payouts."
+     },
+     {
+      "q": "Is it free?",
+      "a": "Yes. The Starter plan is free; you pay only an 8% commission on what you sell."
+     },
+     {
+      "q": "Who delivers the orders?",
+      "a": "You pack the order and we book the courier. The rider picks it up from your shop."
+     }
+    ]
+   }
+  },
+  {
+   "slug": "seller/login",
+   "title": "Seller Center login",
+   "body": {
+    "meta": {
+     "group": "Sell with us",
+     "groupLabel": "Sell with us",
+     "groupHref": "/sell",
+     "path": "/seller/login",
+     "kicker": "Freya Seller Center",
+     "kickerIcon": "Key",
+     "title": "Seller Center login",
+     "h1": "Welcome back",
+     "accent": "back",
+     "lead": "Sign in to manage your orders, products and payouts."
+    },
+    "lockup": "Freya Seller Center",
+    "tabs": {
+     "password": "Password",
+     "otp": "One-time code",
+     "label": "Sign-in method"
+    },
+    "password": {
+     "id": "Phone number or email",
+     "idPh": "01712 345 678 or you@shop.com",
+     "pw": "Password",
+     "show": "Show",
+     "hide": "Hide",
+     "forgot": "Forgot?",
+     "keep": "Keep me signed in",
+     "shared": "Not on a shared device",
+     "button": "Sign in",
+     "signing": "Signing in…",
+     "done": "Signed in"
+    },
+    "otp": {
+     "phone": "Phone number",
+     "send": "Send code",
+     "sending": "Sending…",
+     "sent": "Sent",
+     "code": "6-digit code",
+     "change": "Change number",
+     "resendNow": "Resend code",
+     "verify": "Verify and sign in",
+     "verifying": "Verifying…"
+    },
+    "newTo": "New to Freya?",
+    "register": "Register as a seller",
+    "security": "We will never ask for your password by phone or SMS.",
+    "errors": {
+     "id": "Enter a valid phone number or email",
+     "pw": "Wrong password. Try again or use a one-time code.",
+     "code": "The code is not correct",
+     "phone": "Enter an 11 digit number starting with 01"
+    },
+    "panel": {
+     "kicker": "Seller tip",
+     "big": "Ship within 24 hours and earn the Fast Seller badge.",
+     "cards": [
+      [
+       "New order #FT-24A7K9",
+       "৳ 1,250"
+      ],
+      [
+       "Payout sent",
+       "৳ 18,400"
+      ],
+      [
+       "Picked up by courier",
+       "Pathao"
+      ]
+     ],
+     "kpis": [
+      [
+       "Orders today",
+       "24"
+      ],
+      [
+       "Rating",
+       "4.9★"
+      ],
+      [
+       "Payout",
+       "৳48,200"
+      ]
+     ],
+     "quote": "Freya books the courier for me. I just pack and print the label.",
+     "author": "Nusrat, Home Living, Dhaka"
+    }
+   }
+  },
+  {
+   "slug": "seller/policy",
+   "title": "Seller policy",
+   "body": {
+    "meta": {
+     "group": "Sell with us",
+     "groupLabel": "Sell with us",
+     "groupHref": "/sell",
+     "path": "/seller/policy",
+     "kicker": "Sellers",
+     "kickerIcon": "ClipboardText",
+     "title": "Seller policy",
+     "h1": "Seller policy",
+     "accent": "policy",
+     "lead": "The rules every Freya seller follows, so buyers can shop with trust."
+    },
+    "readMinutes": 6,
+    "summary": [
+     {
+      "title": "KYC first",
+      "text": "Every seller is verified with an NID or trade licence before listing."
+     },
+     {
+      "title": "Ship in 48 h",
+      "text": "Hand every confirmed order to the courier within 48 hours."
+     },
+     {
+      "title": "Keep 4.0★+",
+      "text": "Keep your rating at 4.0 or higher to stay in good standing."
+     }
+    ],
+    "sections": [
+     {
+      "id": "who-can-sell",
+      "title": "Who can sell",
+      "blocks": [
+       {
+        "p": "Individuals and businesses in Bangladesh who are 18 or older and pass our KYC check. You need a valid NID or trade licence, a phone number in your name, and a bank or bKash account for payouts."
+       }
+      ]
+     },
+     {
+      "id": "prohibited-items",
+      "title": "Prohibited items",
+      "blocks": [
+       {
+        "tiles": [
+         {
+          "label": "Weapons",
+          "icon": "Knife"
+         },
+         {
+          "label": "Prescription drugs*",
+          "icon": "Pill"
+         },
+         {
+          "label": "Explosives",
+          "icon": "FireSimple"
+         },
+         {
+          "label": "Fake brands",
+          "icon": "SealWarning"
+         },
+         {
+          "label": "Adult content",
+          "icon": "EyeSlash"
+         },
+         {
+          "label": "Currency & gift cards",
+          "icon": "Gift"
+         }
+        ],
+        "footnote": "* Prescription medicine can only be sold by licensed pharmacies through Freya Pharmacy."
+       }
+      ]
+     },
+     {
+      "id": "listing-rules",
+      "title": "Listing rules",
+      "blocks": [
+       {
+        "list": [
+         "Use your own real photos and honest descriptions",
+         "Show the correct price, stock and return window",
+         "No misleading discounts: the \"before\" price must be real",
+         "No contact details or outside links in listings"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "shipping-and-service",
+      "title": "Shipping and service",
+      "blocks": [
+       {
+        "list": [
+         "Hand confirmed orders to the courier within 48 hours",
+         "Pack items safely; mark fragile items",
+         "Answer buyer messages within 24 hours",
+         "Accept returns that follow our Returns policy"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "strikes-and-penalties",
+      "title": "Strikes and penalties",
+      "blocks": [
+       {
+        "strikes": [
+         {
+          "tone": "amber",
+          "title": "Warning",
+          "text": "First problem, for example a late shipment. We tell you how to fix it."
+         },
+         {
+          "tone": "orange",
+          "title": "Hold",
+          "text": "Repeated problems. Payouts are held and listings hidden for 7 days."
+         },
+         {
+          "tone": "red",
+          "title": "Closed",
+          "text": "Fake products, fraud or many strikes. The shop is closed for good."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "payouts",
+      "title": "Payouts",
+      "blocks": [
+       {
+        "p": "Earnings from delivered orders are paid every 7 days (every 3 days on Pro), after commission, plan fees and any refunds. You can see every payout in your Seller Center."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "slug": "shipping-policy",
+   "title": "Shipping policy",
+   "body": {
+    "meta": {
+     "group": "Freya Trading",
+     "groupLabel": "Company",
+     "groupHref": "/about",
+     "path": "/shipping-policy",
+     "kicker": "Delivery",
+     "kickerIcon": "Truck",
+     "title": "Shipping policy",
+     "h1": "Shipping policy",
+     "accent": "policy",
+     "lead": "Where we deliver, how much it costs and how long it takes."
+    },
+    "readMinutes": 4,
+    "sections": [
+     {
+      "id": "delivery-areas-and-fees",
+      "title": "Delivery areas and fees",
+      "blocks": [
+       {
+        "zones": [
+         {
+          "name": "Inside Dhaka",
+          "fee": "৳60",
+          "time": "1 to 2 days",
+          "note": "Same day for orders before 4 PM where available."
+         },
+         {
+          "name": "Outside Dhaka",
+          "fee": "৳120",
+          "time": "3 to 5 days",
+          "note": "All 64 districts."
+         }
+        ]
+       },
+       {
+        "p": "The fee is per seller, because each seller ships separately. It is shown at checkout before you order. Some products have free delivery, shown on the product page."
+       }
+      ]
+     },
+     {
+      "id": "couriers",
+      "title": "Couriers",
+      "blocks": [
+       {
+        "p": "We deliver with Pathao, Steadfast and RedX. The courier is chosen by area and speed. You get the courier name and tracking number when the parcel is handed over."
+       }
+      ]
+     },
+     {
+      "id": "delivery-attempts",
+      "title": "Delivery attempts",
+      "blocks": [
+       {
+        "p": "The rider calls before arriving. If you are not available, they try again the next day. After 2 failed attempts, the parcel goes back to the seller and the order is cancelled."
+       }
+      ]
+     },
+     {
+      "id": "packaging",
+      "title": "Packaging",
+      "blocks": [
+       {
+        "p": "Sellers must pack items safely. Fragile items are marked and padded. Medicine is packed in sealed bags and kept away from heat."
+       }
+      ]
+     },
+     {
+      "id": "damaged-or-missing-parcels",
+      "title": "Damaged or missing parcels",
+      "blocks": [
+       {
+        "p": "Check the parcel in front of the rider. If it is damaged, refuse it and pay nothing. If you find a problem after opening it, report it within 48 hours with photos and we will replace it or refund you."
+       }
+      ]
+     },
+     {
+      "id": "delays",
+      "title": "Delays",
+      "blocks": [
+       {
+        "p": "Weather, holidays such as Eid and strikes can cause delays. We will tell you by SMS if your parcel is late."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "slug": "terms",
+   "title": "Terms & conditions",
+   "body": {
+    "meta": {
+     "group": "Freya Trading",
+     "groupLabel": "Company",
+     "groupHref": "/about",
+     "path": "/terms",
+     "kicker": "Legal",
+     "kickerIcon": "Scales",
+     "title": "Terms & conditions",
+     "h1": "Terms & conditions",
+     "accent": "conditions",
+     "lead": "These terms explain how buying on Freya Trading works. Please read them before you place an order."
+    },
+    "readMinutes": 6,
+    "sections": [
+     {
+      "id": "who-we-are",
+      "title": "Who we are",
+      "blocks": [
+       {
+        "p": "Freya Trading (\"we\", \"us\") runs the website freyatradingbd.com and its apps. We are a registered e-commerce business in Bangladesh (DBID: [DBID NUMBER]). We are a marketplace: independent verified sellers list and sell their products, and we help with orders, delivery and support."
+       },
+       {
+        "p": "By using the website or placing an order, you agree to these terms."
+       }
+      ]
+     },
+     {
+      "id": "your-account",
+      "title": "Your account",
+      "blocks": [
+       {
+        "p": "You can order as a guest or create an account. You must be 18 or older, or use the site with a parent or guardian."
+       },
+       {
+        "p": "Keep your password and one-time codes private. You are responsible for orders placed from your account. Tell us at once if you think someone else is using it."
+       }
+      ]
+     },
+     {
+      "id": "orders-and-prices",
+      "title": "Orders and prices",
+      "blocks": [
+       {
+        "p": "All prices are in Bangladeshi Taka (৳) and include VAT where it applies. The delivery fee is shown separately at checkout."
+       },
+       {
+        "p": "An order is a request to buy. It is confirmed only when we call or message you and the seller accepts it. We may cancel an order if the product is out of stock, the price is clearly wrong, or we cannot reach you within 24 hours."
+       },
+       {
+        "note": {
+         "title": "Price mistakes:",
+         "text": "If a price is clearly wrong (for example ৳10 for a phone), we will cancel the order and tell you. You will never be charged a different price without your agreement."
+        }
+       }
+      ]
+     },
+     {
+      "id": "payment",
+      "title": "Payment",
+      "blocks": [
+       {
+        "p": "Today we accept cash on delivery only. You pay the rider in cash when you receive the parcel. bKash, Nagad and card payments will be added later and these terms will be updated."
+       },
+       {
+        "p": "Please check the parcel before paying. If it is wrong or damaged, you may refuse it and pay nothing."
+       }
+      ]
+     },
+     {
+      "id": "cancellations",
+      "title": "Cancellations",
+      "blocks": [
+       {
+        "p": "You can cancel for free until the seller hands the parcel to the courier. After that, you can refuse the parcel at the door or return it under our Refund policy."
+       },
+       {
+        "p": "We may limit or block accounts that refuse many parcels without a reason."
+       }
+      ]
+     },
+     {
+      "id": "returns-and-refunds",
+      "title": "Returns and refunds",
+      "blocks": [
+       {
+        "p": "Returns and refunds follow our Returns & refunds page and Refund policy, which are part of these terms."
+       }
+      ]
+     },
+     {
+      "id": "products-and-sellers",
+      "title": "Products and sellers",
+      "blocks": [
+       {
+        "p": "Sellers are responsible for their product descriptions, quality and warranty. We check sellers and remove fake or unsafe products, but we do not make the products ourselves."
+       },
+       {
+        "p": "Prohibited items are listed in our Seller policy."
+       }
+      ]
+     },
+     {
+      "id": "limitation-of-liability",
+      "title": "Limitation of liability",
+      "blocks": [
+       {
+        "p": "We do our best to keep the website accurate and working, but we cannot promise it will never be interrupted. As far as the law allows, we are not responsible for indirect losses."
+       },
+       {
+        "p": "Nothing in these terms limits your rights under the Consumer Rights Protection Act, 2009, or the Digital Commerce Operation Guidelines, 2021."
+       }
+      ]
+     },
+     {
+      "id": "changes",
+      "title": "Changes to these terms",
+      "blocks": [
+       {
+        "p": "We may update these terms. The date at the top shows the latest version. If a change is important, we will tell you on the website or by SMS."
+       },
+       {
+        "p": "Questions? Contact us at [SUPPORT EMAIL] or call [HOTLINE]."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "slug": "track-order",
+   "title": "Track your order",
+   "body": {
+    "meta": {
+     "group": "Customer care",
+     "groupLabel": "Customer care",
+     "groupHref": "/help",
+     "path": "/track-order",
+     "kicker": "No login needed",
+     "kickerIcon": "MapPin",
+     "title": "Track your order",
+     "h1": "Track your order",
+     "accent": "order",
+     "lead": "Enter the phone number you ordered with and your order ID. You will see every step, from the seller to your door."
+    },
+    "form": {
+     "phoneLabel": "Phone number (01XXXXXXXXX)",
+     "idLabel": "Order ID (for example FT-24A7K9)",
+     "button": "Track order",
+     "helper": "Your order ID is in the confirmation SMS and on your invoice.",
+     "notFound": "We couldn't find that order. Check the phone number and order ID, or contact us."
+    },
+    "stepsHeading": "What each status means",
+    "steps": [
+     {
+      "title": "Order placed",
+      "text": "We received your order and sent it to the seller."
+     },
+     {
+      "title": "Confirmed by seller",
+      "text": "We confirmed by phone and the seller is packing your item."
+     },
+     {
+      "title": "Handed to courier",
+      "text": "Your parcel is with Pathao, Steadfast or RedX. You get the courier tracking number."
+     },
+     {
+      "title": "Out for delivery",
+      "text": "A rider is on the way today. Keep your phone on."
+     },
+     {
+      "title": "Delivered",
+      "text": "You received the parcel and paid. The return window starts today."
+     }
+    ],
+    "notFoundBlock": {
+     "heading": "Order not found?",
+     "paragraphs": [
+      "Check that the phone number is the one you used when ordering, and that the order ID starts with \"FT-\". New orders can take up to 10 minutes to appear.",
+      "Still not found? Contact us with your phone number and we will find it for you."
+     ]
+    }
+   }
+  }
+ ],
+ "categoryImages": {
+  "electronics": "/images/categories/electronics.jpg",
+  "mobiles": "/images/categories/mobiles.jpg",
+  "fashion": "/images/categories/fashion.jpg",
+  "bags-shoes": "/images/categories/bags-shoes.jpg",
+  "home-kitchen": "/images/categories/home-kitchen.jpg",
+  "furniture": null,
+  "beauty": null,
+  "medicine": null,
+  "groceries": "/images/categories/groceries.jpg",
+  "watches": "/images/categories/watches.jpg",
+  "sports": null,
+  "books": "/images/categories/books.jpg",
+  "baby-kids": null
+ },
+ "sellerImages": {
+  "sound-corner": "/images/sellers/sound-corner.jpg",
+  "tant-ghar": null,
+  "rannaghor-store": null,
+  "gadget-bazar": null,
+  "glow-mart": "/images/sellers/glow-mart.jpg",
+  "chamra-house": "/images/sellers/chamra-house.jpg",
+  "desk-setup-bd": null,
+  "ghor-sajano": "/images/sellers/ghor-sajano.jpg",
+  "green-cross-pharmacy": null,
+  "lifeline-pharmacy": null
+ }
+}

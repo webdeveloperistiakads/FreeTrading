@@ -21,7 +21,7 @@ from app.core.errors import ERROR_RESPONSES, register_exception_handlers
 from app.core.http_security import CsrfMiddleware, SecurityHeadersMiddleware
 from app.core.logging import RequestIdMiddleware, configure_logging, configure_sentry
 from app.core.redis import close_redis
-from app.modules.auth.events import register_event_handlers
+from app.event_handlers import register_all
 
 VERSION = "0.1.0"
 
@@ -87,7 +87,7 @@ def create_app() -> FastAPI:
     )
     app.add_middleware(RequestIdMiddleware)
     register_exception_handlers(app)
-    register_event_handlers()
+    register_all()
     app.include_router(api_router, prefix="/api/v1", responses=ERROR_RESPONSES)
 
     @app.get("/health", tags=["health"])

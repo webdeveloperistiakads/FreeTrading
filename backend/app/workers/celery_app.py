@@ -17,6 +17,7 @@ celery_app = Celery(
         "app.workers.tasks",
         "app.workers.tasks.sms",
         "app.workers.tasks.couriers",
+        "app.workers.tasks.images",
         "app.workers.tasks.invoices",
         "app.workers.tasks.maintenance",
         "app.workers.tasks.payouts",

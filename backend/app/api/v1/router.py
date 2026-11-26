@@ -9,6 +9,7 @@ from app.modules.admin.router import router as admin_router
 from app.modules.auth.router import router as auth_router
 from app.modules.cart.router import router as cart_router
 from app.modules.catalog.router import router as catalog_router
+from app.modules.catalog.router import uploads_router
 from app.modules.checkout.router import router as checkout_router
 from app.modules.content.router import router as content_router
 from app.modules.engagement.router import router as engagement_router
@@ -32,7 +33,8 @@ api_router = APIRouter()
 
 api_router.include_router(auth_router, prefix="/auth", tags=["auth"])
 api_router.include_router(users_router, prefix="/me", tags=["me"])
-api_router.include_router(catalog_router, prefix="/catalog", tags=["catalog"])
+api_router.include_router(catalog_router, tags=["catalog"])
+api_router.include_router(uploads_router, prefix="/uploads", tags=["uploads"])
 api_router.include_router(search_router, prefix="/search", tags=["search"])
 api_router.include_router(promotions_router, prefix="/promotions", tags=["promotions"])
 api_router.include_router(cart_router, prefix="/cart", tags=["cart"])
@@ -46,7 +48,7 @@ api_router.include_router(ledger_router, prefix="/ledger", tags=["ledger"])
 api_router.include_router(pharmacy_router, prefix="/pharmacy", tags=["pharmacy"])
 api_router.include_router(engagement_router, prefix="/engagement", tags=["engagement"])
 api_router.include_router(support_router, prefix="/support", tags=["support"])
-api_router.include_router(content_router, prefix="/content", tags=["content"])
+api_router.include_router(content_router, tags=["content"])
 api_router.include_router(invoices_router, prefix="/invoices", tags=["invoices"])
 api_router.include_router(notifications_router, prefix="/notifications", tags=["notifications"])
 api_router.include_router(admin_router, prefix="/admin", tags=["admin"])

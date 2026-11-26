@@ -93,3 +93,34 @@ Provider callbacks under `/webhooks` are not checked. Every answer has `X-Conten
 
 In development set `DEV_FIXED_OTP=123456` in `.env` so every code is 123456 (refused outside development).
 Codes live in Redis, so Redis must be running for login by code.
+
+## Catalog, search and content (Phase 3)
+
+All public (no login), JSON, cached in Redis for 60 seconds (`Cache-Control: public, max-age=60`). The cache is cleared when
+a product, its stock, its pictures or the flash sale change. Money is integer poisha (`price_poisha`) with a ready text
+(`price_display`, for example `Tk 1,250`). Only `active` products of active shops are ever shown.
+
+| Endpoint | Notes |
+| --- | --- |
+| `GET /categories` | The tree (`children`), with `icon_key`, `tint`, `image_url`, `product_count`. |
+| `GET /categories/{slug}` | The category, `breadcrumbs`, and the `filters` available (price range, brands, rating steps). 404 `category_not_found`. |
+| `GET /products` | `category` (includes sub-categories), `brand`, `min_price`, `max_price` (poisha), `rating`, `seller`, `ids` (up to 50), `sort` = `popular` `newest` `price_asc` `price_desc` `rating`, `cursor`, `limit` (default 20, max 100). Answer `{ items, next_cursor }`. |
+| `GET /products/{slug}` | Variants (stock, flash price), images (`url`, `thumb_url`, `large_url`), attributes, `about` bullets, the seller card, delivery fee and ETA inside and outside Dhaka, `needs_prescription`, the current flash price. 404 `product_not_found`. |
+| `GET /products/{id}/related` | Same category, best selling first. |
+| `GET /brands` | All brands with product counts. |
+| `GET /home` | Hero banners, strip banners, the running flash sale (with its products), category tiles and the home sections with products, in ONE answer. |
+| `GET /flash-sales/current` | The running sale (`ends_at`, `up_to_percent`, products with `flash.sold/left/max_per_order`). 404 `no_flash_sale`. |
+| `GET /pages/{slug}` | A footer page (`help`, `how-to-buy`, `seller/login` ...), the text as JSON blocks. 404 `page_not_found`. |
+| `GET /search` | `q` (typos and synonyms are handled), `category`, `brand`, `min_price`, `max_price`, `rating`, `in_stock`, `is_medicine`, `seller`, `return_days`, `sort` = `relevance` `popular` `newest` `price_asc` `price_desc` `rating`, `page`, `limit`. Answer `{ items, total, page, pages, query }`. 30 requests per 10 seconds per IP (429). |
+| `GET /search/suggest?q=` | Search as you type: at most 8 entries in total, products (image and price) first, then matching categories and brands. |
+
+**Pictures** (seller or admin): `POST /uploads/image-url { content_type, size_bytes }` gives a signed `PUT` link (5 minutes;
+JPEG, PNG or WebP, up to 5 MB). Upload the file to it, then `POST /uploads/confirm { key, product_id?, alt? }` (202). A Celery
+task checks the file by its content, makes 320, 800 and 1600 pixel wide WebP copies, removes all metadata, deletes the raw
+upload and, for an admin, attaches it to the product. Shops attach pictures from their own screens in Phase 5.
+With local storage the signed link points at `PUT /uploads/dev-put/...` on the API itself.
+
+**Search engine.** `SEARCH_PROVIDER=fake` (default) keeps an in-memory index with the same typo, synonym and filter rules
+(it fills itself from the database on the first search). `SEARCH_PROVIDER=meili` uses Meilisearch (`MEILI_URL`,
+`MEILI_MASTER_KEY`). The index is updated by a Celery task whenever a product changes, and rebuilt every night at 02:00.
+Synonyms live in `app/modules/search/synonyms.json`.

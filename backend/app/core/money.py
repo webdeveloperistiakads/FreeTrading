@@ -38,3 +38,13 @@ def sum_poisha(values: Iterable[int]) -> int:
             raise TypeError("Poisha must be an int")
         total += value
     return total
+
+
+def format_tk(poisha: int) -> str:
+    """The display string the site shows: 125000 -> 'Tk 1,250', 125050 -> 'Tk 1,250.50'."""
+    amount = poisha_to_bdt(abs(poisha))
+    sign = "-" if poisha < 0 else ""
+    whole = f"{amount:,.2f}"
+    if whole.endswith(".00"):
+        whole = whole[:-3]
+    return f"{sign}Tk {whole}"

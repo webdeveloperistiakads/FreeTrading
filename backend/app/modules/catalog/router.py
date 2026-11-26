@@ -1,11 +1,166 @@
 """HTTP endpoints only for catalog: read request, call service, return schema.
 
 Phase: 3
+
+Public (no login): categories, products, brands. Uploads: sellers and admins.
 """
 
-from fastapi import APIRouter
+import uuid
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query, Request, Response
+
+from app.api.deps import CurrentUserDep, require_role
+from app.core.config import get_settings
+from app.core.errors import AppError
+from app.core.pagination import CursorPage
+from app.core.permissions import Role
+from app.core.storage_urls import verify_local_upload
+from app.integrations.storage import get_storage
+from app.modules.auth.exceptions import Forbidden
+from app.modules.catalog.dependencies import CatalogSvc
+from app.modules.catalog.exceptions import InvalidImage
+from app.modules.catalog.schemas import (
+    BrandOut,
+    CategoryDetailOut,
+    CategoryOut,
+    ProductCard,
+    ProductDetail,
+    ProductSort,
+    UploadConfirmIn,
+    UploadConfirmOut,
+    UploadUrlIn,
+    UploadUrlOut,
+)
 
 router = APIRouter()
+uploads_router = APIRouter()
 
-# Endpoints only read the request, call the service and return a schema.
-# No database code here.
+# Endpoints only read the request, call the service and return a schema. No database code here.
+
+_cache_header = "public, max-age=60"
+
+
+def _public(response: Response) -> None:
+    response.headers["Cache-Control"] = _cache_header
+
+
+@router.get("/categories", response_model=list[CategoryOut], summary="The category tree")
+async def list_categories(response: Response, service: CatalogSvc) -> list[CategoryOut]:
+    _public(response)
+    return await service.category_tree()
+
+
+@router.get(
+    "/categories/{slug}",
+    response_model=CategoryDetailOut,
+    summary="One category with breadcrumbs and filters",
+)
+async def get_category(slug: str, response: Response, service: CatalogSvc) -> CategoryDetailOut:
+    _public(response)
+    return await service.category_detail(slug)
+
+
+@router.get("/products", response_model=CursorPage[ProductCard], summary="Browse products")
+async def list_products(
+    response: Response,
+    service: CatalogSvc,
+    category: Annotated[
+        str | None, Query(description="Category slug (includes its sub-categories)")
+    ] = None,
+    brand: Annotated[str | None, Query(description="Brand slug")] = None,
+    min_price: Annotated[int | None, Query(ge=0, description="Poisha")] = None,
+    max_price: Annotated[int | None, Query(ge=0, description="Poisha")] = None,
+    rating: Annotated[float | None, Query(ge=0, le=5)] = None,
+    seller: Annotated[str | None, Query(description="Seller slug")] = None,
+    ids: Annotated[
+        list[uuid.UUID] | None, Query(max_length=50, description="Only these products")
+    ] = None,
+    sort: ProductSort = "popular",
+    cursor: str | None = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> CursorPage[ProductCard]:
+    _public(response)
+    return await service.list_products(
+        category=category,
+        brand=brand,
+        min_price_poisha=min_price,
+        max_price_poisha=max_price,
+        rating=rating,
+        seller_slug=seller,
+        ids=ids,
+        sort=sort,
+        cursor=cursor,
+        limit=limit,
+    )
+
+
+@router.get("/products/{slug}", response_model=ProductDetail, summary="One product page")
+async def get_product(slug: str, response: Response, service: CatalogSvc) -> ProductDetail:
+    _public(response)
+    return await service.get_product(slug)
+
+
+@router.get(
+    "/products/{product_id}/related", response_model=list[ProductCard], summary="Related products"
+)
+async def related_products(
+    product_id: uuid.UUID,
+    response: Response,
+    service: CatalogSvc,
+    limit: Annotated[int, Query(ge=1, le=24)] = 8,
+) -> list[ProductCard]:
+    _public(response)
+    return await service.related_products(product_id, limit)
+
+
+@router.get("/brands", response_model=list[BrandOut], summary="All brands")
+async def list_brands(response: Response, service: CatalogSvc) -> list[BrandOut]:
+    _public(response)
+    return await service.list_brands()
+
+
+# --------------------------------------------------------------------------- uploads
+SellerOrAdmin = Depends(require_role(Role.SELLER_OWNER, Role.SELLER_STAFF, Role.ADMIN))
+
+
+@uploads_router.post(
+    "/image-url", response_model=UploadUrlOut, summary="A signed link to PUT a picture to"
+)
+async def image_url(
+    body: UploadUrlIn, user: CurrentUserDep, service: CatalogSvc, _: object = SellerOrAdmin
+) -> UploadUrlOut:
+    return await service.create_upload_url(user.id, body.content_type, body.size_bytes)
+
+
+@uploads_router.post(
+    "/confirm",
+    response_model=UploadConfirmOut,
+    status_code=202,
+    summary="The picture is uploaded: process it",
+)
+async def confirm_upload(
+    body: UploadConfirmIn, user: CurrentUserDep, service: CatalogSvc, _: object = SellerOrAdmin
+) -> UploadConfirmOut:
+    if body.product_id is not None and not user.has_role(Role.ADMIN):
+        raise Forbidden  # shops attach pictures through their own product screens (Phase 5)
+    return await service.confirm_upload(
+        user.id, body.key, product_id=body.product_id, variant_id=body.variant_id, alt=body.alt
+    )
+
+
+@uploads_router.put(
+    "/dev-put/{key:path}",
+    status_code=204,
+    summary="Development only: receives a PUT upload when storage is local",
+)
+async def dev_put(key: str, request: Request, type: str, expires: int, sig: str) -> Response:
+    if get_settings().STORAGE_BACKEND != "local":
+        raise AppError("not_found", "Not Found", 404)
+    if not verify_local_upload(key, type, expires, sig):
+        raise AppError("invalid_signature", "This upload link is not valid or has expired.", 403)
+    body = await request.body()
+    if len(body) > get_settings().UPLOAD_MAX_BYTES:
+        raise InvalidImage("file_too_large", "The picture is bigger than 5 MB.")
+    await get_storage().put(key, body, type)
+    return Response(status_code=204)

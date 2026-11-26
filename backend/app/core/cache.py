@@ -86,3 +86,19 @@ def cached[**P, R](
         return wrapper
 
     return decorator
+
+
+async def remember[T](
+    key: str, ttl_seconds: int, build: Callable[[], Awaitable[T]], kind: Any
+) -> T:
+    """Return the cached value for key, or build it, cache it for ttl_seconds and return it.
+
+    kind is the type to rebuild the value as (for example CursorPage[ProductCard]).
+    """
+    adapter: TypeAdapter[Any] = TypeAdapter(kind)
+    hit = await get_json(key)
+    if hit is not None:
+        return adapter.validate_python(hit)  # type: ignore[no-any-return]
+    value = await build()
+    await set_json(key, value, ttl_seconds)
+    return value

@@ -1,0 +1,15 @@
+{
+  "phone": ["mobile", "smartphone", "cellphone"],
+  "earbuds": ["earphones", "headphones", "airpods", "earbud"],
+  "tv": ["television", "smart tv"],
+  "laptop": ["notebook", "macbook"],
+  "kettle": ["electric kettle", "water boiler"],
+  "watch": ["smartwatch", "wristwatch"],
+  "powerbank": ["power bank", "charger bank"],
+  "panjabi": ["punjabi", "kurta"],
+  "bag": ["backpack", "handbag"],
+  "serum": ["face serum", "skincare"],
+  "medicine": ["tablet", "pills", "drug"],
+  "fan": ["ceiling fan", "table fan"],
+  "shoes": ["sneakers", "footwear"]
+}
