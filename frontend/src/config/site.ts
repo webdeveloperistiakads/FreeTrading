@@ -2,6 +2,8 @@
  * Client-supplied placeholders. Keep every unconfirmed value here and never invent one.
  * Replace the bracketed strings when the client confirms the real values.
  */
+import { SITE_DOMAIN, SITE_URL } from "./site-url";
+
 export const placeholders = {
   campaignDates: "[CAMPAIGN DATES]",
   freeDeliveryAmount: "[AMOUNT]",
@@ -31,8 +33,8 @@ export const FREE_DELIVERY_AT: number | null = null;
 
 export const site = {
   name: "Freya Trading",
-  domain: "freyatradingbd.com",
-  url: "https://freyatradingbd.com",
+  domain: SITE_DOMAIN,
+  url: SITE_URL,
   deliveryFee: { dhaka: 60, outside: 120 },
   eta: { dhaka: "1–3 days", outside: "3–5 days" },
   couriers: ["Pathao", "Steadfast", "RedX"],

@@ -2,6 +2,7 @@
  * Contact details and site facts for the footer pages. Words in [SQUARE BRACKETS] are placeholders the owner fills in later.
  * The backend replaces this file later. Delivery fees come from the same config the checkout uses.
  */
+import { SITE_DOMAIN } from "@/config/site-url";
 import { zoneEtaDays, zoneFee } from "@/lib/pricing";
 
 const days = (z: "inside" | "outside") => {
@@ -11,7 +12,7 @@ const days = (z: "inside" | "outside") => {
 
 export const siteInfo = {
   name: "Freya Trading",
-  domain: "freyatradingbd.com",
+  domain: SITE_DOMAIN,
   hotline: "+8801338-433223",
   whatsapp: "[WHATSAPP NUMBER]",
   supportEmail: "webdeveloperistiakads@gmail.com",

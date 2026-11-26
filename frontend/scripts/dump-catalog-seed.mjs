@@ -26,11 +26,13 @@ await build({
       import banners from "./mock/banners.json";
       import manifest from "./mock/photo-manifest.json";
       import * as footer from "./src/lib/content/footer-pages";
+      import { SITE_DOMAIN } from "./src/config/site-url";
       const have = new Set(manifest);
       const pages = Object.values(footer)
         .filter((v) => v && typeof v === "object" && v.meta && v.meta.path)
         .map((v) => ({ slug: v.meta.path.replace(/^\\//, ""), title: v.meta.title, body: JSON.parse(JSON.stringify(v)) }));
       export default {
+        siteDomain: SITE_DOMAIN,
         categories,
         sellers,
         banners: banners.map((b, i) => ({ ...b, image: have.has("/images/banners/hero-" + (i + 1) + ".jpg") ? "/images/banners/hero-" + (i + 1) + ".jpg" : null })),
@@ -52,5 +54,7 @@ await build({
 const data = (await import(pathToFileURL(tmp).href)).default;
 rmSync(tmp, { force: true });
 mkdirSync(resolve(out, ".."), { recursive: true });
-writeFileSync(out, JSON.stringify(data, null, 1));
+// The domain is not stored: the backend seed puts the domain of its SITE_URL in place of the token.
+const { siteDomain, ...seed } = data;
+writeFileSync(out, JSON.stringify(seed, null, 1).replaceAll(siteDomain, "{SITE_DOMAIN}"));
 console.log(`products ${data.products.length}, categories ${data.categories.length}, sellers ${data.sellers.length}, banners ${data.banners.length}, pages ${data.pages.length} -> ${out}`);

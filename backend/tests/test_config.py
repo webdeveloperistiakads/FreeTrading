@@ -38,3 +38,15 @@ def test_env_example_loads_and_names_only_known_settings() -> None:
     }
     assert keys <= set(Settings.model_fields)
     Settings(_env_file=example)
+
+
+def test_site_url_is_the_one_place_for_the_domain() -> None:
+    settings = Settings(SITE_URL="https://www.example.org/", EMAIL_FROM="")
+    assert settings.SITE_URL == "https://www.example.org"
+    assert settings.site_domain == "example.org"
+    assert settings.support_email == "support@example.org"
+    assert settings.email_from == "no-reply@example.org"
+    assert settings.site_link("/track") == "https://www.example.org/track"
+    assert Settings(EMAIL_FROM="shop@example.org").email_from == "shop@example.org"
+    with pytest.raises(ValidationError):
+        Settings(SITE_URL="example.org")

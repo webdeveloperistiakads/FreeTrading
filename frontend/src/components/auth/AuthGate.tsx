@@ -20,6 +20,7 @@ type Tab = "login" | "signup";
 const copy = {
   cart: { icon: Handbag, title: "Log in to add to cart", text: "Your item is saved. We will add it to your cart right after you log in." },
   order: { icon: Lock, title: "Log in to place your order", text: "Your cart is saved. You will come straight back to checkout." },
+  form: { icon: Lock, title: "Log in to place your order", text: "You will come straight back to this page to confirm your order." },
   wish: { icon: Heart, title: "Log in to save to your wishlist", text: "Your pick is saved. We will add it to your wishlist right after you log in." },
 } as const;
 
@@ -98,7 +99,7 @@ export function AuthGate() {
 
   useEffect(() => { if (open) { setTab("login"); setPwMode(false); } }, [open]);
 
-  const kind = action?.type === "add_to_cart" ? "cart" : action?.type === "wishlist" ? "wish" : "order";
+  const kind = action?.type === "add_to_cart" ? "cart" : action?.type === "wishlist" ? "wish" : action?.type === "order" ? "form" : "order";
   const c = copy[kind];
   const showProduct = (action?.type === "add_to_cart" || action?.type === "buy_now") && action.preview;
 

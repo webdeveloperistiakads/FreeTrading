@@ -191,7 +191,8 @@ export interface LandingPage {
   heroImage: string;
   posterImage: string;
   endsInSeconds: number;
-  upsell: { title: string; price: number; oldPrice: number };
+  /** An extra product offered on the order form, at its shop price. */
+  upsell: { title: string; slug: string };
   features: { title: string; body: string }[];
   reviews: { author: string; area: string; rating: number; text: string }[];
   faq: { q: string; a: string }[];

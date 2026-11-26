@@ -15,6 +15,7 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core.config import get_settings
 from app.integrations.storage import get_storage
 from app.main import create_app
 from app.modules.invoices.models import Invoice
@@ -160,7 +161,7 @@ async def test_the_first_real_order(
         assert (
             "+8801712345678",
             f"Freya: order {number} placed. Total Tk 1,900, cash on delivery. "
-            "Track: freya.com.bd/track",
+            f"Track: {get_settings().site_link('/track')}",
         ) in sms_outbox
 
         # the invoice PDF: queued after the commit, built by the worker's code, kept private

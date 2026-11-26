@@ -1,6 +1,6 @@
 # Freya Trading storefront (frontend)
 
-Customer-facing storefront for freyatradingbd.com. Next.js 15 (App Router), TypeScript, Tailwind CSS v4, Zustand, react-hook-form + zod, Phosphor icons, Plus Jakarta Sans. **Frontend only**: all data comes from a typed mock layer, so a real backend can replace it later.
+Customer-facing storefront for Freya Trading (public address: the SITE_URL setting). Next.js 15 (App Router), TypeScript, Tailwind CSS v4, Zustand, react-hook-form + zod, Phosphor icons, Plus Jakarta Sans. **Frontend only**: all data comes from a typed mock layer, so a real backend can replace it later.
 
 ## Run it
 

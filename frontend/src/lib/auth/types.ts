@@ -42,7 +42,8 @@ export const authMessages: Record<AuthErrorCode, string> = {
 
 /** What the shopper was doing when we asked them to log in. Finished automatically afterwards. */
 export interface PendingAction {
-  type: "add_to_cart" | "buy_now" | "checkout" | "open_cart" | "wishlist";
+  /** "order": a form on this page places an order; after login the shopper stays where they are. */
+  type: "add_to_cart" | "buy_now" | "checkout" | "open_cart" | "wishlist" | "order";
   productId?: string;
   variantId?: string;
   qty?: number;

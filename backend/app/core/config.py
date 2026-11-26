@@ -5,6 +5,7 @@ Phase: 1
 
 from functools import lru_cache
 from typing import Annotated, Self
+from urllib.parse import urlsplit
 
 from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -62,7 +63,8 @@ class Settings(BaseSettings):
     SMS_API_KEY: str = ""
     SMS_SENDER_ID: str = "FREYA"
     EMAIL_PROVIDER: str = "fake"
-    EMAIL_FROM: str = "no-reply@example.com"
+    # Empty = no-reply@<the domain of SITE_URL>.
+    EMAIL_FROM: str = ""
 
     COURIER_DEFAULT: str = "fake"
     PATHAO_BASE_URL: str = ""
@@ -86,8 +88,9 @@ class Settings(BaseSettings):
     INSIDE_DHAKA_FEE_POISHA: int = 6000
     OUTSIDE_DHAKA_FEE_POISHA: int = 12000
     DEFAULT_COMMISSION_BPS: int = 1000
-    # Written in the order SMS.
-    TRACK_URL: str = "freya.com.bd/track"
+    # The public address of the site, as customers read it (SMS, invoices, emails, links). The one
+    # place the backend knows a domain. FRONTEND_URL is where the website runs (CORS, pictures).
+    SITE_URL: str = "https://freyatradingbd.com"
     # auto = WeasyPrint when its system libraries are installed, else an installed Chrome or Edge
     # (development on Windows). Or force: weasyprint, chromium, fake.
     PDF_RENDERER: str = "auto"
@@ -103,6 +106,30 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             return [item.strip() for item in value.split(",") if item.strip()]
         return value
+
+    @property
+    def site_domain(self) -> str:
+        """https://www.example.com/x -> example.com"""
+        return urlsplit(self.SITE_URL).netloc.removeprefix("www.")
+
+    @property
+    def support_email(self) -> str:
+        return f"support@{self.site_domain}"
+
+    @property
+    def email_from(self) -> str:
+        return self.EMAIL_FROM or f"no-reply@{self.site_domain}"
+
+    def site_link(self, path: str) -> str:
+        """A full public link, for example site_link("/track")."""
+        return f"{self.SITE_URL.rstrip('/')}/{path.lstrip('/')}"
+
+    @field_validator("SITE_URL")
+    @classmethod
+    def _full_site_url(cls, value: str) -> str:
+        if not value.startswith(("http://", "https://")) or not urlsplit(value).netloc:
+            raise ValueError("SITE_URL must be a full address, for example https://example.com")
+        return value.rstrip("/")
 
     @model_validator(mode="after")
     def _safe_outside_development(self) -> Self:

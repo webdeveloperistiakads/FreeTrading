@@ -2,6 +2,7 @@
 
 import pytest
 
+from app.core.config import get_settings
 from app.modules.orders import events as order_events
 from app.workers.schedules import beat_schedule
 from app.workers.tasks.carts import expire_carts
@@ -24,7 +25,7 @@ async def test_order_placed_texts_and_queues(
         (
             "+8801712345678",
             "Freya: order FT-261126-4821 placed. Total Tk 1,250, cash on delivery. "
-            "Track: freya.com.bd/track",
+            f"Track: {get_settings().site_link('/track')}",
         )
     ]
     assert task_calls["invoices"] == [("abc",)]

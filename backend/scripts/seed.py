@@ -38,6 +38,8 @@ from app.modules.shipping.service import ShippingService
 DATA = Path(__file__).parent / "data" / "catalog_seed.json"
 FLASH_TITLE = "Flash sale"
 FLASH_DAYS = 3
+# Stands for the domain of SITE_URL in the footer page texts.
+DOMAIN_MARK = "{SITE_DOMAIN}"
 
 
 def key_of(path: str | None) -> str | None:
@@ -225,8 +227,10 @@ async def run(session: AsyncSession, data: dict[str, Any] | None = None) -> dict
             },
         ]
     )
+    domain = get_settings().site_domain
     for page in data["pages"]:
-        await content.upsert_page(page["slug"], page["title"], page["body"])
+        body = json.loads(json.dumps(page["body"]).replace(DOMAIN_MARK, domain))
+        await content.upsert_page(page["slug"], page["title"], body)
 
     await delete_prefix("catalog:")
     await delete_prefix("content:")

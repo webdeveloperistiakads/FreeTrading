@@ -3466,7 +3466,7 @@
      },
      {
       "title": "Hotline",
-      "text": "[HOTLINE]. Call during opening hours."
+      "text": "+8801338-433223. Call during opening hours."
      },
      {
       "title": "WhatsApp",
@@ -3474,7 +3474,7 @@
      },
      {
       "title": "Email",
-      "text": "[SUPPORT EMAIL]. We reply within 24 hours."
+      "text": "webdeveloperistiakads@gmail.com. We reply within 24 hours."
      }
     ],
     "form": {
@@ -3561,7 +3561,7 @@
      },
      "lines": [
       "Freya Trading",
-      "[OFFICE ADDRESS], Dhaka, Bangladesh",
+      "Road - 6/A, Sector - 04, Uttara, Dhaka - 1230, Bangladesh",
       "Opening hours: Saturday to Thursday, 9 AM to 10 PM. Friday, 3 PM to 10 PM.",
       "Please contact us before visiting. We do not keep products at the office."
      ]
@@ -3682,7 +3682,7 @@
      },
      {
       "q": "How do I track my order?",
-      "a": "Go to Track your order and enter the phone number you used and your order ID (for example FT-24A7K9). You do not need an account."
+      "a": "Go to Track your order and enter the phone number you used and your order ID (for example FT-261109-0042). You do not need an account."
      },
      {
       "q": "Can I cancel my order?",
@@ -3702,8 +3702,8 @@
      "text": "Our team is here Saturday to Thursday 9 AM to 10 PM, and Friday 3 PM to 10 PM.",
      "buttons": [
       {
-       "label": "Call [HOTLINE]",
-       "href": "/contact",
+       "label": "Call +8801338-433223",
+       "href": "tel:+8801338-433223",
        "primary": false
       },
       {
@@ -4062,7 +4062,7 @@
       "title": "Contact",
       "blocks": [
        {
-        "p": "Questions about privacy? Email [PRIVACY EMAIL] or write to Freya Trading, [OFFICE ADDRESS], Dhaka, Bangladesh. We reply within 7 days."
+        "p": "Questions about privacy? Email [PRIVACY EMAIL] or write to Freya Trading, Road - 6/A, Sector - 04, Uttara, Dhaka - 1230, Bangladesh. We reply within 7 days."
        }
       ]
      }
@@ -4731,7 +4731,7 @@
       "title": "Who we are",
       "blocks": [
        {
-        "p": "Freya Trading (\"we\", \"us\") runs the website freyatradingbd.com and its apps. We are a registered e-commerce business in Bangladesh (DBID: [DBID NUMBER]). We are a marketplace: independent verified sellers list and sell their products, and we help with orders, delivery and support."
+        "p": "Freya Trading (\"we\", \"us\") runs the website {SITE_DOMAIN} and its apps. We are a registered e-commerce business in Bangladesh (DBID: [DBID NUMBER]). We are a marketplace: independent verified sellers list and sell their products, and we help with orders, delivery and support."
        },
        {
         "p": "By using the website or placing an order, you agree to these terms."
@@ -4833,7 +4833,7 @@
         "p": "We may update these terms. The date at the top shows the latest version. If a change is important, we will tell you on the website or by SMS."
        },
        {
-        "p": "Questions? Contact us at [SUPPORT EMAIL] or call [HOTLINE]."
+        "p": "Questions? Contact us at webdeveloperistiakads@gmail.com or call +8801338-433223."
        }
       ]
      }
@@ -4858,7 +4858,7 @@
     },
     "form": {
      "phoneLabel": "Phone number (01XXXXXXXXX)",
-     "idLabel": "Order ID (for example FT-24A7K9)",
+     "idLabel": "Order ID (for example FT-261109-0042)",
      "button": "Track order",
      "helper": "Your order ID is in the confirmation SMS and on your invoice.",
      "notFound": "We couldn't find that order. Check the phone number and order ID, or contact us."

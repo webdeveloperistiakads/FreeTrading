@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // SITE_URL reaches the browser bundle too (src/config/site-url.ts holds the default).
+  env: { SITE_URL: process.env.SITE_URL ?? "" },
   // Dev and build write to different folders, so `npm run dev` and `npm run build` can never trip over each
   // other (that clash causes "ENOENT ... .next/server/pages/_document.js").
   //   dev            -> .next-dev

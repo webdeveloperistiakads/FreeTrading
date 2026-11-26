@@ -4,7 +4,8 @@ import Image from "next/image";
 import { motion } from "framer-motion";
 import { Link } from "@/lib/view-transitions";
 import { useEffect, useRef, useState } from "react";
-import { askAssistant, getProductsByIds, MOCK_USER } from "@/lib/api";
+import { askAssistant, getProductsByIds } from "@/lib/api";
+import { useFirstName } from "@/lib/auth/useFirstName";
 import { useLocation } from "@/lib/stores";
 import { Money, TakaText } from "@/components/ui/money";
 import { Photo } from "@/components/ui/photo";
@@ -97,7 +98,7 @@ export function ChatTab() {
   const endRef = useRef<HTMLDivElement>(null);
   const camRef = useRef<HTMLInputElement>(null);
   const galRef = useRef<HTMLInputElement>(null);
-  const first = MOCK_USER.name.split(" ")[0];
+  const first = useFirstName();
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });

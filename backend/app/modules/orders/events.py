@@ -30,7 +30,7 @@ async def text_customer(payload: dict[str, Any]) -> None:
         ORDER_SMS.format(
             number=payload["number"],
             total=payload["total_display"],
-            track=get_settings().TRACK_URL,
+            track=get_settings().site_link("/track"),
         ),
     )
 

@@ -26,9 +26,7 @@ COMPANY = {
     "address": "House 8, Road 11, Banani, Dhaka 1213, Bangladesh",
     "trade_licence": "TRAD/DNCC/012345/2026",
     "bin": "004567891-0101",
-    "email": "support@freyatrading.com",
     "phone": "09612-345678",
-    "website": "freyatrading.com",
 }
 STATUS_LABELS = {"due": "Due on delivery", "paid": "Paid", "cancelled": "Cancelled"}
 
@@ -97,7 +95,11 @@ def invoice_html(number: str, issued_at_text: str | None, data: InvoiceData) -> 
         number=number,
         issued=issued_at_text or data.placed_at.astimezone(zone).strftime("%d %b %Y"),
         d=data,
-        company=COMPANY,
+        company={
+            **COMPANY,
+            "email": get_settings().support_email,
+            "website": get_settings().site_domain,
+        },
         status_label=STATUS_LABELS[data.status],
         phone=phone_text(data.customer_phone),
         words=amount_in_words(data.total_poisha),

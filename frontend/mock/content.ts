@@ -88,7 +88,7 @@ export const landingPages: LandingPage[] = [
     heroImage: "/images/landing/earbuds-hero.jpg",
     posterImage: "/images/landing/video-poster.jpg",
     endsInSeconds: 2 * 3600 + 14 * 60 + 37,
-    upsell: { title: "Add a silicone case", price: 190, oldPrice: 290 },
+    upsell: { title: "Add a silicone case", slug: "earbud-case-silicone" },
     features: [
       { title: "Less noise, clearer calls", body: "Active noise cancelling cuts the noise of buses, offices and busy roads." },
       { title: "30-hour battery", body: "30 hours with the case. 10 minutes of charging gives 2 hours of music." },

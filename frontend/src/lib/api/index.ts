@@ -13,10 +13,10 @@ import { districts } from "@/mock/districts";
 import { apiEnabled } from "./client";
 import { listOrders } from "./orders";
 import { fetchDistricts } from "./locations";
-import { fetchCategories, fetchFooterPage, fetchHome, fetchPopular, fetchProduct, fetchProducts, fetchProductsByIds, fetchSlugs, fetchSuggestions, isApiId, rememberedProduct } from "./catalog";
+import { fetchCategories, fetchFooterPage, fetchHome, fetchPopular, fetchProduct, fetchProducts, fetchProductsByIds, fetchSlugs, fetchSuggestions, isApiId } from "./catalog";
 import { landingPages, questionsFor, reviewsFor } from "@/mock/content";
-import { checkVoucher, deliveryFee, etaLabel, etaRange, makeOrderId, splitParcels, totals, type VoucherResult } from "@/lib/pricing";
-import type { AssistantReply, Banner, CartItem, Category, District, FlashSale, LandingPage, Order, Product, Question, Review, Seller } from "@/types";
+import { checkVoucher, deliveryFee, etaLabel, etaRange, type VoucherResult } from "@/lib/pricing";
+import type { AssistantReply, Banner, Category, District, FlashSale, LandingPage, Order, Product, Question, Review, Seller } from "@/types";
 
 /** Medicines live in /medicine: they stay out of the general shop lists, best sellers and header search. */
 const shopProducts = allProducts.filter((p) => p.categorySlug !== "medicine");
@@ -178,82 +178,8 @@ export async function applyVoucher(code: string, itemsSubtotal: number): Promise
 }
 
 /* ------------------------------------------------------------------ */
-/* Landing page orders: still a mock (real orders go through lib/api/cart and lib/api/orders) */
+/* Orders (real: placing is lib/api/cart, reading is lib/api/orders)   */
 /* ------------------------------------------------------------------ */
-
-const ORDERS_KEY = "ft-orders";
-const SEQ_KEY = "ft-order-seq";
-
-function readPlaced(): Order[] {
-  if (typeof window === "undefined") return [];
-  try {
-    return JSON.parse(localStorage.getItem(ORDERS_KEY) ?? "[]") as Order[];
-  } catch {
-    return [];
-  }
-}
-
-export interface PlaceOrderPayload {
-  name: string;
-  phone: string;
-  district: string;
-  area: string;
-  address: string;
-  /** Delivery area chosen in the cart or checkout. Decides the fee and ETA. Falls back to the district. */
-  zone?: "inside" | "outside";
-  lines: CartItem[];
-  voucherCode?: string;
-  /** Special offer prices (e.g. a landing-page upsell), keyed by product id. */
-  priceOverrides?: Record<string, number>;
-}
-
-export async function placeOrder(payload: PlaceOrderPayload): Promise<Order[]> {
-  await delay(500);
-  const lines = payload.lines.flatMap((item) => {
-    const base = allProducts.find((p) => p.id === item.productId) ?? rememberedProduct(item.productId);
-    const product = base && payload.priceOverrides?.[base.id] !== undefined ? { ...base, price: payload.priceOverrides[base.id] as number } : base;
-    return product ? [{ item, product }] : [];
-  });
-  const parcels = splitParcels(lines, payload.zone ?? payload.district);
-  const voucher = payload.voucherCode ? checkVoucher(payload.voucherCode, totals(parcels).items) : undefined;
-  const applied = voucher?.ok ? voucher.voucher : undefined;
-  const now = new Date();
-  let seq = 100;
-  try {
-    seq = Number(localStorage.getItem(SEQ_KEY) ?? "100");
-  } catch {}
-  const orders: Order[] = parcels.map((parcel, i) => {
-    seq += 1;
-    const t = totals([parcel], i === 0 ? applied : undefined);
-    return {
-      id: makeOrderId(now, seq),
-      phone: payload.phone,
-      sellerSlug: parcel.sellerSlug,
-      title: parcel.lines.map((l) => l.product.title).join(", "),
-      status: "confirmed",
-      codAmount: t.total,
-      placedAt: now.toISOString(),
-      eta: etaRange(payload.zone ?? payload.district, now),
-      district: payload.district,
-      items: parcel.lines.map((l) => ({ productId: l.product.id, title: l.product.title, qty: l.item.qty, price: l.product.price })),
-      events: [
-        { key: "confirmed", label: "Confirmed" },
-        { key: "packed", label: "Packed" },
-        { key: "with-courier", label: "With courier" },
-        { key: "out-for-delivery", label: "Out for delivery" },
-        { key: "delivered", label: "Delivered" },
-      ],
-    };
-  });
-  try {
-    localStorage.setItem(SEQ_KEY, String(seq));
-    localStorage.setItem(ORDERS_KEY, JSON.stringify([...orders, ...readPlaced()]));
-  } catch {}
-  return orders;
-}
-
-/** Mock signed-in user for the UI preview. TODO(Phase 2): replace with real authentication. */
-export const MOCK_USER = { name: "Rafiq Hasan", initials: "RH", phone: "+880 1712 345 678", address: "House 12, Road 7, Sector 4, Uttara, Dhaka" };
 
 /** The logged in customer's orders, newest first (empty for a guest or when the server is away). */
 export async function getMyOrders(): Promise<Order[]> {

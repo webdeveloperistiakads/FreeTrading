@@ -3,7 +3,7 @@
 import { ViewAllButton } from "@/components/ui/ViewAllButton";
 import { useMemo, useState } from "react";
 import { Link } from "@/lib/view-transitions";
-import { MOCK_USER } from "@/lib/api";
+import { useAuth } from "@/lib/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/overlays";
 import { TakaText } from "@/components/ui/money";
@@ -80,12 +80,17 @@ export function HistoryTab() {
 
 export function AccountTab() {
   const { memories, removeMemory, settings, updateSettings } = useAi();
+  const { user } = useAuth();
+  const initials = (user?.name ?? "").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   return (
     <div className="h-full space-y-5 overflow-y-auto p-4">
       <div className="flex items-center gap-3 rounded-card border border-line p-3">
-        <span className="flex size-12 items-center justify-center rounded-full bg-strong font-display font-extrabold text-white">{MOCK_USER.initials}</span>
-        <div className="flex-1"><div className="font-semibold">{MOCK_USER.name}</div><div className="text-xs text-muted">{MOCK_USER.phone.replace(/\d{3}$/, "").replace(/(\+880 \d{4} )\d{3}/, "$1••• ")}678</div><div className="text-xs font-semibold text-success">Phone verified</div></div>
-        <LiquidButton asChild variant="soft" size="none" className="px-3 py-1.5 text-xs"><Link href="/account/profile">Profile</Link></LiquidButton>
+        <span className="flex size-12 items-center justify-center rounded-full bg-strong font-display font-extrabold text-white">{initials || "?"}</span>
+        <div className="flex-1">
+          <div className="font-semibold">{user?.name ?? "Guest"}</div>
+          <div className="text-xs text-muted">{user?.phone ? `${user.phone.slice(0, 3)}••••••${user.phone.slice(-2)}` : "Log in to see your account"}</div>
+        </div>
+        <LiquidButton asChild variant="soft" size="none" className="px-3 py-1.5 text-xs"><Link href={user ? "/account/profile" : "/login"}>{user ? "Profile" : "Log in"}</Link></LiquidButton>
       </div>
       <section>
         <div className="flex items-center justify-between">
@@ -105,7 +110,7 @@ export function AccountTab() {
       </section>
       <section>
         <div className="flex items-center justify-between"><h3>Recent orders</h3><ViewAllButton href="/account/orders" label="See all" size="sm" /></div>
-        <p className="mt-2 text-sm text-muted">FT-261109-0042 · out for delivery with Pathao</p>
+        <p className="mt-2 text-sm text-muted">Your orders and their progress are on the My orders page.</p>
       </section>
     </div>
   );

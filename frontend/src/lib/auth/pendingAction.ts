@@ -41,6 +41,8 @@ export function runPending(): PendingResult | null {
         });
       }
       return { action: a, redirect: "/checkout" };
+    case "order":
+      return { action: a };
     case "checkout":
       return { action: a, redirect: "/checkout" };
     case "open_cart":
