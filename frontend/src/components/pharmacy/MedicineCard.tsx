@@ -12,25 +12,29 @@ import { groupSouthAsian } from "@/lib/format";
 import { addToCartWithFeedback } from "@/lib/cart-actions";
 import { useWishlist } from "@/lib/stores";
 import { useToast } from "@/components/ui/overlays";
-import { medicineProductId, medicineProducts, type Medicine } from "@/mock/medicines";
+import { useMedicineProducts } from "@/lib/use-medicine-products";
+import type { Medicine } from "@/mock/medicines";
 import "./pharmacy.css";
 
-const byId = new Map(medicineProducts.map((p) => [p.id, p]));
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** One medicine: generic name, brand, pack, price with a Strip / Box switch (or a stock tag), and Add to cart. Rx items still add to the cart and need a prescription at checkout. */
 export function MedicineCard({ medicine: m }: { medicine: Medicine }) {
   const [box, setBox] = useState(false);
   const [busy, setBusy] = useState(false);
-  const stripId = medicineProductId(m);
+  const products = useMedicineProducts();
+  const strip = products?.get(m.slug);
+  const stripId = strip?.id ?? "";
   const wished = useWishlist((s) => s.ids.includes(stripId));
   const toggleWish = useWishlist((s) => s.toggle);
   const push = useToast((s) => s.push);
 
   const hasBox = m.stripsPerBox > 1 && m.stock === "in";
   const n = box && hasBox ? m.stripsPerBox : 1;
-  const price = m.price * n;
-  const mrp = m.mrp ? m.mrp * n : undefined;
+  // What is bought is the shop's real product; the built-in price shows until it has loaded.
+  const product = box && hasBox ? products?.get(`${m.slug}-box`) : strip;
+  const price = product?.price ?? m.price * n;
+  const mrp = product ? product.oldPrice : m.mrp ? m.mrp * n : undefined;
   const off = mrp && mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0;
   const unit = box && hasBox ? "box" : m.unit;
   const parts = m.strength ? m.strength : "";
@@ -40,9 +44,8 @@ export function MedicineCard({ medicine: m }: { medicine: Medicine }) {
     if (busy) return;
     const source = e.currentTarget.closest(".mc")?.querySelector("img, svg") ?? null; // read before the await: the event is gone after it
     setBusy(true);
-    await new Promise((r) => setTimeout(r, 450)); // the mock request takes a moment
-    const product = byId.get(medicineProductId(m, box && hasBox));
-    if (product) addToCartWithFeedback(product, { source });
+    if (product) await addToCartWithFeedback(product, { source });
+    else push("This medicine cannot be added right now. Please try again in a moment.", "error");
     setBusy(false);
   };
 
@@ -58,7 +61,7 @@ export function MedicineCard({ medicine: m }: { medicine: Medicine }) {
           {m.rx && <span className="mc-badge mc-rx">Rx</span>}
           {off > 0 && <span className="mc-badge mc-off">-{off}%</span>}
         </div>
-        <button type="button" className="mc-heart" aria-pressed={wished} aria-label={`${wished ? "Remove" : "Add"} ${m.brand} ${wished ? "from" : "to"} wishlist`} onClick={() => { if (!requireAuth({ type: "wishlist", productId: stripId })) return; toggleWish(stripId); push(wished ? "Removed from wishlist" : "Saved to wishlist"); }}>
+        <button type="button" className="mc-heart" aria-pressed={wished} aria-label={`${wished ? "Remove" : "Add"} ${m.brand} ${wished ? "from" : "to"} wishlist`} onClick={() => { if (!stripId || !requireAuth({ type: "wishlist", productId: stripId })) return; toggleWish(stripId); push(wished ? "Removed from wishlist" : "Saved to wishlist"); }}>
           <Heart size="1.0625rem" weight={wished ? "fill" : "regular"} aria-hidden="true" />
         </button>
       </div>

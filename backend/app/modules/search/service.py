@@ -46,6 +46,7 @@ def _hit(doc: dict[str, Any]) -> SearchHit:
         rating_count=int(doc.get("rating_count", 0)),
         sold_count=int(doc["sold_count"]),
         in_stock=bool(doc["in_stock"]),
+        default_variant_id=doc.get("default_variant_id"),
         is_medicine=bool(doc["is_medicine"]),
         needs_prescription=bool(doc.get("needs_prescription", False)),
         image_url=doc.get("image"),

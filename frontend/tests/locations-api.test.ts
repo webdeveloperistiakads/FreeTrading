@@ -43,8 +43,8 @@ describe("real locations API", () => {
     const { getDistricts } = await import("@/lib/api");
     const list = await getDistricts();
     expect(list.map((d) => d.name)).toEqual(["Dhaka", "Cumilla"]);
-    expect(list[0]).toEqual({ name: "Dhaka", isDhakaCity: true, areas: ["Uttara", "Dhanmondi"] });
-    expect(list[1]).toEqual({ name: "Cumilla", isDhakaCity: false, areas: ["Debidwar"] });
+    expect(list[0]).toEqual({ name: "Dhaka", isDhakaCity: true, areas: ["Uttara", "Dhanmondi"], id: "d2", divisionId: "v2", upazilaIds: { Uttara: "x", Dhanmondi: "y" } });
+    expect(list[1]).toEqual({ name: "Cumilla", isDhakaCity: false, areas: ["Debidwar"], id: "d1", divisionId: "v1", upazilaIds: { Debidwar: "u" } });
     expect(calls).toContain("/api/v1/locations/upazilas?district_id=d1");
     expect(calls).not.toContain("/api/v1/locations/upazilas?district_id=d2");
   });

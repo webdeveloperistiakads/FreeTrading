@@ -124,3 +124,29 @@ With local storage the signed link points at `PUT /uploads/dev-put/...` on the A
 (it fills itself from the database on the first search). `SEARCH_PROVIDER=meili` uses Meilisearch (`MEILI_URL`,
 `MEILI_MASTER_KEY`). The index is updated by a Celery task whenever a product changes, and rebuilt every night at 02:00.
 Synonyms live in `app/modules/search/synonyms.json`.
+
+## Cart, checkout and orders (Phase 4)
+
+Cart, checkout and orders need a logged in **customer**. A guest gets `401 login_required` (the site
+opens the log in pop-up), an expired login `401 token_expired`, another role `403 forbidden`.
+
+| Endpoint | What it does / errors |
+| --- | --- |
+| `GET /cart` | Lines grouped by shop, live prices, stock warnings, subtotal. |
+| `POST /cart/items {variant_id, qty}` | Adds or increases (1 to 10). `404 product_not_found`, `409 inactive`, `409 out_of_stock`, `400 quantity_limit`. |
+| `PATCH /cart/items/{id} {qty}` / `DELETE /cart/items/{id}` / `DELETE /cart` | Change, remove, empty. `404 cart_item_not_found`. |
+| `POST /checkout/quote {address_id or address, coupon_code?, item_ids?}` | `address` is `{district_id, upazila_id?, area}` or `{delivery_zone}` (estimate). Returns lines per shop, delivery fee, discount, total, `problems[]`, `can_place`. `400 cart_empty`. |
+| `POST /checkout/place {address_id, coupon_code?, note?, expected_total_poisha, item_ids?}` | **Idempotency-Key required.** `201` with the order number. `409 total_changed` (details.quote), `409 out_of_stock / inactive / needs_prescription / sold_out / flash_limit / coupon_invalid` (details.problems, details.quote). |
+| `GET /orders` | Newest first, cursor pagination. |
+| `GET /orders/{number}` | Items, seller orders, timeline, courier and tracking code once shipped. `404 order_not_found`. |
+| `POST /orders/{number}/cancel {reason, seller_order_number?}` | One parcel or all of them, only before the courier has them. `409 not_cancellable`. |
+| `GET /orders/{number}/invoice` | `{url}` a signed link to the PDF, valid 5 minutes; builds it if missing. `503 invoice_unavailable`. |
+| `POST /track {order_number, phone}` | Public, 10 per IP per 10 minutes. Timeline, courier, expected date. No name or address. Any wrong pair: `404 order_not_found`. |
+| `POST /admin/seller-orders/{number}/status {status, note?, courier_name?, tracking_code?}` | Admin only, audited. Moves a parcel until sellers and couriers can (Phase 5). `409 invalid_status_move`. |
+
+Rules: one delivery fee per order (Inside Dhaka Tk 60, Outside Dhaka Tk 120, from the address). A
+voucher never discounts the delivery fee. Cancelling a parcel removes its goods and discount from
+the order and from the cash to collect; the invoice is rebuilt under the same number. Stock is
+reserved when the order is placed, released on cancel or return, and deducted on delivery.
+Prescription medicine cannot be ordered until prescription approval exists.
+

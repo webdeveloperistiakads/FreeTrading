@@ -6,7 +6,8 @@ import { Check, Hash, MapPinLine, Package, WarningCircle } from "@phosphor-icons
 import { PageLoaderInline } from "@/components/loading/PageLoader";
 import { PhoneInput, SubmitButton, TextInput } from "@/components/forms";
 import { trackOrder as c } from "@/lib/content/footer-pages";
-import { BD_PHONE_RE, ORDER_ID_RE, lookupTracking, type TrackResult } from "@/lib/mock/tracking";
+import { BD_PHONE_RE, type TrackResult } from "@/lib/mock/tracking";
+import { lookupTracking, ORDER_ID_RE } from "@/lib/track";
 
 const PATH = "M16 130 C60 130 70 50 130 70 S210 130 260 60 S330 30 344 30";
 
@@ -44,18 +45,28 @@ export function TrackOrderView() {
   const [id, setId] = useState(sp.get("id") ?? "");
   const [errs, setErrs] = useState<{ phone?: string; id?: string }>({});
   const [state, setState] = useState<"empty" | "loading" | "found" | "missing">("empty");
-  const [res, setRes] = useState<TrackResult | null>(null);
+  const [parcels, setParcels] = useState<TrackResult[]>([]);
+  const [shown, setShown] = useState(0);
+  const [problem, setProblem] = useState<string | null>(null);
+  const res = parcels[shown] ?? null;
 
   const run = async (p: string, i: string) => {
     const e: typeof errs = {};
     if (!BD_PHONE_RE.test(p.trim())) e.phone = "Enter an 11 digit number starting with 01";
-    if (!ORDER_ID_RE.test(i.trim())) e.id = "Order IDs look like FT-24A7K9";
+    if (!ORDER_ID_RE.test(i.trim())) e.id = "Order IDs look like FT-261109-0042";
     setErrs(e);
     if (e.phone || e.id) return;
     setState("loading");
-    const r = await lookupTracking(p, i);
-    setRes(r);
-    setState(r ? "found" : "missing");
+    setProblem(null);
+    setShown(0);
+    try {
+      const r = await lookupTracking(p, i);
+      setParcels(r ?? []);
+      setState(r ? "found" : "missing");
+    } catch (error) {
+      setProblem((error as Error).message);
+      setState("missing");
+    }
   };
 
   useEffect(() => {
@@ -68,7 +79,7 @@ export function TrackOrderView() {
     <div className="grid items-start gap-6 lg:grid-cols-[26.25rem_1fr]">
       <form noValidate className="i-card grid gap-4" onSubmit={(e) => { e.preventDefault(); void run(phone, id); }}>
         <PhoneInput label={c.form.phoneLabel} required value={phone} onChange={setPhone} error={errs.phone} valid={!errs.phone && phone.length === 11} />
-        <TextInput label={c.form.idLabel} required icon={Hash} value={id} onChange={(e) => setId(e.target.value.toUpperCase())} placeholder="FT-24A7K9" error={errs.id} valid={!errs.id && ORDER_ID_RE.test(id.trim())} />
+        <TextInput label={c.form.idLabel} required icon={Hash} value={id} onChange={(e) => setId(e.target.value.toUpperCase())} placeholder="FT-261109-0042" error={errs.id} valid={!errs.id && ORDER_ID_RE.test(id.trim())} />
         <SubmitButton status={state === "loading" ? "loading" : "idle"} labels={{ idle: c.form.button, loading: "Tracking…" }} />
         <p className="text-[0.7812rem] text-muted">{c.form.helper}</p>
       </form>
@@ -88,12 +99,19 @@ export function TrackOrderView() {
           <div role="alert" className="grid min-h-[17.5rem] place-items-center text-center">
             <div>
               <span className="i-ico red mx-auto !size-14"><WarningCircle size="1.75rem" aria-hidden="true" /></span>
-              <p className="mt-4 max-w-[26rem] text-[0.9375rem] font-semibold">{c.form.notFound}</p>
+              <p className="mt-4 max-w-[26rem] text-[0.9375rem] font-semibold">{problem ?? c.form.notFound}</p>
             </div>
           </div>
         )}
         {state === "found" && res && (
           <div>
+            {parcels.length > 1 && (
+              <div role="group" aria-label="Parcel" className="mb-4 flex flex-wrap gap-2">
+                {parcels.map((_, i) => (
+                  <button key={i} type="button" aria-pressed={i === shown} onClick={() => setShown(i)} className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${i === shown ? "border-brand bg-brand-soft text-brand" : "border-line"}`}>Parcel {i + 1}</button>
+                ))}
+              </div>
+            )}
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="text-[0.7188rem] font-bold uppercase tracking-wider text-muted">Order {res.id} · {res.items} item{res.items > 1 ? "s" : ""}</div>

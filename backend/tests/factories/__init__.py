@@ -241,3 +241,98 @@ async def create_product(
     if ints:
         await service.update_product(product_id, **ints)
     return product_id
+
+
+# --------------------------------------------------------------------------- cart and orders
+@dataclass
+class Item:
+    """A product made for a test, with its only variant."""
+
+    product_id: uuid.UUID
+    variant_id: uuid.UUID
+    seller_id: uuid.UUID
+    price_poisha: int
+
+
+@dataclass
+class Shop:
+    """Two shops with one product each."""
+
+    first: Item
+    second: Item
+
+
+async def create_item(
+    session: AsyncSession,
+    *,
+    seller_id: uuid.UUID,
+    category_id: uuid.UUID,
+    name: str,
+    price_poisha: int = 100_000,
+    stock: int = 10,
+    **fields: object,
+) -> Item:
+    from app.modules.catalog.dependencies import build_catalog_service
+
+    product_id = await create_product(
+        session,
+        seller_id=seller_id,
+        category_id=category_id,
+        name=name,
+        price_poisha=price_poisha,
+        stock=stock,
+        **fields,  # type: ignore[arg-type]
+    )
+    variants = await build_catalog_service(session).variant_ids_for_product(product_id)
+    return Item(product_id, variants[0], seller_id, price_poisha)
+
+
+async def create_shop(session: AsyncSession, *, stock: int = 10) -> Shop:
+    """Kettle (Tk 650, shop one) and lamp (Tk 540, shop two), delivery zones included."""
+    from app.modules.shipping.repository import ShippingRepository
+    from app.modules.shipping.service import ShippingService
+
+    await ShippingService(ShippingRepository(session)).sync_default_zones()
+    one = await create_seller(session, "kettle-house")
+    two = await create_seller(session, "lamp-corner")
+    category = await create_category(session, "home-kitchen")
+    return Shop(
+        first=await create_item(
+            session,
+            seller_id=one,
+            category_id=category,
+            name="Steel kettle",
+            price_poisha=65_000,
+            stock=stock,
+        ),
+        second=await create_item(
+            session,
+            seller_id=two,
+            category_id=category,
+            name="Desk lamp",
+            price_poisha=54_000,
+            stock=stock,
+        ),
+    )
+
+
+async def create_address(session: AsyncSession, user_id: uuid.UUID, geo: Geo) -> uuid.UUID:
+    """A saved Inside Dhaka address."""
+    from app.modules.users.schemas import AddressIn
+
+    address = await users_service(session).add_address(
+        user_id, AddressIn.model_validate(address_payload(geo))
+    )
+    return address.id
+
+
+async def stock_of(session: AsyncSession, variant_id: uuid.UUID) -> tuple[int, int]:
+    """(stock, reserved) as the database holds them now."""
+    from sqlalchemy import text
+
+    row = (
+        await session.execute(
+            text("SELECT stock, reserved FROM product_variants WHERE id = :id"), {"id": variant_id}
+        )
+    ).one()
+    return int(row[0]), int(row[1])

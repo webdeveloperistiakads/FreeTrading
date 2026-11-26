@@ -20,8 +20,8 @@ export function AccountMenu() {
   const phone = user?.phone ? `+880 ${user.phone.slice(1, 5)} ${user.phone.slice(5)}` : "";
   useEffect(() => {
     setMounted(true);
-    void getMyOrders().then((o) => setOrders(o.length));
-  }, []);
+    if (user?.id) void getMyOrders().then((o) => setOrders(o.length));
+  }, [user?.id]);
   const first = name.split(" ")[0];
 
   return (

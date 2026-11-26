@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 
 const items = [
   ["My orders", "/account/orders"],
+  ["Invoices", "/account/invoices"],
   ["Returns & refunds", "/account/returns"],
   ["Wishlist", "/wishlist"],
   ["My reviews", "/account/reviews"],

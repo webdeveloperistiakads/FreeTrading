@@ -6,10 +6,10 @@ Phase: 3
 import uuid
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.promotions.models import Coupon, FlashSale, FlashSaleItem
+from app.modules.promotions.models import Coupon, CouponRedemption, FlashSale, FlashSaleItem
 
 
 class PromotionsRepository:
@@ -83,3 +83,50 @@ class PromotionsRepository:
         self.session.add(coupon)
         await self.session.flush()
         return coupon
+
+    async def lock_item(self, item_id: uuid.UUID) -> FlashSaleItem | None:
+        return (
+            await self.session.execute(
+                select(FlashSaleItem)
+                .where(FlashSaleItem.id == item_id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one_or_none()
+
+    async def lock_coupon(self, coupon_id: uuid.UUID) -> Coupon | None:
+        return (
+            await self.session.execute(
+                select(Coupon)
+                .where(Coupon.id == coupon_id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one_or_none()
+
+    async def count_redemptions(
+        self, coupon_id: uuid.UUID, user_id: uuid.UUID | None = None
+    ) -> int:
+        query = select(func.count()).where(CouponRedemption.coupon_id == coupon_id)
+        if user_id is not None:
+            query = query.where(CouponRedemption.user_id == user_id)
+        return int((await self.session.execute(query)).scalar_one())
+
+    async def add_redemption(self, redemption: CouponRedemption) -> None:
+        self.session.add(redemption)
+        await self.session.flush()
+
+    async def set_redemption_discount(self, order_id: uuid.UUID, discount_poisha: int) -> None:
+        row = (
+            await self.session.execute(
+                select(CouponRedemption).where(CouponRedemption.order_id == order_id)
+            )
+        ).scalar_one_or_none()
+        if row is not None:
+            row.discount_poisha = discount_poisha
+            await self.session.flush()
+
+    async def delete_redemption(self, order_id: uuid.UUID) -> None:
+        await self.session.execute(
+            delete(CouponRedemption).where(CouponRedemption.order_id == order_id)
+        )

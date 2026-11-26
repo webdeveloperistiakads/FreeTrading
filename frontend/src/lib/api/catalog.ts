@@ -60,6 +60,7 @@ function mapCard(p: Card | Hit | Detail): Product {
     tint: p.tint as Tint,
     images: images.length ? images : undefined,
     flash: flash ? { sold: flash.sold, left: flash.left, maxPerOrder: flash.max_per_order } : undefined,
+    defaultVariantId: p.default_variant_id ?? undefined,
     createdAt: "created_at" in p ? p.created_at : "",
   };
   seen.set(product.id, product);
@@ -236,4 +237,16 @@ export async function fetchSlugs(): Promise<{ products: string[]; categories: st
 export async function fetchFooterPage<T>(slug: string): Promise<T | null> {
   const page = await unwrap(api.GET("/api/v1/pages/{slug}", { params: { path: { slug } } }), true);
   return page ? (page.body as T) : null;
+}
+
+/** Every medicine in the shop (the pharmacy screens match them by slug). */
+export async function fetchMedicines(): Promise<Product[]> {
+  const out: Product[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = need(await unwrap(api.GET("/api/v1/products", { params: { query: { category: "medicine", limit: 100, cursor } } })));
+    out.push(...page.items.map(mapCard));
+    cursor = page.next_cursor ?? undefined;
+  } while (cursor);
+  return out;
 }

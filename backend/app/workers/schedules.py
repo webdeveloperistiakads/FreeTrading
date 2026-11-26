@@ -16,6 +16,7 @@ beat_schedule: dict[str, Any] = {
         "task": "search_index.reindex_all",
         "schedule": crontab(hour=2, minute=0),
     },
+    "expire-carts": {"task": "cart.expire", "schedule": crontab(hour=4, minute=0)},
     "cleanup-sessions": {
         "task": "maintenance.cleanup_sessions",
         "schedule": crontab(hour=3, minute=30),
@@ -24,6 +25,5 @@ beat_schedule: dict[str, Any] = {
     #     "task": "payouts.run_weekly",
     #     "schedule": crontab(day_of_week="sunday", hour=3, minute=0),
     # },
-    # "expire-carts": {"task": "cart.expire", "schedule": crontab(minute="*/30")},
     # "retry-failed-sms": {"task": "sms.retry_failed", "schedule": crontab(minute="*/5")},
 }

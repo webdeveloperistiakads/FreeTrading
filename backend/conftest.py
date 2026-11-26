@@ -121,11 +121,14 @@ def clock(monkeypatch: pytest.MonkeyPatch) -> Clock:
 @pytest.fixture(autouse=True)
 def task_calls(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[tuple[object, ...]]]:
     """Celery tasks that web requests queue are captured here instead of reaching a broker:
-    {"search_index": [(product_id,)], "images": [(key, base, product_id, variant_id, alt)]}."""
+    {"search_index": [(product_id,)], "images": [(key, base, product_id, variant_id, alt)],
+    "invoices": [(order_id,)]}."""
     from app.workers.tasks.images import process_uploaded_image
+    from app.workers.tasks.invoices import build_invoice_pdf
     from app.workers.tasks.search_index import update_product_index
 
-    calls: dict[str, list[tuple[object, ...]]] = {"search_index": [], "images": []}
+    calls: dict[str, list[tuple[object, ...]]] = {"search_index": [], "images": [], "invoices": []}
+    monkeypatch.setattr(build_invoice_pdf, "delay", lambda *a: calls["invoices"].append(a))
     monkeypatch.setattr(update_product_index, "delay", lambda *a: calls["search_index"].append(a))
     monkeypatch.setattr(process_uploaded_image, "delay", lambda *a: calls["images"].append(a))
     return calls
@@ -143,6 +146,18 @@ def fresh_search_and_storage() -> Iterator[None]:
     set_storage(MemoryStorage())
     yield
     set_storage(None)
+
+
+@pytest.fixture(autouse=True)
+def fake_pdf() -> Iterator[list[str]]:
+    """Never start a real PDF engine in tests. The HTML of every invoice lands in this list."""
+    from app.integrations.pdf import set_pdf_renderer
+    from app.integrations.pdf.fake import FakePdfRenderer
+
+    FakePdfRenderer.rendered.clear()
+    set_pdf_renderer(FakePdfRenderer())
+    yield FakePdfRenderer.rendered
+    set_pdf_renderer(None)
 
 
 @pytest.fixture(autouse=True)

@@ -16,7 +16,7 @@ import { Money, MoneyText } from "@/components/ui/money";
 import { Photo } from "@/components/ui/photo";
 import { FlashCountdown } from "@/components/countdown/FlashCountdown";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { Modal } from "@/components/ui/overlays";
+import { Modal, useToast } from "@/components/ui/overlays";
 import { QuantityStepper, StatusChip } from "@/components/ui/primitives";
 import { ArrowCounterClockwise, FeatureIcon, Lightning, MapPin, Money as MoneyIcon, Play, SealCheck, ShieldCheck, Star, Truck } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
@@ -156,20 +156,25 @@ export function ProductTop({ product, seller, flashEndsAt }: { product: Product;
   const off = discountPercent(product.price, product.oldPrice);
   const save = product.oldPrice ? product.oldPrice - product.price : 0;
 
-  const addToCart = () => add({ productId: product.id, variantId, qty }, limit);
+  const addToCart = () => add({ productId: product.id, variantId: variantId ?? product.defaultVariantId, qty }, limit);
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   // The mock request takes a moment, so the button shows the loader and keeps its width.
   const onAdd = async () => {
     setBusy("cart");
     await wait(250);
-    addToCartWithFeedback(product, { variantId, qty, source: document.querySelector("[data-fly-source]") });
+    await addToCartWithFeedback(product, { variantId, qty, source: document.querySelector("[data-fly-source]") });
     setBusy(null);
   };
   const onBuy = async () => {
     setBusy("buy");
     await wait(250);
     if (!requireAuth({ type: "buy_now", productId: product.id, variantId, qty, preview: { title: product.title, image: product.images?.[0], price: product.price } })) { setBusy(null); return; }
-    addToCart();
+    const result = await addToCart();
+    if (!result.ok) {
+      useToast.getState().push(result.message, "error");
+      setBusy(null);
+      return;
+    }
     router.push("/checkout");
   };
 

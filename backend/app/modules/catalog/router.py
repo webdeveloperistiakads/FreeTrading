@@ -15,7 +15,7 @@ from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.pagination import CursorPage
 from app.core.permissions import Role
-from app.core.storage_urls import verify_local_upload
+from app.core.storage_urls import verify_local_download, verify_local_upload
 from app.integrations.storage import get_storage
 from app.modules.auth.exceptions import Forbidden
 from app.modules.catalog.dependencies import CatalogSvc
@@ -164,3 +164,27 @@ async def dev_put(key: str, request: Request, type: str, expires: int, sig: str)
         raise InvalidImage("file_too_large", "The picture is bigger than 5 MB.")
     await get_storage().put(key, body, type)
     return Response(status_code=204)
+
+
+@uploads_router.get(
+    "/dev-get/{key:path}",
+    response_class=Response,
+    summary="Development only: serves a private file through a signed link when storage is local",
+)
+async def dev_get(key: str, name: str, expires: int, sig: str) -> Response:
+    if get_settings().STORAGE_BACKEND != "local":
+        raise AppError("not_found", "Not Found", 404)
+    if not verify_local_download(key, name, expires, sig):
+        raise AppError("invalid_signature", "This download link is not valid or has expired.", 403)
+    data = await get_storage().get(key)
+    if data is None:
+        raise AppError("not_found", "That file does not exist.", 404)
+    safe = "".join(c for c in name if c.isalnum() or c in "-_.") or "file"
+    return Response(
+        content=data,
+        media_type="application/pdf" if safe.endswith(".pdf") else "application/octet-stream",
+        headers={
+            "Content-Disposition": f'attachment; filename="{safe}"',
+            "Cache-Control": "private, no-store",
+        },
+    )

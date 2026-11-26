@@ -10,7 +10,7 @@ import asyncio
 from pathlib import Path
 
 from app.core.config import get_settings
-from app.core.storage_urls import sign_local_upload
+from app.core.storage_urls import sign_local_download, sign_local_upload
 from app.integrations.storage.base import Storage
 
 
@@ -45,3 +45,6 @@ class LocalStorage(Storage):
 
     async def get_url(self, key: str) -> str:
         return f"{get_settings().API_BASE_URL}/media/{key}"
+
+    async def presign_get(self, key: str, expires_seconds: int, filename: str) -> str:
+        return sign_local_download(key, filename, expires_seconds)

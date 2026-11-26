@@ -186,6 +186,12 @@ async def run(session: AsyncSession, data: dict[str, Any] | None = None) -> dict
     if items:
         await promotions.upsert_flash_sale(FLASH_TITLE, timedelta(days=FLASH_DAYS), items)
 
+    # the sample voucher the storefront mentions (demo data: Tk 100 off, once per person)
+    if await promotions.get_coupon("FREYA100") is None:
+        await promotions.create_coupon(
+            "FREYA100", "fixed", bdt_to_poisha(100), min_order_poisha=bdt_to_poisha(500)
+        )
+
     # home page and footer pages
     await content.replace_banners(
         "home_hero",

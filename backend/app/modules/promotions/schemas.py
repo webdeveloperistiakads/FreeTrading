@@ -23,6 +23,24 @@ class FlashPrice(BaseModel):
         return max(0, self.stock_limit - self.sold)
 
 
+class FlashOffer(BaseModel):
+    """The running flash sale offer of one variant, sold out or not."""
+
+    item_id: uuid.UUID
+    variant_id: uuid.UUID
+    sale_price_poisha: int
+    left: int
+    per_user_limit: int
+
+
+class CouponQuote(BaseModel):
+    coupon_id: uuid.UUID
+    code: str
+    discount_poisha: int
+    # The discount shared over the shops it applies to.
+    by_seller: dict[uuid.UUID, int]
+
+
 class FlashSaleOut(BaseModel):
     id: uuid.UUID
     title: str

@@ -50,3 +50,25 @@ def signed_upload_url(key: str, content_type: str, expires_seconds: int | None =
     return sign_local_upload(
         key, content_type, expires_seconds or get_settings().SIGNED_URL_SECONDS
     )
+
+
+def _sign_download(key: str, filename: str, expires: int) -> str:
+    secret = get_settings().JWT_SECRET.encode()
+    return hmac.new(secret, f"get|{key}|{filename}|{expires}".encode(), hashlib.sha256).hexdigest()
+
+
+def sign_local_download(key: str, filename: str, expires_seconds: int) -> str:
+    """Development only: a signed link to the API's own download endpoint."""
+    expires = int(time.time()) + expires_seconds
+    sig = _sign_download(key, filename, expires)
+    base = get_settings().API_BASE_URL.rstrip("/")
+    return (
+        f"{base}/api/v1/uploads/dev-get/{quote(key)}"
+        f"?name={quote(filename)}&expires={expires}&sig={sig}"
+    )
+
+
+def verify_local_download(key: str, filename: str, expires: int, sig: str) -> bool:
+    if expires < time.time():
+        return False
+    return hmac.compare_digest(_sign_download(key, filename, expires), sig)

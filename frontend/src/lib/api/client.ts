@@ -5,8 +5,10 @@
  *
  * Two jobs besides making calls:
  *  - copies the freya_csrf cookie into the X-CSRF-Token header on every call that changes data;
- *  - when the 15 minute login cookie ran out ("token_expired"), refreshes it once (all calls wait
- *    for the same refresh) and repeats the call, so the shopper never notices.
+ *  - when the 15 minute login ran out, refreshes it once (all calls wait for the same refresh) and
+ *    repeats the call, so the shopper never notices. The server says "token_expired", or, when the
+ *    browser already dropped the cookie, "not_logged_in" / "login_required" while the CSRF cookie
+ *    (which lives as long as the session) is still there.
  */
 import createClient, { type Middleware } from "openapi-fetch";
 import type { paths } from "./schema";
@@ -64,7 +66,9 @@ const sessionMiddleware: Middleware = {
     copies.delete(id);
     if (response.status !== 401 || !copy || new URL(request.url).pathname.includes("/auth/")) return undefined;
     const body = (await response.clone().json().catch(() => null)) as { error?: { code?: string } } | null;
-    if (body?.error?.code !== "token_expired" || !(await refreshSession())) return undefined;
+    const code = body?.error?.code;
+    const dropped = (code === "not_logged_in" || code === "login_required") && Boolean(readCookie(CSRF_COOKIE));
+    if ((code !== "token_expired" && !dropped) || !(await refreshSession())) return undefined;
     const token = readCookie(CSRF_COOKIE);
     if (token && !SAFE_METHODS.has(copy.method)) copy.headers.set("X-CSRF-Token", token);
     return fetch(copy);

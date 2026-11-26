@@ -11,8 +11,7 @@ import { Photo } from "@/components/ui/photo";
 import { Camera, GalleryIcon, PaperPlaneTilt } from "@/components/ui/icons";
 import { useAi, type AiMessage } from "@/components/ai/ai-store";
 import { cn } from "@/lib/utils";
-import type { Order, Product } from "@/types";
-import { trackOrder } from "@/lib/api";
+import type { Product } from "@/types";
 import { LiquidButton } from "@/components/ui/LiquidButton";
 import { addToCartWithFeedback } from "@/lib/cart-actions";
 
@@ -38,17 +37,10 @@ function Compare({ products }: { products: Product[] }) {
   );
 }
 
-function OrderCard({ id }: { id: string }) {
-  const [o, setO] = useState<Order | null>(null);
-  useEffect(() => {
-    void trackOrder("01712345678", id).then(setO);
-  }, [id]);
-  if (!o) return null;
+function OrderCard() {
   return (
     <div className="rounded-lg border border-line bg-surface p-3 text-xs">
-      <div className="font-bold">{o.id}</div>
-      <div className="text-muted">{o.courier ?? "Courier pending"} · {o.status.replace(/-/g, " ")}</div>
-      <div className="mt-1">Pay the rider <Money amount={o.codAmount} className="font-bold text-brand" /></div>
+      <Link href="/account/orders" className="font-semibold text-brand underline">See your orders</Link>
     </div>
   );
 }
@@ -91,7 +83,7 @@ function Bubble({ m, accent, size }: { m: AiMessage; accent: string; size: keyof
         {m.image && <Image unoptimized src={m.image} alt="Your photo" width={240} height={160} className="h-auto max-h-40 w-auto rounded-lg" />}
         {m.text && <p><TakaText>{m.text}</TakaText></p>}
         {m.reply?.productIds && m.reply.productIds.length > 0 && <Cards ids={m.reply.productIds} compare={m.reply.compare} accent={accent} />}
-        {m.reply?.orderId && <OrderCard id={m.reply.orderId} />}
+        {m.reply?.orderId && <OrderCard />}
       </div>
     </motion.div>
   );

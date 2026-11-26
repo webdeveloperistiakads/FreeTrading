@@ -28,12 +28,18 @@ export function runPending(): PendingResult | null {
   switch (a.type) {
     case "add_to_cart":
       if (a.productId) {
-        useCart.getState().add({ productId: a.productId, variantId: a.variantId, qty }, 99);
-        toast.pushRich({ title: "Added to cart", body: a.preview?.title, image: a.preview?.image, actions: [{ label: "View cart", href: "/cart", primary: true }, { label: "Keep shopping" }] });
+        void useCart.getState().add({ productId: a.productId, variantId: a.variantId, qty }).then((r) => {
+          if (!r.ok) toast.push(r.message, "error");
+          else toast.pushRich({ title: "Added to cart", body: a.preview?.title, image: a.preview?.image, actions: [{ label: "View cart", href: "/cart", primary: true }, { label: "Keep shopping" }] });
+        });
       }
       return { action: a, addedToCart: true };
     case "buy_now":
-      if (a.productId) useCart.getState().add({ productId: a.productId, variantId: a.variantId, qty }, 99);
+      if (a.productId) {
+        void useCart.getState().add({ productId: a.productId, variantId: a.variantId, qty }).then((r) => {
+          if (!r.ok) toast.push(r.message, "error");
+        });
+      }
       return { action: a, redirect: "/checkout" };
     case "checkout":
       return { action: a, redirect: "/checkout" };

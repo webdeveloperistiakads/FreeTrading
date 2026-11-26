@@ -86,6 +86,12 @@ class Settings(BaseSettings):
     INSIDE_DHAKA_FEE_POISHA: int = 6000
     OUTSIDE_DHAKA_FEE_POISHA: int = 12000
     DEFAULT_COMMISSION_BPS: int = 1000
+    # Written in the order SMS.
+    TRACK_URL: str = "freya.com.bd/track"
+    # auto = WeasyPrint when its system libraries are installed, else an installed Chrome or Edge
+    # (development on Windows). Or force: weasyprint, chromium, fake.
+    PDF_RENDERER: str = "auto"
+    CHROME_PATH: str = ""
 
     TIMEZONE: str = "Asia/Dhaka"
     CURRENCY: str = "BDT"

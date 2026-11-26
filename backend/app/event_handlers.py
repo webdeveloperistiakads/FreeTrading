@@ -8,7 +8,8 @@ def register_all() -> None:
     from app.modules.auth.events import register_event_handlers as auth
     from app.modules.catalog.events import register_event_handlers as catalog
     from app.modules.content.events import register_event_handlers as content
+    from app.modules.orders.events import register_event_handlers as orders
     from app.modules.search.events import register_event_handlers as search
 
-    for register in (auth, catalog, content, search):
+    for register in (auth, catalog, content, orders, search):
         register()

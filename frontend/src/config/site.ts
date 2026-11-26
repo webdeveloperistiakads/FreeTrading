@@ -24,10 +24,10 @@ export const placeholders = {
 export const FREE_DELIVERY_THRESHOLD: number | null = null;
 
 /**
- * Cart progress bar target: when the selected items reach this amount the cart shows "free delivery unlocked" and the
- * delivery fee is waived. Mock value for the preview (placeholder ৳[AMOUNT] until the client confirms the real one).
+ * Cart progress bar target (order amount that waives the delivery fee). null = off: the backend has no
+ * free-delivery rule yet, so the cart must not promise one. Set it only together with the backend rule.
  */
-export const FREE_DELIVERY_AT = 3000;
+export const FREE_DELIVERY_AT: number | null = null;
 
 export const site = {
   name: "Freya Trading",

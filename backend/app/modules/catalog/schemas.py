@@ -100,6 +100,8 @@ class ProductCard(BaseModel):
     is_medicine: bool
     needs_prescription: bool
     in_stock: bool
+    # What "Add to cart" adds when the shopper has not picked a variant.
+    default_variant_id: uuid.UUID | None = None
     image_url: str | None = None
     image_urls: list[str] = []
     flash: FlashInfo | None = None
@@ -214,3 +216,24 @@ class UploadConfirmOut(BaseModel):
     # What the processed files will be called: <base>-320.webp, <base>-800.webp, <base>-1600.webp.
     base_key: str
     main_key: str
+
+
+class SellableVariant(BaseModel):
+    """What cart and checkout need to know about one variant, read at this moment."""
+
+    variant_id: uuid.UUID
+    product_id: uuid.UUID
+    seller_id: uuid.UUID
+    product_name: str
+    product_slug: str
+    variant_name: str
+    sku: str
+    image_key: str | None
+    image_url: str | None
+    price_poisha: int
+    compare_at_price_poisha: int | None
+    available: int
+    # False when the variant, the product or the shop is switched off or removed.
+    active: bool
+    needs_prescription: bool
+    return_days: int

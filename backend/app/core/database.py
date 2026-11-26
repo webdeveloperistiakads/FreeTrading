@@ -75,6 +75,7 @@ async def get_db() -> AsyncIterator[AsyncSession]:
             await session.commit()
         except BaseException:
             await session.rollback()
+            await events.compensate()
             events.discard(collector)
             raise
         else:

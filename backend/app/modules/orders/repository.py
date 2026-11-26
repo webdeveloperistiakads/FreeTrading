@@ -1,11 +1,122 @@
 """All database queries for orders.
 
 Phase: 4
+
+Customer reads always filter by user_id inside the query.
 """
 
+import uuid
+from datetime import datetime
+
+from sqlalchemy import func, select, tuple_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.modules.orders.models import Order, OrderItem, OrderStatusEvent, SellerOrder
 
 
 class OrdersRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
+
+    async def try_add_order(self, order: Order) -> bool:
+        """Insert the order. False when its number is already taken (try another)."""
+        try:
+            async with self.session.begin_nested():
+                self.session.add(order)
+                await self.session.flush()
+        except IntegrityError as exc:
+            if "uq_orders_number" not in str(exc.orig):
+                raise
+            return False
+        return True
+
+    async def add_all(
+        self, rows: list[SellerOrder] | list[OrderItem] | list[OrderStatusEvent]
+    ) -> None:
+        self.session.add_all(rows)
+        await self.session.flush()
+
+    async def flush(self) -> None:
+        await self.session.flush()
+
+    async def get_for_user(
+        self, user_id: uuid.UUID, number: str, *, lock: bool = False
+    ) -> Order | None:
+        query = select(Order).where(Order.user_id == user_id, Order.number == number)
+        if lock:
+            query = query.with_for_update().execution_options(populate_existing=True)
+        return (await self.session.execute(query)).scalar_one_or_none()
+
+    async def get_by_id(self, order_id: uuid.UUID, *, lock: bool = False) -> Order | None:
+        query = select(Order).where(Order.id == order_id)
+        if lock:
+            query = query.with_for_update()
+        query = query.execution_options(populate_existing=True)
+        return (await self.session.execute(query)).scalar_one_or_none()
+
+    async def get_by_number(self, number: str) -> Order | None:
+        return (
+            await self.session.execute(select(Order).where(Order.number == number))
+        ).scalar_one_or_none()
+
+    async def seller_order_by_number(self, number: str) -> SellerOrder | None:
+        return (
+            await self.session.execute(select(SellerOrder).where(SellerOrder.number == number))
+        ).scalar_one_or_none()
+
+    async def seller_orders(self, order_ids: list[uuid.UUID]) -> list[SellerOrder]:
+        """In parcel order (-A, -B, ...)."""
+        if not order_ids:
+            return []
+        result = await self.session.execute(
+            select(SellerOrder)
+            .where(SellerOrder.order_id.in_(order_ids))
+            .order_by(func.length(SellerOrder.number), SellerOrder.number)
+            .execution_options(populate_existing=True)
+        )
+        return list(result.scalars())
+
+    async def items(self, seller_order_ids: list[uuid.UUID]) -> list[OrderItem]:
+        if not seller_order_ids:
+            return []
+        result = await self.session.execute(
+            select(OrderItem)
+            .where(OrderItem.seller_order_id.in_(seller_order_ids))
+            .order_by(OrderItem.created_at, OrderItem.sku)
+        )
+        return list(result.scalars())
+
+    async def events(self, seller_order_ids: list[uuid.UUID]) -> list[OrderStatusEvent]:
+        if not seller_order_ids:
+            return []
+        result = await self.session.execute(
+            select(OrderStatusEvent)
+            .where(OrderStatusEvent.seller_order_id.in_(seller_order_ids))
+            .order_by(OrderStatusEvent.created_at, OrderStatusEvent.id)
+        )
+        return list(result.scalars())
+
+    async def page_for_user(
+        self, user_id: uuid.UUID, after: tuple[datetime, uuid.UUID] | None, limit: int
+    ) -> list[Order]:
+        """Newest first."""
+        query = select(Order).where(Order.user_id == user_id)
+        if after is not None:
+            query = query.where(tuple_(Order.placed_at, Order.id) < after)
+        query = query.order_by(Order.placed_at.desc(), Order.id.desc()).limit(limit)
+        return list((await self.session.execute(query)).scalars())
+
+    async def flash_units(self, user_id: uuid.UUID, flash_item_id: uuid.UUID) -> int:
+        """Units of this flash offer the person has in orders that were not cancelled."""
+        query = (
+            select(func.coalesce(func.sum(OrderItem.qty), 0))
+            .join(SellerOrder, SellerOrder.id == OrderItem.seller_order_id)
+            .join(Order, Order.id == SellerOrder.order_id)
+            .where(
+                Order.user_id == user_id,
+                OrderItem.flash_sale_item_id == flash_item_id,
+                SellerOrder.status != "cancelled",
+            )
+        )
+        return int((await self.session.execute(query)).scalar_one())

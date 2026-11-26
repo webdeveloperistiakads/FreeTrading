@@ -350,9 +350,43 @@ class CatalogRepository:
         """SELECT ... FOR UPDATE: nobody else changes this stock until the transaction ends."""
         return (
             await self.session.execute(
-                select(ProductVariant).where(ProductVariant.id == variant_id).with_for_update()
+                select(ProductVariant)
+                .where(ProductVariant.id == variant_id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
             )
         ).scalar_one_or_none()
+
+    async def lock_variants(self, ids: list[uuid.UUID]) -> list[ProductVariant]:
+        """FOR UPDATE, always in id order so two checkouts cannot deadlock each other.
+
+        populate_existing: rows already loaded in this session are read again after the lock."""
+        if not ids:
+            return []
+        result = await self.session.execute(
+            select(ProductVariant)
+            .where(ProductVariant.id.in_(ids))
+            .order_by(ProductVariant.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return list(result.scalars())
+
+    async def products_by_ids_any(self, ids: list[uuid.UUID]) -> list[Product]:
+        """Any status, soft deleted included (the caller decides what is sellable)."""
+        if not ids:
+            return []
+        result = await self.session.execute(
+            select(Product).where(Product.id.in_(ids)).execution_options(populate_existing=True)
+        )
+        return list(result.scalars())
+
+    async def add_sold(self, product_id: uuid.UUID, qty: int) -> None:
+        await self.session.execute(
+            update(Product)
+            .where(Product.id == product_id)
+            .values(sold_count=Product.sold_count + qty)
+        )
 
     async def add_stock_movement(self, movement: StockMovement) -> None:
         self.session.add(movement)

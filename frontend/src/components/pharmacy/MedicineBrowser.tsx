@@ -12,10 +12,10 @@ import { MedicineRender } from "@/components/pharmacy/MedicinePack";
 import { MedicineCardSkeleton } from "@/components/pharmacy/MedicineCardSkeleton";
 import { MedicineSearch } from "@/components/pharmacy/MedicineSearch";
 import { PrescriptionUpload } from "@/components/pharmacy/PrescriptionUpload";
-import { medicineProductId, medicineProducts, medicines, type Condition, type MedicineCategory } from "@/mock/medicines";
+import { medicineProducts, medicines, type Condition, type MedicineCategory } from "@/mock/medicines";
 import "./pharmacy.css";
 
-const sales = new Map(medicineProducts.map((p) => [p.id, p.reviewCount]));
+const sales = new Map(medicineProducts.map((p) => [p.slug, p.reviewCount]));
 const PAGE = 12;
 
 export const conditions: { id: Condition | "all"; label: string; icon: React.ReactNode }[] = [
@@ -87,7 +87,7 @@ export function MedicinePage() {
         (!s || [m.brand, m.generic, m.manufacturer].some((x) => x.toLowerCase().includes(s))),
     );
     const by: Record<Sort, (a: (typeof out)[number], b: (typeof out)[number]) => number> = {
-      best: (a, b) => (sales.get(medicineProductId(b)) ?? 0) - (sales.get(medicineProductId(a)) ?? 0),
+      best: (a, b) => (sales.get(b.slug) ?? 0) - (sales.get(a.slug) ?? 0),
       "price-asc": (a, b) => a.price - b.price,
       "price-desc": (a, b) => b.price - a.price,
       name: (a, b) => a.brand.localeCompare(b.brand),

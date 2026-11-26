@@ -62,7 +62,7 @@ export const help = {
     { q: "Do I need to pay in advance?", a: "No. Every order on Freya Trading is cash on delivery. You only pay when the parcel is in your hands." },
     { q: "How much is delivery?", a: `Delivery costs ${money(fee.inside.fee)} inside Dhaka and ${money(fee.outside.fee)} outside Dhaka. The exact fee is shown at checkout before you place the order.` },
     { q: "How long does delivery take?", a: `Inside Dhaka: ${fee.inside.days}, and same day for orders placed before 4 PM where available. Outside Dhaka: ${fee.outside.days}.` },
-    { q: "How do I track my order?", a: "Go to Track your order and enter the phone number you used and your order ID (for example FT-24A7K9). You do not need an account." },
+    { q: "How do I track my order?", a: "Go to Track your order and enter the phone number you used and your order ID (for example FT-261109-0042). You do not need an account." },
     { q: "Can I cancel my order?", a: 'Yes, for free, until the seller hands it to the courier. Open your order and tap "Cancel order", or contact us with your order ID.' },
     { q: "How do I return an item?", a: "Open Returns & refunds, enter your order ID and choose the item. We pick it up for free. Most products have a 7-day return window, fashion has 14 days." },
     { q: "When will I get my refund?", a: "After the returned item passes our check: bKash or Nagad in 1 to 3 working days, bank transfer in 5 to 7 working days, Freya credit instantly." },
@@ -101,7 +101,7 @@ export const trackOrder = {
   meta: { ...care, path: "/track-order", kicker: "No login needed", kickerIcon: "MapPin", title: "Track your order", h1: "Track your order", accent: "order", lead: "Enter the phone number you ordered with and your order ID. You will see every step, from the seller to your door." } satisfies PageMeta,
   form: {
     phoneLabel: "Phone number (01XXXXXXXXX)",
-    idLabel: "Order ID (for example FT-24A7K9)",
+    idLabel: "Order ID (for example FT-261109-0042)",
     button: "Track order",
     helper: "Your order ID is in the confirmation SMS and on your invoice.",
     notFound: "We couldn't find that order. Check the phone number and order ID, or contact us.",

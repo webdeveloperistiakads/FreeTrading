@@ -24,6 +24,8 @@ PendingEvents = list[tuple[str, dict[str, Any]]]
 
 _handlers: dict[str, list[Handler]] = defaultdict(list)
 _collector: ContextVar[PendingEvents | None] = ContextVar("event_collector", default=None)
+Undo = Callable[[], Awaitable[None]]
+_undo: ContextVar[list[Undo] | None] = ContextVar("undo_steps", default=None)
 
 
 def subscribe(name: str, handler: Handler) -> None:
@@ -40,17 +42,41 @@ def start_collecting() -> PendingEvents:
     """Begin holding events until flush() or discard() (called by get_db)."""
     pending: PendingEvents = []
     _collector.set(pending)
+    _undo.set([])
     return pending
+
+
+def on_rollback(undo: Undo) -> None:
+    """Undo something outside the database (a Redis counter) if the transaction fails.
+
+    Outside a request this does nothing: the caller handles its own failures.
+    """
+    held = _undo.get()
+    if held is not None:
+        held.append(undo)
+
+
+async def compensate() -> None:
+    """Run the undo steps. Call after a rollback or a failed commit."""
+    held = _undo.get()
+    _undo.set(None)
+    for undo in reversed(held or []):
+        try:
+            await undo()
+        except Exception:
+            logger.exception("undo step failed")
 
 
 def discard(pending: PendingEvents) -> None:
     pending.clear()
     _collector.set(None)
+    _undo.set(None)
 
 
 async def flush(pending: PendingEvents) -> None:
     """Run the held events. Call only after the database commit succeeded."""
     _collector.set(None)
+    _undo.set(None)
     held = list(pending)
     pending.clear()
     for name, payload in held:

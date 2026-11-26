@@ -4,81 +4,179 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { CartItem } from "@/types";
 import type { Zone } from "@/lib/pricing";
+import { addCartItem, clearCart, fetchCart, removeCartItem, updateCartItem } from "@/lib/api/cart";
+import { fetchProductsByIds, isApiId } from "@/lib/api/catalog";
+import { useAuthStore } from "@/lib/auth/store";
+import { useToast } from "@/components/ui/overlays";
+
+/** A cart line is one variant. Old saved entries without a variant fall back to the product id. */
+export const lineKey = (i: Pick<CartItem, "productId" | "variantId">) => i.variantId ?? i.productId;
+
+export type CartResult = { ok: true } | { ok: false; message: string };
 
 interface CartState {
+  /** The server's cart (login needed). Not kept in the browser. */
   items: CartItem[];
+  /** "ready" once the server cart has arrived, or at once for a guest (an empty cart). */
+  status: "idle" | "loading" | "ready" | "error";
   /** "Saved for later" list (moved out of the cart, still in the browser). */
   saved: CartItem[];
-  /** Product ids the shopper unticked in the cart: they stay in the cart but are not checked out. */
+  /** Line keys the shopper unticked in the cart: they stay in the cart but are not checked out. */
   unselected: string[];
   /** A voucher code applied in the cart, carried over to checkout. */
   voucher: string | null;
-  add: (item: CartItem, maxQty?: number) => void;
-  setQty: (productId: string, qty: number) => void;
-  remove: (productId: string) => void;
-  removeMany: (productIds: string[]) => void;
-  /** Put an item back where it was (Undo). */
-  insertAt: (item: CartItem, index: number) => void;
-  clear: () => void;
-  saveForLater: (productId: string) => void;
-  moveToCart: (productId: string) => void;
-  removeSaved: (productId: string) => void;
-  toggleSelect: (productId: string) => void;
+  load: () => Promise<void>;
+  /** Forget the cart on this screen (log out). The server keeps it. */
+  reset: () => void;
+  add: (item: CartItem, maxQty?: number) => Promise<CartResult>;
+  setQty: (key: string, qty: number) => Promise<CartResult>;
+  remove: (key: string) => Promise<CartResult>;
+  removeMany: (keys: string[]) => Promise<CartResult>;
+  /** Put an item back (Undo). The server keeps its own order, so the place is not restored. */
+  insertAt: (item: CartItem, index: number) => Promise<CartResult>;
+  clear: () => Promise<CartResult>;
+  saveForLater: (key: string) => Promise<CartResult>;
+  moveToCart: (key: string) => Promise<CartResult>;
+  removeSaved: (key: string) => void;
+  toggleSelect: (key: string) => void;
   setAllSelected: (selected: boolean) => void;
   setVoucher: (code: string | null) => void;
 }
 
+/* Cart calls run one after another, so quick clicks cannot overtake each other. */
+let queue: Promise<unknown> = Promise.resolve();
+let waiting = 0;
+function enqueue<T>(job: () => Promise<T>): Promise<T> {
+  waiting += 1;
+  const run = queue.then(job).finally(() => {
+    waiting -= 1;
+  });
+  queue = run.catch(() => undefined);
+  return run;
+}
+/** Resolves when every cart change asked for so far has reached the server. */
+export const cartSettled = () => queue.then(() => undefined);
+
+const failure = (error: unknown): CartResult => ({ ok: false, message: error instanceof Error ? error.message : "Something went wrong." });
+
 export const useCart = create<CartState>()(
   persist(
-    (set) => ({
-      items: [],
-      saved: [],
-      unselected: [],
-      voucher: null,
-      add: (item, maxQty = 99) =>
-        set((s) => {
-          const found = s.items.find((i) => i.productId === item.productId && i.variantId === item.variantId);
-          if (found) {
-            return {
-              items: s.items.map((i) => (i === found ? { ...i, qty: Math.min(maxQty, i.qty + item.qty) } : i)),
-            };
+    (set, get) => {
+      /** Take the server's answer, unless newer changes are still on their way. */
+      const apply = (items: CartItem[]) => {
+        if (waiting <= 1) set({ items, status: "ready" });
+      };
+      /** One change: call the server; on failure say why and show what the server really has. */
+      const change = (job: () => Promise<CartItem[] | null>, quiet = false): Promise<CartResult> =>
+        enqueue(async () => {
+          try {
+            const items = await job();
+            if (items) apply(items);
+            return { ok: true } as CartResult;
+          } catch (error) {
+            try {
+              set({ items: await fetchCart(), status: "ready" });
+            } catch {
+              /* offline: keep what is on screen */
+            }
+            const result = failure(error);
+            if (!quiet && !result.ok) useToast.getState().push(result.message, "error");
+            return result;
           }
-          return { items: [...s.items, { ...item, qty: Math.min(maxQty, item.qty) }] };
-        }),
-      setQty: (productId, qty) =>
-        set((s) => ({ items: s.items.map((i) => (i.productId === productId ? { ...i, qty: Math.max(1, qty) } : i)) })),
-      remove: (productId) => set((s) => ({ items: s.items.filter((i) => i.productId !== productId) })),
-      removeMany: (ids) => set((s) => ({ items: s.items.filter((i) => !ids.includes(i.productId)), unselected: s.unselected.filter((u) => !ids.includes(u)) })),
-      insertAt: (item, index) =>
-        set((s) => {
-          if (s.items.some((i) => i.productId === item.productId)) return s;
-          const items = [...s.items];
-          items.splice(Math.min(index, items.length), 0, item);
-          return { items };
-        }),
-      clear: () => set({ items: [], unselected: [], voucher: null }),
-      saveForLater: (productId) =>
-        set((s) => {
-          const it = s.items.find((i) => i.productId === productId);
-          if (!it) return s;
-          return { items: s.items.filter((i) => i !== it), saved: [it, ...s.saved.filter((x) => x.productId !== productId)] };
-        }),
-      moveToCart: (productId) =>
-        set((s) => {
-          const it = s.saved.find((i) => i.productId === productId);
-          if (!it) return s;
-          const inCart = s.items.some((i) => i.productId === productId);
-          return { saved: s.saved.filter((i) => i !== it), items: inCart ? s.items : [...s.items, it], unselected: s.unselected.filter((u) => u !== productId) };
-        }),
-      removeSaved: (productId) => set((s) => ({ saved: s.saved.filter((i) => i.productId !== productId) })),
-      toggleSelect: (productId) =>
-        set((s) => ({ unselected: s.unselected.includes(productId) ? s.unselected.filter((u) => u !== productId) : [...s.unselected, productId] })),
-      setAllSelected: (selected) => set((s) => ({ unselected: selected ? [] : s.items.map((i) => i.productId) })),
-      setVoucher: (voucher) => set({ voucher }),
-    }),
-    { name: "ft-cart", partialize: (s) => ({ items: s.items, saved: s.saved, unselected: s.unselected, voucher: s.voucher }) },
+        });
+      const find = (key: string) => get().items.find((i) => lineKey(i) === key);
+      /** The variant to add: the chosen one, or the product's default (looked up when unknown). */
+      const variantOf = async (item: CartItem): Promise<string> => {
+        if (item.variantId && isApiId(item.variantId)) return item.variantId;
+        if (isApiId(item.productId)) {
+          const [product] = await fetchProductsByIds([item.productId]);
+          if (product?.defaultVariantId) return product.defaultVariantId;
+        }
+        throw new Error("This product cannot be added to the cart right now.");
+      };
+
+      return {
+        items: [],
+        status: "idle",
+        saved: [],
+        unselected: [],
+        voucher: null,
+        load: () =>
+          enqueue(async () => {
+            set((s) => ({ status: s.status === "ready" ? "ready" : "loading" }));
+            try {
+              set({ items: await fetchCart(), status: "ready" });
+            } catch (error) {
+              console.warn("The cart could not be loaded", error);
+              set({ status: "error" });
+            }
+          }),
+        reset: () => set({ items: [], status: "ready" }),
+        add: (item) => change(async () => addCartItem(await variantOf(item), item.qty), true),
+        setQty: (key, qty) => {
+          const next = Math.max(1, qty);
+          set((s) => ({ items: s.items.map((i) => (lineKey(i) === key ? { ...i, qty: next } : i)) }));
+          return change(async () => {
+            const found = find(key);
+            return found?.line ? updateCartItem(found.line.itemId, next) : null;
+          });
+        },
+        remove: (key) => {
+          const found = find(key);
+          set((s) => ({ items: s.items.filter((i) => lineKey(i) !== key), unselected: s.unselected.filter((u) => u !== key) }));
+          return change(async () => (found?.line ? removeCartItem(found.line.itemId) : null));
+        },
+        removeMany: async (keys) => {
+          const results = await Promise.all(keys.map((key) => get().remove(key)));
+          return results.find((r) => !r.ok) ?? { ok: true };
+        },
+        insertAt: (item) => change(async () => addCartItem(await variantOf(item), item.qty)),
+        clear: () => {
+          set({ items: [], unselected: [], voucher: null });
+          return change(clearCart);
+        },
+        saveForLater: async (key) => {
+          const it = find(key);
+          if (!it) return { ok: true };
+          const result = await get().remove(key);
+          if (result.ok) set((s) => ({ saved: [it, ...s.saved.filter((x) => lineKey(x) !== key)] }));
+          return result;
+        },
+        moveToCart: async (key) => {
+          const it = get().saved.find((i) => lineKey(i) === key);
+          if (!it) return { ok: true };
+          const result = await get().insertAt(it, 0);
+          if (result.ok) set((s) => ({ saved: s.saved.filter((i) => lineKey(i) !== key), unselected: s.unselected.filter((u) => u !== key) }));
+          return result;
+        },
+        removeSaved: (key) => set((s) => ({ saved: s.saved.filter((i) => lineKey(i) !== key) })),
+        toggleSelect: (key) =>
+          set((s) => ({ unselected: s.unselected.includes(key) ? s.unselected.filter((u) => u !== key) : [...s.unselected, key] })),
+        setAllSelected: (selected) => set((s) => ({ unselected: selected ? [] : s.items.map(lineKey) })),
+        setVoucher: (voucher) => set({ voucher }),
+      };
+    },
+    {
+      name: "ft-cart",
+      version: 1,
+      // Version 0 kept the whole cart here with made-up ids: only the voucher carries over.
+      migrate: (old) => ({ saved: [], unselected: [], voucher: (old as { voucher?: string | null } | undefined)?.voucher ?? null }),
+      partialize: (s) => ({ saved: s.saved, unselected: s.unselected, voucher: s.voucher }),
+    },
   ),
 );
+
+// The cart follows the login: load it when someone logs in, forget it when they log out.
+if (typeof window !== "undefined") {
+  useAuthStore.subscribe((now, before) => {
+    if (now.status === before.status && now.user?.id === before.user?.id) return;
+    if (now.user) void useCart.getState().load();
+    else if (now.status === "guest") useCart.getState().reset();
+  });
+  const { user, status } = useAuthStore.getState();
+  if (user) void useCart.getState().load();
+  else if (status === "guest") useCart.getState().reset();
+}
 
 interface WishlistState {
   ids: string[];

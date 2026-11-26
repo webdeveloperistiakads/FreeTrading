@@ -53,6 +53,21 @@ class LocationsService:
             raise DistrictNotFound(district_id)
         return items
 
+    async def place_names(
+        self, division_id: uuid.UUID, district_id: uuid.UUID, upazila_id: uuid.UUID | None
+    ) -> tuple[str, str, str | None]:
+        """English names (division, district, upazila) for an order's address snapshot."""
+        district = await self.repo.get_district(district_id)
+        if district is None:
+            raise DistrictNotFound(district_id)
+        division = next((d for d in await self.list_divisions() if d.id == division_id), None)
+        upazila = await self.repo.get_upazila(upazila_id) if upazila_id else None
+        return (
+            division.name_en if division else "",
+            district.name_en,
+            upazila.name_en if upazila else None,
+        )
+
     async def list_areas(self, upazila_id: uuid.UUID | None = None) -> list[AreaOut]:
         """Active neighbourhoods: all of them, or those under one upazila / city corporation."""
         items = await self._areas(upazila_id)

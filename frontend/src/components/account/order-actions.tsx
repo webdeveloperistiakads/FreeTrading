@@ -3,9 +3,8 @@
 import { ArrowCounterClockwise, DotsThree, DownloadSimple, Trash, Truck } from "@/components/ui/icons";
 import { Dropdown, DropdownItem, DropdownSeparator } from "@/components/ui/dropdown";
 import { useToast } from "@/components/ui/overlays";
-import { downloadInvoicePdf } from "@/lib/invoice/download";
+import { downloadServerInvoice, fetchOrder } from "@/lib/api/orders";
 import { useCart } from "@/lib/stores";
-import { getInvoiceByOrderId } from "@/store/orders";
 import type { Order } from "@/types";
 
 /** The "more" menu of an order row: track, download the invoice, buy again, cancel. It flips upward near the bottom of the screen. */
@@ -14,25 +13,24 @@ export function OrderActions({ order, canCancel, onCancel }: { order: Order; can
   const add = useCart((s) => s.add);
 
   const download = async () => {
-    const inv = await getInvoiceByOrderId(order.id);
-    if (!inv) {
-      push("This sample order has no invoice yet", "error");
-      return;
-    }
     try {
-      await downloadInvoicePdf(inv);
-    } catch {
-      push("Could not create the PDF. Please try again.", "error");
+      await downloadServerInvoice(order.id);
+    } catch (error) {
+      push(error instanceof Error ? error.message : "Could not get the invoice. Please try again.", "error");
     }
   };
-  const buyAgain = () => {
-    const items = order.items ?? [];
-    if (items.length === 0) {
-      push("These items are no longer available", "error");
-      return;
+  const buyAgain = async () => {
+    try {
+      const detail = await fetchOrder(order.id);
+      const items = detail.seller_orders.flatMap((p) => p.items);
+      const results = await Promise.all(items.map((i) => add({ productId: i.product_id, variantId: i.variant_id, qty: i.qty })));
+      const failed = results.filter((r) => !r.ok);
+      if (failed.length === items.length) push("These items are not available right now", "error");
+      else if (failed.length) push("Some items were added. Others are not available.", "error");
+      else push("Added to your cart");
+    } catch (error) {
+      push(error instanceof Error ? error.message : "Could not add the items.", "error");
     }
-    items.forEach((i) => add({ productId: i.productId, qty: i.qty }));
-    push(`Added ${items.reduce((n, i) => n + i.qty, 0)} item${items.length > 1 || items[0]!.qty > 1 ? "s" : ""} to your cart`);
   };
 
   return (
@@ -48,7 +46,7 @@ export function OrderActions({ order, canCancel, onCancel }: { order: Order; can
     >
       <DropdownItem href={`/track?id=${encodeURIComponent(order.id)}`} icon={<Truck size="1rem" />} label="Track order" />
       <DropdownItem icon={<DownloadSimple size="1rem" />} label="Download invoice" onSelect={() => void download()} />
-      <DropdownItem icon={<ArrowCounterClockwise size="1rem" />} label="Buy again" onSelect={buyAgain} />
+      <DropdownItem icon={<ArrowCounterClockwise size="1rem" />} label="Buy again" onSelect={() => void buyAgain()} />
       <DropdownSeparator />
       <DropdownItem danger icon={<Trash size="1rem" />} label="Cancel order" disabled={!canCancel} onSelect={onCancel} />
     </Dropdown>

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { InvoicesView } from "@/components/account/invoices-view";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/primitives";
 
@@ -17,6 +18,7 @@ export function generateStaticParams() {
 
 export default async function AccountSectionPage({ params }: { params: Promise<{ section: string }> }) {
   const { section } = await params;
+  if (section === "invoices") return <InvoicesView />;
   const s = sections[section];
   if (!s) notFound();
   return (

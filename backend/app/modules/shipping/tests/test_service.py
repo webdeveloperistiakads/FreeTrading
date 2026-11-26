@@ -27,3 +27,22 @@ async def test_zone_key_for() -> None:
     service = ShippingService(None)  # type: ignore[arg-type]
     assert await service.zone_key_for(True) == INSIDE_DHAKA
     assert await service.zone_key_for(False) == OUTSIDE_DHAKA
+
+
+async def test_one_fee_per_order_with_a_fallback(db_session: AsyncSession) -> None:
+    import uuid
+
+    service = ShippingService(ShippingRepository(db_session))
+    shops = [uuid.uuid4(), uuid.uuid4()]
+    # before the zones are saved the fees come from settings
+    assert await service.order_delivery_fee(INSIDE_DHAKA, shops) == 6000
+    await service.sync_default_zones()
+    assert await service.order_delivery_fee(OUTSIDE_DHAKA, shops) == 12000
+    assert await service.order_delivery_fee(OUTSIDE_DHAKA, []) == 0
+    with pytest.raises(UnknownDeliveryZone):
+        await service.order_delivery_fee("mars", shops)
+    zone = await service.repo.get_zone(INSIDE_DHAKA)
+    assert zone is not None
+    zone.is_active = False  # switched off on purpose: no fallback
+    with pytest.raises(UnknownDeliveryZone):
+        await service.order_delivery_fee(INSIDE_DHAKA, shops)

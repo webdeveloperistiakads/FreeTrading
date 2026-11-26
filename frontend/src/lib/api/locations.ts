@@ -11,17 +11,20 @@ async function load(): Promise<District[]> {
   // Dhaka offers its neighbourhoods (Uttara, Mirpur ...) from /locations/areas, like the mock list.
   const dhakaAreas = await api.GET("/api/v1/locations/areas");
   const neighbourhoods = dhakaAreas.data?.items.map((a) => a.name) ?? [];
+  const neighbourhoodIds = Object.fromEntries((dhakaAreas.data?.items ?? []).map((a) => [a.name, a.upazila_id]));
 
   const withAreas = await Promise.all(
     districts.data.items.map(async (d) => {
       const isDhaka = d.name_en === "Dhaka";
       let areas = isDhaka ? neighbourhoods : [];
+      let upazilaIds: Record<string, string> = isDhaka ? neighbourhoodIds : {};
       if (areas.length === 0) {
         const res = await api.GET("/api/v1/locations/upazilas", { params: { query: { district_id: d.id } } });
         if (res.error || !res.data) throw toApiError(res.error, res.response.status);
         areas = res.data.items.map((u) => u.name_en);
+        upazilaIds = Object.fromEntries(res.data.items.map((u) => [u.name_en, u.id]));
       }
-      return { name: d.name_en, isDhakaCity: d.is_inside_dhaka || isDhaka, areas } satisfies District;
+      return { name: d.name_en, isDhakaCity: d.is_inside_dhaka || isDhaka, areas, id: d.id, divisionId: d.division_id, upazilaIds } satisfies District;
     }),
   );
   // Dhaka first, like the mock list, then A to Z.

@@ -81,7 +81,7 @@ export function InvoiceSheet({ invoice: inv, grandTotal }: { invoice: InvoiceDoc
               <strong>{inv.seller.name}{inv.seller.moreSellers > 0 && ` + ${inv.seller.moreSellers} more`}</strong><br />
               {inv.seller.kyc ? "KYC-verified seller" : "Seller"} · ID {inv.seller.sellerId}<br />
               {inv.seller.area}<br />
-              Courier: {inv.seller.courier} · {inv.seller.parcels} parcel{inv.seller.parcels === 1 ? "" : "s"}
+              Courier: {inv.seller.courier || "after packing"} · {inv.seller.parcels} parcel{inv.seller.parcels === 1 ? "" : "s"}
             </p>
           </div>
         </div>

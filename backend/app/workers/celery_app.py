@@ -3,11 +3,23 @@
 Phase: 1
 """
 
-from celery import Celery
+from typing import Any
+
+from celery import Celery, signals
 
 from app.core.config import get_settings
+from app.core.logging import configure_logging, configure_sentry
 
 settings = get_settings()
+
+
+@signals.setup_logging.connect
+def _worker_logging(**_: Any) -> None:
+    """The worker logs like the API (JSON with the extra fields, secrets and phone numbers
+    masked), so in development the fake SMS provider's text, with the code, can be read."""
+    configure_logging(settings.DEBUG)
+    configure_sentry(settings.SENTRY_DSN, settings.ENV)
+
 
 celery_app = Celery(
     "freya",
@@ -16,6 +28,7 @@ celery_app = Celery(
     include=[
         "app.workers.tasks",
         "app.workers.tasks.sms",
+        "app.workers.tasks.carts",
         "app.workers.tasks.couriers",
         "app.workers.tasks.images",
         "app.workers.tasks.invoices",
@@ -30,6 +43,9 @@ celery_app.conf.update(
     accept_content=["json"],
     timezone=settings.TIMEZONE,
     enable_utc=True,
+    # A web request that queues a task must not hang when the broker is unreachable.
+    task_publish_retry_policy={"max_retries": 1, "interval_start": 0, "interval_step": 0.2},
+    broker_transport_options={"socket_connect_timeout": 2},
 )
 
 from app.workers.schedules import beat_schedule  # noqa: E402

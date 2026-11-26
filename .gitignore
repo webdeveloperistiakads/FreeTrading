@@ -1,7 +1,7 @@
 node_modules/
 .next/
 .next-dev/
-.next-check2/
+.next-check*/
 out/
 release/
 npm-cache/
@@ -20,6 +20,5 @@ npm-cache/
 !/doc/assets/homepage-release/README.md
 
 # verification builds (scripts/check-routes.mjs, scripts/screenshots.mjs)
-.next-check/
 /frontend/screenshots/
 /.perf/

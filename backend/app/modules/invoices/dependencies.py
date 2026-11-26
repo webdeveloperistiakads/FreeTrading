@@ -8,5 +8,5 @@ from app.modules.invoices.repository import InvoicesRepository
 from app.modules.invoices.service import InvoicesService
 
 
-def get_invoices_service(session: DbSession) -> InvoicesService:
+def build_invoices_service(session: DbSession) -> InvoicesService:
     return InvoicesService(InvoicesRepository(session))

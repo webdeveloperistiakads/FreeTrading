@@ -4,7 +4,7 @@ import type { CartItem, Product, Voucher } from "@/types";
 
 export const isDhakaCity = (district: string) => district.trim().toLowerCase() === "dhaka";
 
-/** ৳60 inside Dhaka city, ৳120 outside, per parcel. */
+/** ৳60 inside Dhaka, ৳120 outside, once per order (the backend's rule). */
 export const deliveryFee = (district: string) => (isDhakaCity(district) ? site.deliveryFee.dhaka : site.deliveryFee.outside);
 
 /** The two delivery areas the shopper can choose between. */
@@ -37,8 +37,10 @@ export function etaRange(districtOrZone: string, from: Date = new Date()): strin
 /** Flash-sale stock bar: sold / (sold + left), as a 0–100 percentage. */
 export const stockPercent = (sold: number, left: number) => (sold + left === 0 ? 0 : Math.round((sold / (sold + left)) * 100));
 
-/** Max quantity a customer can order of a product (flash-sale limit, otherwise stock-free 99). */
-export const maxQty = (p: Pick<Product, "flash">) => (p.flash ? Math.min(p.flash.maxPerOrder, p.flash.left) : 99);
+/** The most of one item an order may hold. */
+export const MAX_LINE_QTY = 10;
+/** Max quantity a customer can order of a product (flash-sale limit, otherwise 10). */
+export const maxQty = (p: Pick<Product, "flash">) => (p.flash ? Math.min(p.flash.maxPerOrder, p.flash.left, MAX_LINE_QTY) : MAX_LINE_QTY);
 
 export interface CartLine {
   item: CartItem;
@@ -56,11 +58,12 @@ export interface Parcel {
 export function splitParcels(lines: CartLine[], zoneOrDistrict: string): Parcel[] {
   const bySeller = new Map<string, CartLine[]>();
   for (const l of lines) bySeller.set(l.product.sellerSlug, [...(bySeller.get(l.product.sellerSlug) ?? []), l]);
-  return [...bySeller.entries()].map(([sellerSlug, ls]) => ({
+  // One delivery fee per order: it is counted on the first parcel only.
+  return [...bySeller.entries()].map(([sellerSlug, ls], i) => ({
     sellerSlug,
     lines: ls,
     subtotal: ls.reduce((s, l) => s + l.product.price * l.item.qty, 0),
-    delivery: feeFor(zoneOrDistrict),
+    delivery: i === 0 ? feeFor(zoneOrDistrict) : 0,
   }));
 }
 
@@ -95,7 +98,7 @@ export function totals(parcels: Parcel[], voucher?: Voucher): Totals {
   if (voucher?.kind === "flat") discount = Math.min(voucher.amount ?? 0, items);
   if (voucher?.kind === "free-delivery") discount = delivery;
   // Reaching the free-delivery target waives the fee, on top of a flat voucher.
-  else if (items >= FREE_DELIVERY_AT && delivery > 0) discount += delivery;
+  else if (FREE_DELIVERY_AT !== null && items >= FREE_DELIVERY_AT && delivery > 0) discount += delivery;
   return { items, delivery, discount, total: items + delivery - discount, parcels: parcels.length };
 }
 

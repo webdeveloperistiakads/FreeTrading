@@ -1,9 +1,9 @@
 # Freya Trading API
 
 The Python backend for Freya Trading. Frontend: [`../frontend`](../frontend) (Next.js).
-Phase 1 (foundation) is built: settings, database, errors, logging, Sentry, rate limit, cache,
-idempotency, events, the foundation tables, and the public `/api/v1/locations` endpoints. Business
-logic arrives phase by phase (see `docs/architecture.md`).
+Built so far: the foundation (Phase 1), accounts (Phase 2), catalog, search and content (Phase 3),
+and cart, checkout, orders, cash on delivery and invoices (Phase 4). The rest arrives phase by phase
+(see `docs/architecture.md`).
 
 ## Stack
 
@@ -44,6 +44,16 @@ Redis, Meilisearch and MinIO are optional here. The app starts without them, `/h
 reports them as `down` (and returns 503 while Redis or the database is down), the fake SMS, email
 and courier providers still work, and the tests use fakes. Without `make`, run the commands from
 the `Makefile` directly (for example `uv run pytest`).
+
+### Orders without Docker
+
+- **Redis** is needed for log in codes, so for a full order by hand run a Redis (or a compatible
+  server) on `localhost:6379`. On Windows set `REDIS_URL=redis://127.0.0.1:6379/0` (and the two
+  `CELERY_*` URLs the same way): `localhost` can be slower than the 1 second connect timeout.
+- **Worker** (SMS, invoice PDFs): `uv run celery -A app.workers.celery_app worker -P solo --loglevel=info`.
+  The fake SMS provider's text, including the log in code, appears in this log.
+- **Invoice PDFs**: Docker uses WeasyPrint. On Windows without its libraries, development falls back
+  to an installed Chrome or Edge (`PDF_RENDERER`, `CHROME_PATH` in `.env`).
 
 ## Staging
 

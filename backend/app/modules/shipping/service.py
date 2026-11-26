@@ -3,6 +3,8 @@
 Phase: 1
 """
 
+import uuid
+
 from app.core.config import get_settings
 from app.modules.shipping.exceptions import UnknownDeliveryZone
 from app.modules.shipping.repository import ShippingRepository
@@ -33,6 +35,23 @@ class ShippingService:
         if zone is None or not zone.is_active:
             raise UnknownDeliveryZone(zone_key)
         return zone.fee_poisha
+
+    async def order_delivery_fee(self, zone_key: str, seller_ids: list[uuid.UUID]) -> int:
+        """The delivery fee of one order. Today: one flat fee per order, by zone. seller_ids is
+        here so the rule can become "per shop" later without changing checkout."""
+        if not seller_ids:
+            return 0
+        try:
+            return await self.fee_poisha(zone_key)
+        except UnknownDeliveryZone:
+            settings = get_settings()
+            fallback = {
+                INSIDE_DHAKA: settings.INSIDE_DHAKA_FEE_POISHA,
+                OUTSIDE_DHAKA: settings.OUTSIDE_DHAKA_FEE_POISHA,
+            }
+            if zone_key not in fallback or await self.repo.get_zone(zone_key) is not None:
+                raise
+            return fallback[zone_key]
 
     async def zone_key_for(self, inside_dhaka: bool) -> str:
         return INSIDE_DHAKA if inside_dhaka else OUTSIDE_DHAKA

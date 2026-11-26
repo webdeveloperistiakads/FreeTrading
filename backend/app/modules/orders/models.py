@@ -1,6 +1,162 @@
-"""SQLAlchemy tables for orders.
+"""SQLAlchemy tables for orders: orders, seller_orders, order_items, order_status_events.
 
 Phase: 4
+
+An order is what the customer placed. It is split into one seller order per shop; each seller order
+moves through the state machine on its own. Names, prices, pictures and the address are copied
+(snapshots) so later changes to a product or an address never change an old order.
 """
 
-from app.core.database import Base  # noqa: F401
+import uuid
+from datetime import datetime
+
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    false,
+    func,
+)
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.core.database import Base, IdTimestampMixin
+from app.modules.orders.state_machine import ACTOR_TYPES, ORDER_STATUSES, SELLER_ORDER_STATUSES
+
+PAYMENT_STATUSES = ("unpaid", "paid", "refunded")
+
+
+def _one_of(column: str, values: tuple[str, ...]) -> str:
+    return f"{column} IN ({', '.join(repr(v) for v in values)})"
+
+
+class Order(IdTimestampMixin, Base):
+    __tablename__ = "orders"
+    __table_args__ = (
+        CheckConstraint(_one_of("status", ORDER_STATUSES), name="status"),
+        CheckConstraint("payment_method IN ('cod')", name="payment_method"),
+        CheckConstraint(_one_of("payment_status", PAYMENT_STATUSES), name="payment_status"),
+        CheckConstraint("total_poisha >= 0", name="total_not_negative"),
+        Index("ix_orders_user_placed", "user_id", "placed_at", "id"),
+    )
+
+    number: Mapped[str] = mapped_column(String(24), nullable=False, unique=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True
+    )
+    status: Mapped[str] = mapped_column(
+        String(24), nullable=False, server_default="pending", index=True
+    )
+    subtotal_poisha: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    delivery_fee_poisha: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    discount_poisha: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")
+    total_poisha: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    coupon_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("coupons.id"), index=True
+    )
+    payment_method: Mapped[str] = mapped_column(String(8), nullable=False, server_default="cod")
+    payment_status: Mapped[str] = mapped_column(
+        String(10), nullable=False, server_default="unpaid", index=True
+    )
+    # shipping address snapshot
+    ship_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    ship_phone: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    ship_division: Mapped[str] = mapped_column(String(80), nullable=False)
+    ship_district: Mapped[str] = mapped_column(String(80), nullable=False)
+    ship_upazila: Mapped[str | None] = mapped_column(String(80))
+    ship_area: Mapped[str] = mapped_column(String(80), nullable=False)
+    ship_line: Mapped[str] = mapped_column(String(255), nullable=False)
+    delivery_zone: Mapped[str] = mapped_column(String(32), nullable=False)
+    note: Mapped[str | None] = mapped_column(Text)
+    placed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), index=True
+    )
+
+
+class SellerOrder(IdTimestampMixin, Base):
+    __tablename__ = "seller_orders"
+    __table_args__ = (CheckConstraint(_one_of("status", SELLER_ORDER_STATUSES), name="status"),)
+
+    order_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("orders.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    seller_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("sellers.id"), nullable=False, index=True
+    )
+    number: Mapped[str] = mapped_column(String(28), nullable=False, unique=True)
+    status: Mapped[str] = mapped_column(
+        String(24), nullable=False, server_default="pending", index=True
+    )
+    subtotal_poisha: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    # This parcel's share of the order's one delivery fee and of the coupon discount.
+    delivery_fee_poisha: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")
+    discount_poisha: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")
+    commission_poisha: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")
+    cancelled_reason: Mapped[str | None] = mapped_column(String(300))
+    # Filled when the parcel is booked (Phase 5, or an admin until then).
+    courier_name: Mapped[str | None] = mapped_column(String(40))
+    tracking_code: Mapped[str | None] = mapped_column(String(80))
+
+
+class OrderItem(IdTimestampMixin, Base):
+    __tablename__ = "order_items"
+    __table_args__ = (CheckConstraint("qty >= 1", name="qty_positive"),)
+
+    seller_order_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("seller_orders.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    product_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("products.id"), nullable=False, index=True
+    )
+    variant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("product_variants.id"), nullable=False, index=True
+    )
+    flash_sale_item_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("flash_sale_items.id"), index=True
+    )
+    product_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    product_slug: Mapped[str] = mapped_column(String(255), nullable=False)
+    variant_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    sku: Mapped[str] = mapped_column(String(80), nullable=False)
+    image_key: Mapped[str | None] = mapped_column(String(255))
+    unit_price_poisha: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    # The "was" price shown on the invoice (equal to the unit price when there was no discount).
+    list_price_poisha: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    qty: Mapped[int] = mapped_column(Integer, nullable=False)
+    line_total_poisha: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    return_days: Mapped[int] = mapped_column(Integer, nullable=False, server_default="7")
+    needs_prescription: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=false()
+    )
+    # The prescriptions table arrives with the pharmacy module, so no foreign key yet.
+    prescription_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
+
+
+class OrderStatusEvent(IdTimestampMixin, Base):
+    __tablename__ = "order_status_events"
+    __table_args__ = (CheckConstraint(_one_of("actor_type", ACTOR_TYPES), name="actor_type"),)
+
+    seller_order_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("seller_orders.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    from_status: Mapped[str | None] = mapped_column(String(24))
+    to_status: Mapped[str] = mapped_column(String(24), nullable=False)
+    actor_type: Mapped[str] = mapped_column(String(10), nullable=False)
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
+    note: Mapped[str | None] = mapped_column(String(300))
+    # clock_timestamp, not now(): two moves in one transaction still sort in order.
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.clock_timestamp(), nullable=False, index=True
+    )

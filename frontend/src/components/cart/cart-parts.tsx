@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "@/lib/view-transitions";
 import { FREE_DELIVERY_AT } from "@/config/site";
 import { maxQty } from "@/lib/pricing";
-import { useCart, useWishlist } from "@/lib/stores";
+import { lineKey, useCart, useWishlist } from "@/lib/stores";
 import { addToCartWithFeedback } from "@/lib/cart-actions";
 import { Money } from "@/components/ui/money";
 import { ProductImage } from "@/components/ui/product-image";
@@ -24,7 +24,8 @@ export function CartRow({ line, selected }: { line: CartLine; selected: boolean 
   const pushRich = useToast((s) => s.pushRich);
   const push = useToast((s) => s.push);
   const [leaving, setLeaving] = useState(false);
-  const limit = maxQty(product);
+  const key = lineKey(item);
+  const limit = Math.max(1, item.line?.maxQty ?? maxQty(product));
   const variant = product.variants?.find((v) => v.id === item.variantId);
   const left = product.flash?.left;
 
@@ -34,8 +35,8 @@ export function CartRow({ line, selected }: { line: CartLine; selected: boolean 
   };
   const onRemove = () =>
     collapse(() => {
-      const index = useCart.getState().items.findIndex((i) => i.productId === item.productId);
-      remove(item.productId);
+      const index = useCart.getState().items.findIndex((i) => lineKey(i) === key);
+      void remove(key);
       pushRich({
         title: "Removed from cart",
         body: product.title,
@@ -46,7 +47,7 @@ export function CartRow({ line, selected }: { line: CartLine; selected: boolean 
     });
   const onSave = () =>
     collapse(() => {
-      saveForLater(item.productId);
+      void saveForLater(key);
       if (!wish.ids.includes(product.id)) wish.toggle(product.id);
       push("Saved for later and added to your wishlist");
     });
@@ -62,7 +63,7 @@ export function CartRow({ line, selected }: { line: CartLine; selected: boolean 
           <input
             type="checkbox"
             checked={selected}
-            onChange={() => toggleSelect(item.productId)}
+            onChange={() => toggleSelect(key)}
             aria-label={`Select ${product.title}`}
             className="mt-1 size-5 shrink-0 accent-[var(--brand)]"
           />
@@ -85,9 +86,12 @@ export function CartRow({ line, selected }: { line: CartLine; selected: boolean 
                 {product.oldPrice && <Money amount={product.oldPrice} className="text-xs text-muted line-through" />}
               </span>
             </div>
+            {item.line?.warnings.map((w) => (
+              <p key={w.code} className="flex items-start gap-1 text-xs font-semibold text-danger"><WarningCircle size="0.875rem" weight="bold" aria-hidden="true" />{w.message}</p>
+            ))}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-3">
-                <QuantityStepper value={item.qty} onChange={(n) => setQty(item.productId, Math.min(n, limit))} max={limit} />
+                <QuantityStepper value={item.qty} onChange={(n) => void setQty(key, Math.min(n, limit))} max={limit} />
                 {left !== undefined && left <= 5 && (
                   <span className="flex items-center gap-1 text-xs font-semibold text-danger"><WarningCircle size="0.875rem" weight="bold" aria-hidden="true" />Only {left} left</span>
                 )}
@@ -115,9 +119,9 @@ export function CartRow({ line, selected }: { line: CartLine; selected: boolean 
 const STAR = "M12 0 C12.6 7 17 11.4 24 12 C17 12.6 12.6 17 12 24 C11.4 17 7 12.6 0 12 C7 11.4 11.4 7 12 0Z";
 
 export function FreeDeliveryBar({ amount }: { amount: number }) {
-  const target = FREE_DELIVERY_AT;
-  const progress = Math.min(1, amount / target);
-  const unlocked = amount >= target;
+  const target = FREE_DELIVERY_AT ?? 0;
+  const progress = target ? Math.min(1, amount / target) : 0;
+  const unlocked = target > 0 && amount >= target;
   const [shown, setShown] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   const was = useRef<boolean | null>(null);
@@ -153,6 +157,8 @@ export function FreeDeliveryBar({ amount }: { amount: number }) {
     }
     was.current = unlocked;
   }, [unlocked]);
+
+  if (FREE_DELIVERY_AT === null) return null;
 
   return (
     <div ref={box} data-free-delivery className="relative">

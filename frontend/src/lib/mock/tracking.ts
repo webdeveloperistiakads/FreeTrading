@@ -1,4 +1,4 @@
-/** Mock data for /track-order and the returns eligibility checker. TODO(Phase 2): replace with the real API. */
+/** The shapes /track-order draws (real data: lib/track.ts) and the returns eligibility checker, which is still a mock. */
 export interface TrackStep {
   key: string;
   title: string;
@@ -18,57 +18,9 @@ export interface TrackResult {
   steps: TrackStep[];
 }
 
-const demo: Record<string, { phone: string; result: TrackResult }> = {
-  "FT-24A7K9": {
-    phone: "01712345678",
-    result: {
-      id: "FT-24A7K9",
-      items: 1,
-      headline: "Out for delivery",
-      eta: "Arriving today, by 6 PM",
-      chip: "On the way",
-      progress: 0.72,
-      from: "Seller, Mirpur",
-      to: "You, Uttara",
-      steps: [
-        { key: "placed", title: "Order placed", time: "Mon, 9:12 AM", state: "done" },
-        { key: "confirmed", title: "Confirmed by seller", time: "Mon, 10:40 AM", state: "done" },
-        { key: "courier", title: "Handed to courier", detail: "Pathao · Tracking PT-88213045", time: "Mon, 4:05 PM", state: "done" },
-        { key: "out", title: "Out for delivery", detail: "Rider Kamal · 01811-223344", time: "Today, 11:20 AM", state: "current" },
-        { key: "delivered", title: "Delivered", detail: "Pay the rider ৳1,210 in cash", state: "todo" },
-      ],
-    },
-  },
-  "FT-77B3Q2": {
-    phone: "01912345678",
-    result: {
-      id: "FT-77B3Q2",
-      items: 2,
-      headline: "Handed to courier",
-      eta: "Arriving Thursday",
-      chip: "In transit",
-      progress: 0.35,
-      from: "Seller, Chattogram",
-      to: "You, Sylhet",
-      steps: [
-        { key: "placed", title: "Order placed", time: "Tue, 2:30 PM", state: "done" },
-        { key: "confirmed", title: "Confirmed by seller", time: "Tue, 3:10 PM", state: "done" },
-        { key: "courier", title: "Handed to courier", detail: "Steadfast · Tracking SF-4410977", time: "Wed, 10:15 AM", state: "current" },
-        { key: "out", title: "Out for delivery", state: "todo" },
-        { key: "delivered", title: "Delivered", state: "todo" },
-      ],
-    },
-  },
-};
-
 export const BD_PHONE_RE = /^01[3-9]\d{8}$/;
+/** The returns checker still uses made-up ids like FT-24A7K9. */
 export const ORDER_ID_RE = /^FT-[A-Z0-9]{6}$/i;
-
-export async function lookupTracking(phone: string, id: string): Promise<TrackResult | null> {
-  await new Promise((r) => setTimeout(r, 700));
-  const hit = demo[id.trim().toUpperCase()];
-  return hit && hit.phone === phone.trim() ? hit.result : null;
-}
 
 /** Returns checker: ids FT-24A7K9 (5 days left), FT-OLD111 (expired), FT-GROC22 (groceries, not returnable). */
 export interface Eligibility {

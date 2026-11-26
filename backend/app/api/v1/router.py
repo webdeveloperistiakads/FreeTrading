@@ -18,6 +18,7 @@ from app.modules.ledger.router import router as ledger_router
 from app.modules.locations.router import router as locations_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.orders.router import router as orders_router
+from app.modules.orders.router import track_router
 from app.modules.payments.router import router as payments_router
 from app.modules.pharmacy.router import router as pharmacy_router
 from app.modules.promotions.router import router as promotions_router
@@ -40,6 +41,7 @@ api_router.include_router(promotions_router, prefix="/promotions", tags=["promot
 api_router.include_router(cart_router, prefix="/cart", tags=["cart"])
 api_router.include_router(checkout_router, prefix="/checkout", tags=["checkout"])
 api_router.include_router(orders_router, prefix="/orders", tags=["orders"])
+api_router.include_router(track_router, prefix="/track", tags=["tracking"])
 api_router.include_router(shipping_router, prefix="/shipping", tags=["shipping"])
 api_router.include_router(payments_router, prefix="/payments", tags=["payments"])
 api_router.include_router(returns_router, prefix="/returns", tags=["returns"])

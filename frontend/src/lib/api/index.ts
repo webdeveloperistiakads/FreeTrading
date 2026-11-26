@@ -11,9 +11,10 @@ import { products as allProducts } from "@/mock/products";
 import { photo } from "@/mock/photos";
 import { districts } from "@/mock/districts";
 import { apiEnabled } from "./client";
+import { listOrders } from "./orders";
 import { fetchDistricts } from "./locations";
 import { fetchCategories, fetchFooterPage, fetchHome, fetchPopular, fetchProduct, fetchProducts, fetchProductsByIds, fetchSlugs, fetchSuggestions, isApiId, rememberedProduct } from "./catalog";
-import { landingPages, questionsFor, reviewsFor, seedOrders } from "@/mock/content";
+import { landingPages, questionsFor, reviewsFor } from "@/mock/content";
 import { checkVoucher, deliveryFee, etaLabel, etaRange, makeOrderId, splitParcels, totals, type VoucherResult } from "@/lib/pricing";
 import type { AssistantReply, Banner, CartItem, Category, District, FlashSale, LandingPage, Order, Product, Question, Review, Seller } from "@/types";
 
@@ -177,7 +178,7 @@ export async function applyVoucher(code: string, itemsSubtotal: number): Promise
 }
 
 /* ------------------------------------------------------------------ */
-/* Orders (placed orders live in localStorage; TODO(Phase 3): POST to the backend) */
+/* Landing page orders: still a mock (real orders go through lib/api/cart and lib/api/orders) */
 /* ------------------------------------------------------------------ */
 
 const ORDERS_KEY = "ft-orders";
@@ -251,20 +252,17 @@ export async function placeOrder(payload: PlaceOrderPayload): Promise<Order[]> {
   return orders;
 }
 
-export async function trackOrder(phone: string, orderId: string): Promise<Order | null> {
-  await delay(400);
-  const id = orderId.trim().toUpperCase();
-  const all = [...readPlaced(), ...seedOrders];
-  return all.find((o) => o.id === id && o.phone === phone.trim()) ?? null;
-}
-
 /** Mock signed-in user for the UI preview. TODO(Phase 2): replace with real authentication. */
 export const MOCK_USER = { name: "Rafiq Hasan", initials: "RH", phone: "+880 1712 345 678", address: "House 12, Road 7, Sector 4, Uttara, Dhaka" };
 
+/** The logged in customer's orders, newest first (empty for a guest or when the server is away). */
 export async function getMyOrders(): Promise<Order[]> {
-  await delay();
-  const placed = readPlaced().filter((o) => o.phone === "01712345678");
-  return [...placed, ...seedOrders];
+  try {
+    return await listOrders();
+  } catch (error) {
+    console.warn("getMyOrders: could not load the orders", error);
+    return [];
+  }
 }
 
 export async function getLandingPage(slug: string): Promise<(LandingPage & { product: Product }) | null> {

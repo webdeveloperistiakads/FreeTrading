@@ -30,6 +30,7 @@ class SearchHit(BaseModel):
     rating_count: int
     sold_count: int
     in_stock: bool
+    default_variant_id: uuid.UUID | None = None
     is_medicine: bool
     needs_prescription: bool
     image_url: str | None

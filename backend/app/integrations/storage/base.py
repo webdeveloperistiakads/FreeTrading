@@ -30,3 +30,7 @@ class Storage(ABC):
     @abstractmethod
     async def get_url(self, key: str) -> str:
         """A URL for reading the file."""
+
+    @abstractmethod
+    async def presign_get(self, key: str, expires_seconds: int, filename: str) -> str:
+        """A link that downloads a private file, valid for expires_seconds."""

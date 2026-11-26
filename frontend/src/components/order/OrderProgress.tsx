@@ -13,7 +13,7 @@ export function OrderProgress({ placedAt, seller, courier }: { placedAt: string;
     { state: "done", title: "Order placed", sub: placedLabel(placedAt) },
     { state: "now", title: "Confirming", sub: "SMS or call" },
     { state: "", title: "Packed by seller", sub: seller },
-    { state: "", title: "On the way", sub: `${courier} courier` },
+    { state: "", title: "On the way", sub: courier ? `${courier} courier` : "By courier" },
   ];
   return (
     <div className="os-tl os-fade" style={{ animationDelay: "1.8s" }}>

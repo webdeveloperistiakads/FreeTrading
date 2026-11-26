@@ -48,6 +48,7 @@ from app.modules.catalog.schemas import (
     ProductDetail,
     ProductIn,
     ProductSort,
+    SellableVariant,
     UploadConfirmOut,
     UploadUrlOut,
     VariantOut,
@@ -317,6 +318,10 @@ class CatalogService:
                     is_medicine=p.is_medicine,
                     needs_prescription=p.needs_prescription,
                     in_stock=any(v.stock - v.reserved > 0 for v in variants),
+                    default_variant_id=next(
+                        (v.id for v in variants if v.stock - v.reserved > 0),
+                        variants[0].id if variants else None,
+                    ),
                     image_url=imgs[0] if imgs else None,
                     image_urls=imgs[:3],
                     flash=self._flash_info(
@@ -672,6 +677,122 @@ class CatalogService:
         await self._changed(variant.product_id)
         return variant.stock
 
+    # ------------------------------------------------------------------ selling (cart, orders)
+    async def sellable_variants(
+        self, variant_ids: list[uuid.UUID], *, lock: bool = False
+    ) -> dict[uuid.UUID, SellableVariant]:
+        """Name, price, stock and whether it can be bought, for these variants. Unknown ids are
+        left out. lock=True takes the row locks (in id order) before reading the stock."""
+        read = self.repo.lock_variants if lock else self.repo.variants_by_ids
+        variants = await read(variant_ids)
+        products = {
+            p.id: p
+            for p in await self.repo.products_by_ids_any(list({v.product_id for v in variants}))
+        }
+        images: dict[uuid.UUID, list[ProductImage]] = {}
+        for image in await self.repo.images_for(list(products)):
+            images.setdefault(image.product_id, []).append(image)
+        inactive_shops = set(await self.sellers.inactive_seller_ids())
+        out: dict[uuid.UUID, SellableVariant] = {}
+        for v in variants:
+            p = products[v.product_id]
+            pictures = images.get(p.id, [])
+            picture = next(
+                (i for i in pictures if i.variant_id == v.id),
+                next((i for i in pictures if i.variant_id is None), None),
+            )
+            out[v.id] = SellableVariant(
+                variant_id=v.id,
+                product_id=p.id,
+                seller_id=p.seller_id,
+                product_name=p.name,
+                product_slug=p.slug,
+                variant_name=v.name,
+                sku=v.sku,
+                image_key=picture.key if picture else None,
+                image_url=public_url(picture.key) if picture else None,
+                price_poisha=v.price_poisha,
+                compare_at_price_poisha=v.compare_at_price_poisha,
+                available=max(0, v.stock - v.reserved),
+                active=v.is_active
+                and p.status == "active"
+                and p.deleted_at is None
+                and p.seller_id not in inactive_shops,
+                needs_prescription=p.needs_prescription,
+                return_days=p.return_days,
+            )
+        return out
+
+    async def reserve_stock(
+        self,
+        variant_id: uuid.UUID,
+        qty: int,
+        *,
+        reference_id: uuid.UUID,
+        actor_id: uuid.UUID | None = None,
+    ) -> None:
+        """Hold stock for an order (reserved += qty). Raises OutOfStock."""
+        variant = await self.repo.lock_variant(variant_id)
+        if variant is None:
+            raise ProductNotFound(variant_id)
+        available = variant.stock - variant.reserved
+        if qty > available:
+            raise OutOfStock(max(0, available))
+        variant.reserved += qty
+        await self._movement(variant, -qty, "order_reserved", reference_id, actor_id)
+
+    async def release_stock(
+        self,
+        lines: list[tuple[uuid.UUID, int]],
+        reason: str,
+        *,
+        reference_id: uuid.UUID,
+        actor_id: uuid.UUID | None = None,
+    ) -> None:
+        """Give held stock back: order_cancelled, or order_returned (the parcel came back)."""
+        if reason not in ("order_cancelled", "order_returned"):
+            raise ValueError(f"release_stock does not handle the reason {reason!r}")
+        wanted: dict[uuid.UUID, int] = {}
+        for variant_id, qty in lines:
+            wanted[variant_id] = wanted.get(variant_id, 0) + qty
+        for variant in await self.repo.lock_variants(list(wanted)):
+            qty = wanted[variant.id]
+            variant.reserved = max(0, variant.reserved - qty)
+            await self._movement(variant, qty, reason, reference_id, actor_id)
+
+    async def consume_stock(self, lines: list[tuple[uuid.UUID, int]]) -> None:
+        """Delivered: the held units leave the shelf (stock and reserved both go down) and count
+        as sold. No stock movement: the reservation already recorded it."""
+        wanted: dict[uuid.UUID, int] = {}
+        for variant_id, qty in lines:
+            wanted[variant_id] = wanted.get(variant_id, 0) + qty
+        for variant in await self.repo.lock_variants(list(wanted)):
+            qty = wanted[variant.id]
+            variant.stock = max(0, variant.stock - qty)
+            variant.reserved = max(0, variant.reserved - qty)
+            await self.repo.session.flush()
+            await self.repo.add_sold(variant.product_id, qty)
+            await self._changed(variant.product_id)
+
+    async def _movement(
+        self,
+        variant: ProductVariant,
+        change: int,
+        reason: str,
+        reference_id: uuid.UUID,
+        actor_id: uuid.UUID | None,
+    ) -> None:
+        await self.repo.add_stock_movement(
+            StockMovement(
+                variant_id=variant.id,
+                change=change,
+                reason=reason,
+                reference_id=reference_id,
+                actor_id=actor_id,
+            )
+        )
+        await self._changed(variant.product_id)
+
     async def add_image(
         self,
         product_id: uuid.UUID,
@@ -845,6 +966,9 @@ class CatalogService:
                     "rating_count": p.rating_count,
                     "sold_count": p.sold_count,
                     "in_stock": card.in_stock,
+                    "default_variant_id": str(card.default_variant_id)
+                    if card.default_variant_id
+                    else None,
                     "is_medicine": p.is_medicine,
                     "needs_prescription": p.needs_prescription,
                     "seller_name": card.seller_name,

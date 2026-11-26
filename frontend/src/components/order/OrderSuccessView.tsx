@@ -4,29 +4,47 @@ import { Link } from "@/lib/view-transitions";
 import { notFound } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Check, Copy, Truck } from "@/components/ui/icons";
-import { Skeleton } from "@/components/ui/primitives";
+import { EmptyState, Skeleton } from "@/components/ui/primitives";
+import { ButtonLink } from "@/components/ui/button";
 import { SuccessCheck } from "@/components/order/SuccessCheck";
 import { OrderFacts } from "@/components/order/OrderFacts";
 import { OrderProgress } from "@/components/order/OrderProgress";
 import { InvoicePrinter } from "@/components/invoice/InvoicePrinter";
 import { InvoiceActions } from "@/components/invoice/InvoiceActions";
 import { formatPhone, type InvoiceDocument } from "@/lib/invoice/model";
-import { getInvoiceByOrderId } from "@/store/orders";
+import { downloadServerInvoice, fetchOrder, toInvoiceDocument } from "@/lib/api/orders";
+import { ApiError } from "@/lib/api/client";
 import "./order-success.css";
 
 /** /order/success/[orderId]: the thank-you screen and the invoice. An unknown order id is a 404. */
 export function OrderSuccessView({ orderId }: { orderId: string }) {
   const [invoice, setInvoice] = useState<InvoiceDocument | null | undefined>(undefined);
+  const [failed, setFailed] = useState<{ login: boolean; text: string } | null>(null);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     let live = true;
-    void getInvoiceByOrderId(orderId).then((i) => live && setInvoice(i));
+    fetchOrder(orderId).then(
+      (order) => live && setInvoice(toInvoiceDocument(order)),
+      (error: Error) => {
+        if (!live) return;
+        const status = error instanceof ApiError ? error.status : 0;
+        if (status === 404) setInvoice(null);
+        else setFailed({ login: status === 401, text: error.message });
+      },
+    );
     return () => {
       live = false;
     };
   }, [orderId]);
 
+  if (failed) {
+    return failed.login ? (
+      <EmptyState title="Log in to see this order" body={`Order ${orderId} is shown to the account that placed it.`} action={<ButtonLink href={`/login?next=${encodeURIComponent(`/order/success/${orderId}`)}`}>Log in</ButtonLink>} />
+    ) : (
+      <EmptyState title="Your order is placed" body={`Order ${orderId}. We could not load its details just now: ${failed.text}`} action={<ButtonLink href="/account/orders">My orders</ButtonLink>} />
+    );
+  }
   if (invoice === undefined) return <Skeleton className="mx-auto h-96 max-w-3xl" />;
   if (invoice === null) notFound();
 
@@ -66,7 +84,7 @@ export function OrderSuccessView({ orderId }: { orderId: string }) {
             <h2 id="your-invoice">Your invoice</h2>
             <p>A copy is saved in your account under Invoices</p>
           </div>
-          <InvoiceActions invoice={invoice} />
+          <InvoiceActions invoice={invoice} onDownload={() => downloadServerInvoice(orderId)} />
         </div>
         <InvoicePrinter invoice={invoice} />
       </section>

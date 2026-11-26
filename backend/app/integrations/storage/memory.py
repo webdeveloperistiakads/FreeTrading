@@ -29,3 +29,6 @@ class MemoryStorage(Storage):
 
     async def get_url(self, key: str) -> str:
         return f"memory://{key}"
+
+    async def presign_get(self, key: str, expires_seconds: int, filename: str) -> str:
+        return f"memory://download/{key}?expires={expires_seconds}&name={filename}"

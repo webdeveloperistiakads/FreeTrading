@@ -15,7 +15,7 @@ import "./invoice.css";
  * hides everything else, so only the invoice prints, on A4, with no animation, header or buttons.
  * Download PDF builds a real vector PDF; the PDF library is loaded only on the first click.
  */
-export function InvoiceActions({ invoice, size = "md" }: { invoice: InvoiceDocument; size?: "md" | "sm" }) {
+export function InvoiceActions({ invoice, size = "md", onDownload }: { invoice: InvoiceDocument; size?: "md" | "sm"; onDownload?: () => Promise<void> }) {
   const [printing, setPrinting] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -39,7 +39,8 @@ export function InvoiceActions({ invoice, size = "md" }: { invoice: InvoiceDocum
   const download = async () => {
     setBusy(true);
     try {
-      await downloadInvoicePdf(invoice);
+      // A real order downloads the PDF the server made.
+      await (onDownload ? onDownload() : downloadInvoicePdf(invoice));
     } catch (e) {
       console.error(e);
       useToast.getState().push("Could not create the PDF. Please try again.", "error");
