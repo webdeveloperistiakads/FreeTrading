@@ -7,11 +7,13 @@ from collections.abc import Callable, Iterator
 
 import httpx
 import pytest
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.integrations.google import GoogleIdentity, get_google_verifier
 from app.integrations.google.fake import FakeGoogleVerifier
+from conftest import LoggedIn
 from tests.factories import (
     DEFAULT_PASSWORD,
     create_user,
@@ -471,3 +473,20 @@ async def test_reset_code_can_be_checked_before_the_new_password_is_chosen(
         f"{API}/password/reset", json=body, headers=csrf_headers(db_client)
     )
     assert again.json()["error"]["code"] == "code_expired"
+
+
+async def test_an_ended_session_takes_its_cookies_away(
+    customer_user: LoggedIn, db_session: AsyncSession
+) -> None:
+    await db_session.execute(
+        text("UPDATE user_sessions SET revoked_at = now() WHERE user_id = :u"),
+        {"u": customer_user.user.id},
+    )
+    db_session.expire_all()
+    http = customer_user.client
+    r = await http.get("/api/v1/me")
+    assert r.status_code == 401 and r.json()["error"]["code"] == "session_expired"
+    cleared = " ".join(r.headers.get_list("set-cookie"))
+    for name in ("freya_access", "freya_refresh", "freya_csrf"):
+        assert f'{name}=""' in cleared
+    assert not http.cookies.get("freya_csrf")

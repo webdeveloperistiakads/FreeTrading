@@ -108,7 +108,16 @@ def error_response(
 
 async def app_error_handler(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, AppError)  # noqa: S101
-    return error_response(request, exc.status_code, exc.code, exc.message, exc.details, exc.headers)
+    response = error_response(
+        request, exc.status_code, exc.code, exc.message, exc.details, exc.headers
+    )
+    if exc.code == "session_expired":
+        # the login behind these cookies is over (signed out, blocked, expired): take them away,
+        # so the browser stops asking with them
+        from app.core.security import clear_auth_cookies
+
+        clear_auth_cookies(response)
+    return response
 
 
 async def http_error_handler(request: Request, exc: Exception) -> JSONResponse:
