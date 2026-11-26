@@ -13,7 +13,7 @@ import { districts } from "@/mock/districts";
 import { apiEnabled } from "./client";
 import { listOrders } from "./orders";
 import { fetchDistricts } from "./locations";
-import { fetchCategories, fetchFooterPage, fetchHome, fetchPopular, fetchProduct, fetchProducts, fetchProductsByIds, fetchSlugs, fetchSuggestions, isApiId } from "./catalog";
+import { fetchShopCards, fetchCategories, fetchFooterPage, fetchHome, fetchPopular, fetchProduct, fetchProducts, fetchProductsByIds, fetchSlugs, fetchSuggestions, isApiId } from "./catalog";
 import { landingPages, questionsFor, reviewsFor } from "@/mock/content";
 import { checkVoucher, deliveryFee, etaLabel, etaRange, type VoucherResult } from "@/lib/pricing";
 import type { AssistantReply, Banner, Category, District, FlashSale, LandingPage, Order, Product, Question, Review, Seller } from "@/types";
@@ -38,12 +38,19 @@ async function mockGetCategories(): Promise<Category[]> {
   return categories;
 }
 
+/** The built-in shop cards (with their pictures), plus every shop that has joined since. */
 export async function getSellers(): Promise<Seller[]> {
-  return sellers;
+  if (!apiEnabled) return sellers;
+  try {
+    const known = new Set(sellers.map((s) => s.slug));
+    return [...sellers, ...(await fetchShopCards()).filter((s) => !known.has(s.slug))];
+  } catch {
+    return sellers; // the API cannot be reached
+  }
 }
 
 export async function getSeller(slug: string): Promise<Seller | null> {
-  return sellers.find((s) => s.slug === slug) ?? null;
+  return sellers.find((s) => s.slug === slug) ?? (await getSellers()).find((s) => s.slug === slug) ?? null;
 }
 
 export interface ProductQuery {

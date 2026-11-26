@@ -8,7 +8,7 @@ from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, AsyncSessionTransaction
 
 from app.modules.webhooks.models import WebhookInbox
 
@@ -39,3 +39,17 @@ class WebhooksRepository:
             .limit(limit)
         )
         return list((await self.session.execute(query)).scalars())
+
+    async def lock(self, inbox_id: uuid.UUID) -> WebhookInbox | None:
+        """Two copies of the processing task take turns on this row."""
+        return (
+            await self.session.execute(
+                select(WebhookInbox)
+                .where(WebhookInbox.id == inbox_id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one_or_none()
+
+    def savepoint(self) -> AsyncSessionTransaction:
+        return self.session.begin_nested()

@@ -3,16 +3,21 @@
 Phase: 3
 
 Public images live under CDN_BASE_URL (the site's own address when it is empty, so the files in the
-frontend's public/images folder work in development). Private files are only ever reached through
+frontend's public/images folder work in development; pictures uploaded to local storage are served
+by the API). Private files are only ever reached through
 links that expire after SIGNED_URL_SECONDS (5 minutes).
 """
 
 import hashlib
 import hmac
+import re
 import time
 from urllib.parse import quote
 
 from app.core.config import get_settings
+
+# what the image task writes: images/<32 hex>-<width>.webp (the demo pictures have readable names)
+UPLOADED_PICTURE = re.compile(r"^images/([0-9a-f]{32}-[0-9]{2,4}\.webp)$")
 
 
 def public_url(key: str | None) -> str | None:
@@ -21,7 +26,12 @@ def public_url(key: str | None) -> str | None:
         return None
     if key.startswith(("http://", "https://")):
         return key
-    base = get_settings().CDN_BASE_URL.rstrip("/") or get_settings().FRONTEND_URL.rstrip("/")
+    settings = get_settings()
+    upload = UPLOADED_PICTURE.match(key)
+    if upload and settings.STORAGE_BACKEND == "local" and not settings.CDN_BASE_URL:
+        # development: uploads are on the API's disk, not in the frontend's public folder
+        return f"{settings.API_BASE_URL.rstrip('/')}/api/v1/uploads/dev-media/{upload[1]}"
+    base = settings.CDN_BASE_URL.rstrip("/") or settings.FRONTEND_URL.rstrip("/")
     return f"{base}/{key.lstrip('/')}"
 
 

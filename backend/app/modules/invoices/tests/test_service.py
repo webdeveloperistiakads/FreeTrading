@@ -13,6 +13,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.barcode import barcode_bars
 from app.core.storage_urls import sign_local_download
 from app.integrations.pdf import get_pdf_renderer, set_pdf_renderer
 from app.integrations.pdf.base import PdfRenderer, PdfRenderError
@@ -22,7 +23,7 @@ from app.integrations.storage import get_storage, set_storage
 from app.integrations.storage.local import LocalStorage
 from app.modules.invoices.dependencies import build_invoices_service
 from app.modules.invoices.exceptions import InvoiceNotFound, InvoiceUnavailable
-from app.modules.invoices.render import barcode_bars, money, phone_text
+from app.modules.invoices.render import money, phone_text
 from app.modules.invoices.service import format_invoice_number
 from app.modules.invoices.words import amount_in_words
 from app.modules.orders.dependencies import build_orders_service

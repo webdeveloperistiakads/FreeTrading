@@ -3,7 +3,7 @@
  * Every function returns the SAME shapes the UI already uses (Product, Category, Banner ...), so no page changes.
  * lib/api/index.ts calls these when the API is on, and falls back to the mock data when the backend cannot be reached.
  */
-import type { Banner, Category, FlashSale, Product, Tint } from "@/types";
+import type { Banner, Category, FlashSale, Product, Seller, Tint } from "@/types";
 import type { components } from "./schema";
 import { api, ApiError, toApiError } from "./client";
 
@@ -187,7 +187,7 @@ export async function fetchProducts({ filters = {}, sort = "best", page = 1, pag
             is_medicine: filters.category === "medicine" ? undefined : false,
             sort: q && (sort === "best" || sort === "recommended") ? "relevance" : SORTS[sort],
             page,
-            limit: pageSize,
+            limit: Math.min(pageSize, 100), // the API gives 100 at most
           },
         },
       }),
@@ -246,6 +246,46 @@ export async function fetchMedicines(): Promise<Product[]> {
   do {
     const page = need(await unwrap(api.GET("/api/v1/products", { params: { query: { category: "medicine", limit: 100, cursor } } })));
     out.push(...page.items.map(mapCard));
+    cursor = page.next_cursor ?? undefined;
+  } while (cursor);
+  return out;
+}
+
+/** Every category with its id, for the seller's product form ("Parent › Child"). */
+export async function fetchCategoryOptions(): Promise<{ value: string; label: string; medicine: boolean }[]> {
+  const out: { value: string; label: string; medicine: boolean }[] = [];
+  const walk = (list: CategoryOut[], prefix: string, medicine: boolean) => {
+    for (const c of list) {
+      const label = prefix ? `${prefix} › ${c.name}` : c.name;
+      const isMedicine = medicine || (!prefix && c.slug === "medicine");
+      out.push({ value: c.id, label, medicine: isMedicine });
+      walk(c.children ?? [], label, isMedicine);
+    }
+  };
+  walk(need(await unwrap(api.GET("/api/v1/categories"))), "", false);
+  return out;
+}
+
+/** Open shops as the storefront shows them. */
+export async function fetchShopCards(): Promise<Seller[]> {
+  const out: Seller[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = need(await unwrap(api.GET("/api/v1/sellers", { params: { query: { cursor, limit: 100 } } })));
+    for (const s of page.items) {
+      out.push({
+        slug: s.slug,
+        name: s.name,
+        initials: s.initials,
+        verified: s.verified,
+        rating: s.rating_avg,
+        positivePct: s.positive_pct,
+        shipsIn48hPct: s.ships_in_48h_pct,
+        returnRatePct: s.return_rate_pct,
+        district: s.district ?? "",
+        image: toPath(s.logo_url),
+      });
+    }
     cursor = page.next_cursor ?? undefined;
   } while (cursor);
   return out;

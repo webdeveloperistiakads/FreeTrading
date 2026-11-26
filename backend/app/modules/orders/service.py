@@ -38,8 +38,13 @@ from app.modules.orders.schemas import (
     OrderDetail,
     OrderItemOut,
     OrderSummary,
+    ParcelForShipping,
     PlacedOrder,
+    SalesFigures,
+    SellerOrderDetail,
     SellerOrderOut,
+    SellerOrderSummary,
+    SellerStats,
     TimelineEvent,
     TrackOut,
     TrackShipment,
@@ -47,7 +52,8 @@ from app.modules.orders.schemas import (
 from app.modules.orders.state_machine import CANCELLABLE, check_move, overall_status
 from app.modules.payments.service import PaymentsService
 from app.modules.promotions.service import PromotionsService
-from app.modules.sellers.service import SellersService
+from app.modules.sellers.schemas import SellerContext
+from app.modules.sellers.service import SellersService, require_permission
 
 ORDER_PLACED = "order_placed"
 ORDER_CHANGED = "order_changed"
@@ -81,6 +87,47 @@ ORDER_LABELS = {
     "cancelled": "Cancelled",
 }
 MONEY_MOVES = frozenset({"cancelled", "delivered", "returned_to_seller"})
+# The usual way of a parcel, and where each courier status leads on it.
+DELIVERY_PATH = (
+    "pending",
+    "confirmed",
+    "packed",
+    "handed_to_courier",
+    "out_for_delivery",
+    "delivered",
+)
+COURIER_TARGETS = {
+    "picked": "handed_to_courier",
+    "in_transit": "handed_to_courier",
+    "out_for_delivery": "out_for_delivery",
+    "delivered": "delivered",
+    "failed": "delivery_failed",
+    "returned": "returned_to_seller",
+}
+SELLER_MOVES = {"confirm": "confirmed", "pack": "packed", "cancel": "cancelled"}
+
+
+def courier_steps(current: str, courier_status: str) -> list[str]:
+    """The moves that bring a parcel from `current` to what the courier says, in order. Couriers
+    skip messages, so missed steps are filled in. Empty when there is nothing to do: an old or
+    repeated message, a parcel that is not with the courier yet, or one that is finished."""
+    target = COURIER_TARGETS.get(courier_status)
+    if target is None or current in ("pending", "confirmed", "cancelled"):
+        return []
+    if current in ("delivered", "returned_to_seller"):
+        return []
+    if target in ("delivery_failed", "returned_to_seller"):
+        failure = ["delivery_failed", "returned_to_seller"]
+        way = list(DELIVERY_PATH[DELIVERY_PATH.index("packed") + 1 : -1]) + failure
+        end = way.index(target)
+        start = way.index(current) + 1 if current in way else 0
+        return way[start : end + 1]
+    if current == "delivery_failed":
+        return []  # only "returned" can follow a failed delivery (state machine)
+    start, end = DELIVERY_PATH.index(current), DELIVERY_PATH.index(target)
+    return list(DELIVERY_PATH[start + 1 : end + 1])
+
+
 SHIPPED = frozenset(
     {"handed_to_courier", "out_for_delivery", "delivered", "delivery_failed", "returned_to_seller"}
 )
@@ -192,7 +239,8 @@ class OrdersService:
         await self._insert_numbered(order)
 
         fees = share_evenly(new.delivery_fee_poisha, len(by_seller))
-        rate = get_settings().DEFAULT_COMMISSION_BPS
+        shops = await self.sellers.contacts(list(by_seller))
+        default_rate = get_settings().DEFAULT_COMMISSION_BPS
         parcels = [
             SellerOrder(
                 id=uuid.uuid4(),
@@ -203,7 +251,10 @@ class OrdersService:
                 subtotal_poisha=subtotals[seller],
                 delivery_fee_poisha=fees[index],
                 discount_poisha=new.discount_by_seller.get(seller, 0),
-                commission_poisha=commission_for(subtotals[seller], rate),
+                commission_poisha=commission_for(
+                    subtotals[seller],
+                    shops[seller].commission_bps if seller in shops else default_rate,
+                ),
             )
             for index, seller in enumerate(by_seller)
         ]
@@ -256,7 +307,13 @@ class OrdersService:
             discount_poisha=discount,
             seller_order_numbers=[p.number for p in parcels],
             seller_ids=[p.seller_id for p in parcels],
+            seller_order_amounts=[self.cod_amount(p) for p in parcels],
         )
+
+    @staticmethod
+    def cod_amount(parcel: SellerOrder) -> int:
+        """What the rider collects for one parcel."""
+        return parcel.subtotal_poisha - parcel.discount_poisha + parcel.delivery_fee_poisha
 
     @staticmethod
     def _money_snapshot(order: Order) -> dict[str, Any]:
@@ -326,6 +383,38 @@ class OrdersService:
             if e.seller_order_id == parcel_id
         ]
 
+    @staticmethod
+    def _address(order: Order) -> AddressSnapshotOut:
+        return AddressSnapshotOut(
+            name=order.ship_name,
+            phone=order.ship_phone,
+            division=order.ship_division,
+            district=order.ship_district,
+            upazila=order.ship_upazila,
+            area=order.ship_area,
+            line=order.ship_line,
+        )
+
+    @staticmethod
+    def _item_out(item: OrderItem) -> OrderItemOut:
+        return OrderItemOut(
+            product_id=item.product_id,
+            variant_id=item.variant_id,
+            product_slug=item.product_slug,
+            product_name=item.product_name,
+            variant_name=item.variant_name,
+            sku=item.sku,
+            image_url=public_url(item.image_key),
+            qty=item.qty,
+            unit_price_poisha=item.unit_price_poisha,
+            unit_price_display=format_tk(item.unit_price_poisha),
+            list_price_poisha=item.list_price_poisha,
+            line_total_poisha=item.line_total_poisha,
+            line_total_display=format_tk(item.line_total_poisha),
+            return_days=item.return_days,
+            needs_prescription=item.needs_prescription,
+        )
+
     async def get_order(self, user_id: uuid.UUID, number: str) -> OrderDetail:
         return await self._detail(await self._require(user_id, number))
 
@@ -355,27 +444,7 @@ class OrdersService:
                     cancelled_reason=parcel.cancelled_reason,
                     courier_name=parcel.courier_name if shipped else None,
                     tracking_code=parcel.tracking_code if shipped else None,
-                    items=[
-                        OrderItemOut(
-                            product_id=i.product_id,
-                            variant_id=i.variant_id,
-                            product_slug=i.product_slug,
-                            product_name=i.product_name,
-                            variant_name=i.variant_name,
-                            sku=i.sku,
-                            image_url=public_url(i.image_key),
-                            qty=i.qty,
-                            unit_price_poisha=i.unit_price_poisha,
-                            unit_price_display=format_tk(i.unit_price_poisha),
-                            list_price_poisha=i.list_price_poisha,
-                            line_total_poisha=i.line_total_poisha,
-                            line_total_display=format_tk(i.line_total_poisha),
-                            return_days=i.return_days,
-                            needs_prescription=i.needs_prescription,
-                        )
-                        for i in items
-                        if i.seller_order_id == parcel.id
-                    ],
+                    items=[self._item_out(i) for i in items if i.seller_order_id == parcel.id],
                     timeline=self._timeline(parcel.id, history, notes=True),
                 )
             )
@@ -388,15 +457,7 @@ class OrdersService:
             placed_at=order.placed_at,
             estimated_delivery=estimated_delivery(order.placed_at, order.delivery_zone),
             delivery_zone=order.delivery_zone,
-            address=AddressSnapshotOut(
-                name=order.ship_name,
-                phone=order.ship_phone,
-                division=order.ship_division,
-                district=order.ship_district,
-                upazila=order.ship_upazila,
-                area=order.ship_area,
-                line=order.ship_line,
-            ),
+            address=self._address(order),
             note=order.note,
             subtotal_poisha=order.subtotal_poisha,
             subtotal_display=format_tk(order.subtotal_poisha),
@@ -591,6 +652,8 @@ class OrdersService:
         actor_type: str,
         actor_id: uuid.UUID | None,
         note: str | None,
+        *,
+        notify: bool = True,
     ) -> None:
         for parcel in targets:
             check_move(parcel.status, status)
@@ -632,7 +695,26 @@ class OrdersService:
         await self.repo.flush()
         if status in MONEY_MOVES:  # the amounts or the payment status on the invoice changed
             await self.invoices.update_totals(order.id, self._money_snapshot(order))
-        await events.publish(ORDER_CHANGED, {"order_id": str(order.id), "status": status})
+        await events.publish(
+            ORDER_CHANGED,
+            {
+                "order_id": str(order.id),
+                "status": status,
+                # False for a step a courier message skipped over: no text message for it
+                "notify": notify,
+                "phone": order.ship_phone,
+                "parcels": [
+                    {
+                        "seller_order_id": str(p.id),
+                        "number": p.number,
+                        "courier_name": p.courier_name,
+                        "tracking_code": p.tracking_code,
+                        "cod_amount_display": format_tk(self.cod_amount(p)),
+                    }
+                    for p in targets
+                ],
+            },
+        )
         if order.status == "delivered":
             await events.publish(ORDER_DELIVERED, {"order_id": str(order.id)})
 
@@ -679,3 +761,221 @@ class OrdersService:
         )
         await self.payments.mark_collected(order.id, amount)
         order.payment_status = "paid"
+
+    # ------------------------------------------------------------------ the shop's side
+    async def seller_list(
+        self, context: SellerContext, status: str | None, cursor: str | None, limit: int
+    ) -> CursorPage[SellerOrderSummary]:
+        require_permission(context, "orders")
+        after = None
+        if cursor:
+            value, last_id = decode_keyset(cursor)
+            after = (datetime.fromisoformat(value), uuid.UUID(last_id))
+        rows = await self.repo.seller_page(context.seller_id, status, after, limit + 1)
+        page, more = rows[:limit], len(rows) > limit
+        items = await self.repo.items([parcel.id for parcel, _ in page])
+        summaries = []
+        for parcel, order in page:
+            lines = [i for i in items if i.seller_order_id == parcel.id]
+            amount = self.cod_amount(parcel)
+            summaries.append(
+                SellerOrderSummary(
+                    number=parcel.number,
+                    status=parcel.status,
+                    status_label=PARCEL_LABELS[parcel.status],
+                    placed_at=order.placed_at,
+                    customer_name=order.ship_name,
+                    area=order.ship_area,
+                    district=order.ship_district,
+                    item_count=sum(i.qty for i in lines),
+                    first_item_name=lines[0].product_name,
+                    first_item_image_url=public_url(lines[0].image_key),
+                    cod_amount_poisha=amount,
+                    cod_amount_display=format_tk(amount),
+                )
+            )
+        next_cursor = (
+            encode_keyset(page[-1][1].placed_at.isoformat(), str(page[-1][0].id)) if more else None
+        )
+        return CursorPage(items=summaries, next_cursor=next_cursor)
+
+    async def _seller_parcel(self, seller_id: uuid.UUID, number: str) -> tuple[SellerOrder, Order]:
+        """Another shop's parcel is "not found": its existence is not revealed."""
+        found = await self.repo.seller_order_for(seller_id, number.strip().upper())
+        if found is None:
+            raise OrderNotFound
+        return found
+
+    async def seller_get(self, context: SellerContext, number: str) -> SellerOrderDetail:
+        require_permission(context, "orders")
+        parcel, order = await self._seller_parcel(context.seller_id, number)
+        items = await self.repo.items([parcel.id])
+        history = await self.repo.events([parcel.id])
+        money = context.is_owner or context.permissions.money
+        actions: list[str] = []
+        if parcel.status == "pending":
+            actions.append("confirm")
+        if parcel.status == "confirmed":
+            actions.append("pack")
+        if parcel.status == "packed":
+            actions.append("book_courier")
+        if parcel.status in CANCELLABLE:
+            actions.append("cancel")
+        amount = self.cod_amount(parcel)
+        shipped = parcel.status in SHIPPED
+        return SellerOrderDetail(
+            number=parcel.number,
+            status=parcel.status,
+            status_label=PARCEL_LABELS[parcel.status],
+            placed_at=order.placed_at,
+            address=self._address(order),
+            note=order.note,
+            delivery_zone=order.delivery_zone,
+            items=[self._item_out(i) for i in items],
+            subtotal_poisha=parcel.subtotal_poisha,
+            subtotal_display=format_tk(parcel.subtotal_poisha),
+            discount_poisha=parcel.discount_poisha,
+            delivery_fee_poisha=parcel.delivery_fee_poisha,
+            cod_amount_poisha=amount,
+            cod_amount_display=format_tk(amount),
+            commission_poisha=parcel.commission_poisha if money else None,
+            earnings_poisha=parcel.subtotal_poisha
+            - parcel.discount_poisha
+            - parcel.commission_poisha
+            if money
+            else None,
+            cancelled_reason=parcel.cancelled_reason,
+            courier_name=parcel.courier_name if shipped else None,
+            tracking_code=parcel.tracking_code if shipped else None,
+            actions=actions,
+            timeline=self._timeline(parcel.id, history, notes=True),
+        )
+
+    async def seller_move(
+        self,
+        context: SellerContext,
+        number: str,
+        action: str,
+        reason: str | None = None,
+        ip: str | None = None,
+    ) -> SellerOrderDetail:
+        """Confirm, pack or cancel one of the shop's own parcels, through the state machine."""
+        require_permission(context, "orders")
+        found, _ = await self._seller_parcel(context.seller_id, number)
+        order = await self.repo.get_by_id(found.order_id, lock=True)
+        assert order is not None  # noqa: S101
+        parcels = await self.repo.seller_orders([order.id])
+        parcel = next(p for p in parcels if p.id == found.id)
+        before = parcel.status
+        status = SELLER_MOVES[action]
+        await self._apply(order, parcels, [parcel], status, "seller", context.user.id, reason)
+        if status == "cancelled":  # it changes what the customer pays
+            await self.admin.record_audit(
+                action="seller_order.cancel",
+                entity_type="seller_order",
+                entity_id=str(parcel.id),
+                actor_user_id=context.user.id,
+                actor_role=f"seller_{context.role}",
+                before={"status": before},
+                after={"status": status, "reason": reason},
+                ip=ip,
+            )
+        return await self.seller_get(context, number)
+
+    # ------------------------------------------------------------------ couriers
+    async def _parcel_for_shipping(self, parcel: SellerOrder) -> ParcelForShipping:
+        order = await self.repo.get_by_id(parcel.order_id)
+        assert order is not None  # noqa: S101
+        items = await self.repo.items([parcel.id])
+        return ParcelForShipping(
+            seller_order_id=parcel.id,
+            seller_id=parcel.seller_id,
+            number=parcel.number,
+            status=parcel.status,
+            cod_amount_poisha=self.cod_amount(parcel),
+            recipient_name=order.ship_name,
+            recipient_phone=order.ship_phone,
+            address=order.ship_line,
+            area=order.ship_area,
+            upazila=order.ship_upazila,
+            district=order.ship_district,
+            description=", ".join(f"{i.product_name} x{i.qty}" for i in items),
+            quantity=sum(i.qty for i in items),
+            variant_quantities=[(i.variant_id, i.qty) for i in items],
+        )
+
+    async def parcel_of_seller(
+        self, seller_id: uuid.UUID, number: str, *, lock: bool = False
+    ) -> ParcelForShipping:
+        """One of the shop's parcels (404 otherwise). lock=True: nobody cancels it while we
+        book a courier."""
+        parcel, order = await self._seller_parcel(seller_id, number)
+        if lock:
+            await self.repo.get_by_id(order.id, lock=True)
+            fresh = await self.repo.seller_order_by_id(parcel.id)
+            assert fresh is not None  # noqa: S101
+            parcel = fresh
+        return await self._parcel_for_shipping(parcel)
+
+    async def parcel_for_shipping(self, seller_order_id: uuid.UUID) -> ParcelForShipping:
+        parcel = await self.repo.seller_order_by_id(seller_order_id)
+        if parcel is None:
+            raise OrderNotFound
+        return await self._parcel_for_shipping(parcel)
+
+    async def set_tracking(
+        self, seller_order_id: uuid.UUID, courier_name: str, tracking_code: str
+    ) -> None:
+        parcel = await self.repo.seller_order_by_id(seller_order_id)
+        if parcel is not None:
+            parcel.courier_name, parcel.tracking_code = courier_name, tracking_code
+            await self.repo.flush()
+
+    async def follow_courier(
+        self, seller_order_id: uuid.UUID, courier_status: str, note: str | None = None
+    ) -> list[str]:
+        """Apply what the courier said. Returns the moves made (empty: nothing to do)."""
+        found = await self.repo.seller_order_by_id(seller_order_id)
+        if found is None:
+            raise OrderNotFound
+        order = await self.repo.get_by_id(found.order_id, lock=True)
+        assert order is not None  # noqa: S101
+        parcels = await self.repo.seller_orders([order.id])
+        parcel = next(p for p in parcels if p.id == seller_order_id)
+        steps = courier_steps(parcel.status, courier_status)
+        for status in steps:
+            await self._apply(
+                order,
+                parcels,
+                [parcel],
+                status,
+                "courier",
+                None,
+                note,
+                notify=status == steps[-1],
+            )
+        return steps
+
+    # ------------------------------------------------------------------ dashboard
+    async def seller_stats(self, context: SellerContext) -> SellerStats:
+        now = _local(datetime.now(UTC))
+        today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        money = context.is_owner or context.permissions.money
+
+        async def figures(since: datetime) -> SalesFigures:
+            count, total = await self.repo.seller_sales(context.seller_id, since)
+            average = total // count if count else 0
+            return SalesFigures(
+                orders=count,
+                sales_poisha=total if money else None,
+                sales_display=format_tk(total) if money else None,
+                average_order_poisha=average if money else None,
+                average_order_display=format_tk(average) if money else None,
+            )
+
+        return SellerStats(
+            today=await figures(today),
+            last_30_days=await figures(today - timedelta(days=29)),
+            pending_to_confirm=await self.repo.seller_count(context.seller_id, "pending"),
+            low_stock_count=await self.catalog.low_stock_count(context.seller_id),
+        )

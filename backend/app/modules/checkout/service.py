@@ -33,14 +33,13 @@ from app.modules.checkout.schemas import (
     QuoteOut,
 )
 from app.modules.locations.service import LocationsService
-from app.modules.notifications.service import NotificationsService
 from app.modules.orders.schemas import NewOrder, NewOrderItem, ShippingSnapshot
 from app.modules.orders.service import ORDER_PLACED, OrdersService
 from app.modules.pharmacy.service import PharmacyService
 from app.modules.promotions.exceptions import CouponInvalid
 from app.modules.promotions.schemas import CouponQuote, FlashOffer
 from app.modules.promotions.service import PromotionsService
-from app.modules.sellers.service import SellersService
+from app.modules.sellers.service import SellerAccountsService, SellersService
 from app.modules.shipping.service import ShippingService
 from app.modules.users.schemas import AddressOut
 from app.modules.users.service import UsersService
@@ -72,7 +71,7 @@ class CheckoutService:
         locations: LocationsService,
         pharmacy: PharmacyService,
         orders: OrdersService,
-        notifications: NotificationsService,
+        shop_accounts: SellerAccountsService,
     ) -> None:
         # Only for the idempotency record, which lives in the same transaction as the order.
         self.session = session
@@ -85,7 +84,7 @@ class CheckoutService:
         self.locations = locations
         self.pharmacy = pharmacy
         self.orders = orders
-        self.notifications = notifications
+        self.shop_accounts = shop_accounts
 
     @staticmethod
     def _selected(lines: list[CartLineRef], item_ids: list[uuid.UUID] | None) -> list[CartLineRef]:
@@ -369,15 +368,13 @@ class CheckoutService:
             await self.promotions.redeem_coupon(priced.coupon, user_id, order_id)
         await self.cart.remove_lines(user_id, [line.item_id for line in lines])
 
-        shops = await self.sellers.get_summaries(placed.seller_ids)
-        for number, seller_id in zip(placed.seller_order_numbers, placed.seller_ids, strict=True):
-            shop = shops.get(seller_id)
-            await self.notifications.queue(
-                channel="email",
-                to=f"seller:{shop.slug if shop else seller_id}",
-                template="seller_new_order",
-                payload={"seller_order_number": number},
-            )
+        for number, seller_id, amount in zip(
+            placed.seller_order_numbers,
+            placed.seller_ids,
+            placed.seller_order_amounts,
+            strict=True,
+        ):
+            await self.shop_accounts.notify_new_order(seller_id, number, amount)
         total_display = format_tk(placed.total_poisha)
         await events.publish(
             ORDER_PLACED,

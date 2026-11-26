@@ -122,12 +122,21 @@ def clock(monkeypatch: pytest.MonkeyPatch) -> Clock:
 def task_calls(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[tuple[object, ...]]]:
     """Celery tasks that web requests queue are captured here instead of reaching a broker:
     {"search_index": [(product_id,)], "images": [(key, base, product_id, variant_id, alt)],
-    "invoices": [(order_id,)]}."""
+    "invoices": [(order_id,)], "book": [(shipment_id,)], "webhooks": [(inbox_id,)] ...}."""
+    from app.workers.tasks.couriers import book_pickup, cancel_booking, process_webhook
     from app.workers.tasks.images import process_uploaded_image
     from app.workers.tasks.invoices import build_invoice_pdf
-    from app.workers.tasks.search_index import update_product_index
+    from app.workers.tasks.search_index import reindex_all, update_product_index
 
-    calls: dict[str, list[tuple[object, ...]]] = {"search_index": [], "images": [], "invoices": []}
+    names = ("search_index", "images", "invoices", "reindex", "book", "cancel_booking", "webhooks")
+    calls: dict[str, list[tuple[object, ...]]] = {name: [] for name in names}
+    for task, name in (
+        (reindex_all, "reindex"),
+        (book_pickup, "book"),
+        (cancel_booking, "cancel_booking"),
+        (process_webhook, "webhooks"),
+    ):
+        monkeypatch.setattr(task, "delay", lambda *a, n=name: calls[n].append(a))
     monkeypatch.setattr(build_invoice_pdf, "delay", lambda *a: calls["invoices"].append(a))
     monkeypatch.setattr(update_product_index, "delay", lambda *a: calls["search_index"].append(a))
     monkeypatch.setattr(process_uploaded_image, "delay", lambda *a: calls["images"].append(a))
@@ -158,6 +167,15 @@ def fake_pdf() -> Iterator[list[str]]:
     set_pdf_renderer(FakePdfRenderer())
     yield FakePdfRenderer.rendered
     set_pdf_renderer(None)
+
+
+@pytest.fixture(autouse=True)
+def fake_courier() -> Iterator[None]:
+    from app.integrations.couriers.fake import FakeCourier
+
+    FakeCourier.reset()
+    yield
+    FakeCourier.reset()
 
 
 @pytest.fixture(autouse=True)

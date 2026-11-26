@@ -19,7 +19,6 @@ async def test_order_placed_texts_and_queues(
         "seller_order_numbers": ["FT-261126-4821-A"],
     }
     await order_events.text_customer(payload)
-    await order_events.notify_sellers(payload)
     await order_events.queue_invoice(payload)
     assert sms_outbox == [
         (

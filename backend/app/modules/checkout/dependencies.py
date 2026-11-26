@@ -13,12 +13,11 @@ from app.modules.catalog.dependencies import build_catalog_service
 from app.modules.checkout.service import CheckoutService
 from app.modules.locations.repository import LocationsRepository
 from app.modules.locations.service import LocationsService
-from app.modules.notifications.repository import NotificationsRepository
-from app.modules.notifications.service import NotificationsService
 from app.modules.orders.dependencies import build_orders_service
 from app.modules.pharmacy.service import PharmacyService
 from app.modules.promotions.repository import PromotionsRepository
 from app.modules.promotions.service import PromotionsService
+from app.modules.sellers.dependencies import build_seller_accounts
 from app.modules.sellers.repository import SellersRepository
 from app.modules.sellers.service import SellersService
 from app.modules.shipping.repository import ShippingRepository
@@ -40,7 +39,7 @@ def get_checkout_service(session: DbSession) -> CheckoutService:
         locations,
         PharmacyService(),
         build_orders_service(session),
-        NotificationsService(NotificationsRepository(session)),
+        build_seller_accounts(session),
     )
 
 

@@ -723,6 +723,20 @@ class CatalogService:
             )
         return out
 
+    async def product_changed(self, product_id: uuid.UUID) -> None:
+        """Forget cached pages and update search, after the commit."""
+        await self._changed(product_id)
+
+    @staticmethod
+    def low_stock_threshold() -> int:
+        return get_settings().LOW_STOCK_THRESHOLD
+
+    async def variant_weights(self, variant_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
+        return {v.id: v.weight_grams for v in await self.repo.variants_by_ids(variant_ids)}
+
+    async def low_stock_count(self, seller_id: uuid.UUID) -> int:
+        return await self.repo.low_stock_count(seller_id, get_settings().LOW_STOCK_THRESHOLD)
+
     async def reserve_stock(
         self,
         variant_id: uuid.UUID,

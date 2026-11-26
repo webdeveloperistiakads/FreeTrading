@@ -150,3 +150,41 @@ the order and from the cash to collect; the invoice is rebuilt under the same nu
 reserved when the order is placed, released on cancel or return, and deducted on delivery.
 Prescription medicine cannot be ordered until prescription approval exists.
 
+## Seller Center (Phase 5)
+
+All `/seller` endpoints need a login. Except `register`, the user must belong to a shop
+(`403 not_a_seller`). The shop is taken from that membership, so another shop's product, order or
+stock is `404`. Staff need a permission: `orders`, `products` or `money`
+(`403 permission_missing`); `owner_only` actions: shop profile changes, documents, team.
+
+| Endpoint | What it does / errors |
+| --- | --- |
+| `POST /seller/register` | New shop, status `pending_kyc`. `409 already_seller`. |
+| `GET/PATCH /seller/shop`, `GET /seller/notifications` | Profile, pickup address; the shop's messages. |
+| `POST /seller/kyc/upload-url` | Signed `PUT` into private storage; jpg, png or pdf, up to 8 MB. |
+| `GET/PUT /seller/kyc`, `POST /seller/kyc/submit` | NID of 10 or 17 digits. `400 invalid_document`, `409 kyc_incomplete / kyc_locked`. Submit tells the admins. |
+| `GET/POST /seller/payout-accounts`, `PATCH/DELETE .../{id}` | bKash, Nagad or bank. Numbers are shown masked; changes are audited. `400 invalid_payout_account`. |
+| `GET/POST /seller/members`, `DELETE .../{id}` | Add by phone (the person needs an account). `404 user_not_found`, `409 already_seller / cannot_remove_owner`. |
+| `GET/POST /seller/products`, `GET/PATCH/DELETE .../{id}` | Own products. Editing name, description, category, brand, prescription, attributes or pictures of an active product sends it back to review. |
+| `POST .../{id}/variants`, `PATCH/DELETE .../variants/{variant_id}`, `POST .../images`, `DELETE .../images/{image_id}` | Variants and pictures. `409 sku_taken / last_variant`. |
+| `POST .../{id}/submit` | To `pending_review`. `409 shop_not_active`. |
+| `GET /seller/inventory`, `PATCH /seller/inventory/{variant_id} {stock, reason}` | Low stock first. Writes `stock_movements`. `409 below_reserved`. |
+| `GET /seller/stats` | Today and 30 days; money is `null` without the `money` permission. |
+| `GET /seller/orders?status=`, `GET .../{number}` | Own parcels only. |
+| `POST .../{number}/confirm`, `/pack`, `/cancel {reason}` | Same state machine as everything else, recorded with actor `seller`. `409 invalid_status_move`. |
+| `POST .../{number}/book-courier {courier, weight_grams?, note?}` | `202`. `pathao`, `steadfast`, `redx` or `manual`. `409 not_ready_to_book / pickup_address_missing / already_booked`. |
+| `GET .../{number}/label` | Signed link to the label PDF. `409 label_unavailable`. |
+
+## Public shop cards
+
+`GET /sellers?cursor&limit` and `GET /sellers/{slug}`: name, rating and the numbers on a product
+page, for open shops only (`404 shop_not_found`). No phone or email.
+
+## Courier webhooks
+
+`POST /webhooks/pathao|steadfast|redx`. Proof: Pathao header `X-PATHAO-Signature`, Steadfast
+`Authorization: Bearer <token>`, RedX header `X-Redx-Secret` or `?token=`. Wrong or unset secret:
+`401`. Body not a JSON object or over 64 KB: `400`. Otherwise `200 {"ok": true}`; the same body is
+processed once. The order moves forward only; delivery marks the cash as collected once every
+parcel of the order is finished. These formats are untested against the real couriers.
+

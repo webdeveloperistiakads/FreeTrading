@@ -419,3 +419,84 @@ class CatalogRepository:
         return int(
             (await self.session.execute(select(func.count()).select_from(Product))).scalar_one()
         )
+
+    # ------------------------------------------------------------------ one shop's own rows
+    async def seller_products(
+        self,
+        seller_id: uuid.UUID,
+        status: str | None,
+        after: tuple[str, str] | None,
+        limit: int,
+    ) -> list[Product]:
+        """Newest first. The shop filter is part of the query itself."""
+        query = select(Product).where(Product.seller_id == seller_id, Product.deleted_at.is_(None))
+        if status:
+            query = query.where(Product.status == status)
+        if after is not None:
+            pair = (datetime.fromisoformat(after[0]), uuid.UUID(after[1]))
+            query = query.where(tuple_(Product.created_at, Product.id) < pair)
+        query = query.order_by(Product.created_at.desc(), Product.id.desc()).limit(limit)
+        return list((await self.session.execute(query)).scalars())
+
+    async def seller_product(self, seller_id: uuid.UUID, product_id: uuid.UUID) -> Product | None:
+        return (
+            await self.session.execute(
+                select(Product).where(
+                    Product.id == product_id,
+                    Product.seller_id == seller_id,
+                    Product.deleted_at.is_(None),
+                )
+            )
+        ).scalar_one_or_none()
+
+    def _seller_stock(self, seller_id: uuid.UUID) -> list[ColumnElement[bool]]:
+        return [
+            Product.seller_id == seller_id,
+            Product.deleted_at.is_(None),
+            ProductVariant.is_active.is_(True),
+        ]
+
+    async def seller_inventory(
+        self, seller_id: uuid.UUID, after: tuple[int, uuid.UUID] | None, limit: int
+    ) -> list[tuple[ProductVariant, Product]]:
+        """The fewest available units first."""
+        available = ProductVariant.stock - ProductVariant.reserved
+        query = (
+            select(ProductVariant, Product)
+            .join(Product, Product.id == ProductVariant.product_id)
+            .where(*self._seller_stock(seller_id))
+        )
+        if after is not None:
+            query = query.where(tuple_(available, ProductVariant.id) > after)
+        query = query.order_by(available.asc(), ProductVariant.id.asc()).limit(limit)
+        return [(row[0], row[1]) for row in (await self.session.execute(query)).all()]
+
+    async def low_stock_count(self, seller_id: uuid.UUID, threshold: int) -> int:
+        query = (
+            select(func.count())
+            .select_from(ProductVariant)
+            .join(Product, Product.id == ProductVariant.product_id)
+            .where(
+                *self._seller_stock(seller_id),
+                ProductVariant.stock - ProductVariant.reserved <= threshold,
+            )
+        )
+        return int((await self.session.execute(query)).scalar_one())
+
+    async def seller_variant_for_update(
+        self, seller_id: uuid.UUID, variant_id: uuid.UUID
+    ) -> tuple[ProductVariant, Product] | None:
+        row = (
+            await self.session.execute(
+                select(ProductVariant, Product)
+                .join(Product, Product.id == ProductVariant.product_id)
+                .where(
+                    ProductVariant.id == variant_id,
+                    Product.seller_id == seller_id,
+                    Product.deleted_at.is_(None),
+                )
+                .with_for_update(of=ProductVariant)
+                .execution_options(populate_existing=True)
+            )
+        ).first()
+        return None if row is None else (row[0], row[1])

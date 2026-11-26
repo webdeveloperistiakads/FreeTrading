@@ -5,6 +5,8 @@ export interface User {
   email?: string;
   createdAt: string;
   marketingSms: boolean;
+  /** From the server, for example "customer" or "seller_owner". It only decides what to ask for; the API checks access. */
+  roles?: string[];
 }
 
 export type AuthErrorCode =

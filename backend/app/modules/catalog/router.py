@@ -8,7 +8,7 @@ Public (no login): categories, products, brands. Uploads: sellers and admins.
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi import APIRouter, Depends, Path, Query, Request, Response
 
 from app.api.deps import CurrentUserDep, require_role
 from app.core.config import get_settings
@@ -32,6 +32,7 @@ from app.modules.catalog.schemas import (
     UploadUrlIn,
     UploadUrlOut,
 )
+from app.modules.sellers.service import KYC_MAX_BYTES
 
 router = APIRouter()
 uploads_router = APIRouter()
@@ -160,10 +161,34 @@ async def dev_put(key: str, request: Request, type: str, expires: int, sig: str)
     if not verify_local_upload(key, type, expires, sig):
         raise AppError("invalid_signature", "This upload link is not valid or has expired.", 403)
     body = await request.body()
-    if len(body) > get_settings().UPLOAD_MAX_BYTES:
-        raise InvalidImage("file_too_large", "The picture is bigger than 5 MB.")
+    # shop documents (private) may be 8 MB, pictures 5 MB
+    is_document = key.startswith("private/kyc/")
+    if len(body) > (KYC_MAX_BYTES if is_document else get_settings().UPLOAD_MAX_BYTES):
+        raise InvalidImage(
+            "file_too_large", f"The file is bigger than {8 if is_document else 5} MB."
+        )
     await get_storage().put(key, body, type)
     return Response(status_code=204)
+
+
+@uploads_router.get(
+    "/dev-media/{name}",
+    response_class=Response,
+    summary="Development only: serves an uploaded public picture when storage is local",
+)
+async def dev_media(
+    name: Annotated[str, Path(pattern=r"^[0-9a-f]{32}-[0-9]{2,4}\.webp$")],
+) -> Response:
+    if get_settings().STORAGE_BACKEND != "local":
+        raise AppError("not_found", "Not Found", 404)
+    data = await get_storage().get(f"images/{name}")
+    if data is None:
+        raise AppError("not_found", "That picture does not exist.", 404)
+    return Response(
+        content=data,
+        media_type="image/webp",
+        headers={"Cache-Control": "public, max-age=31536000, immutable"},
+    )
 
 
 @uploads_router.get(

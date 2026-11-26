@@ -9,6 +9,7 @@ from fastapi import Depends
 
 from app.core.database import DbSession
 from app.modules.catalog.repository import CatalogRepository
+from app.modules.catalog.seller_service import SellerCatalogService
 from app.modules.catalog.service import CatalogService
 from app.modules.promotions.repository import PromotionsRepository
 from app.modules.promotions.service import PromotionsService
@@ -24,6 +25,14 @@ def build_catalog_service(session: DbSession) -> CatalogService:
         SellersService(SellersRepository(session)),
         PromotionsService(PromotionsRepository(session)),
         ShippingService(ShippingRepository(session)),
+    )
+
+
+def get_seller_catalog(session: DbSession) -> SellerCatalogService:
+    return SellerCatalogService(
+        CatalogRepository(session),
+        build_catalog_service(session),
+        SellersService(SellersRepository(session)),
     )
 
 

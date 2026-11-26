@@ -63,3 +63,40 @@ class UploadNotFound(CatalogError):
         super().__init__(
             "upload_not_found", "We could not find that upload. Upload the file first.", 404
         )
+
+
+class VariantNotFound(CatalogError):
+    def __init__(self, variant_id: uuid.UUID) -> None:
+        super().__init__(
+            "variant_not_found", "That variant does not exist.", 404, {"variant": str(variant_id)}
+        )
+
+
+class ImageNotFound(CatalogError):
+    def __init__(self) -> None:
+        super().__init__("image_not_found", "That picture does not exist.", 404)
+
+
+class LastVariant(CatalogError):
+    def __init__(self) -> None:
+        super().__init__("last_variant", "A product needs at least one variant on sale.", 409)
+
+
+class BelowReserved(CatalogError):
+    def __init__(self, reserved: int) -> None:
+        super().__init__(
+            "below_reserved",
+            f"{reserved} are held for open orders, so the stock cannot be lower than that.",
+            409,
+            {"reserved": reserved},
+        )
+
+
+class TooMany(CatalogError):
+    def __init__(self, what: str, maximum: int) -> None:
+        super().__init__(
+            f"too_many_{what}",
+            f"A product can have at most {maximum} {what}.",
+            409,
+            {"maximum": maximum},
+        )

@@ -56,7 +56,7 @@ async function call<T>(run: () => Promise<{ data?: T; error?: unknown; response:
 }
 
 export function toUser(me: Me): User {
-  return { id: me.id, name: me.name, phone: localPhone(me.phone), email: me.email ?? undefined, createdAt: me.created_at, marketingSms: me.marketing_sms };
+  return { id: me.id, name: me.name, phone: localPhone(me.phone), email: me.email ?? undefined, createdAt: me.created_at, marketingSms: me.marketing_sms, roles: me.roles };
 }
 
 /** Pieces that must survive between two steps of one flow (kept in memory only, gone on reload). */

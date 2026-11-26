@@ -30,6 +30,14 @@ export function middleware(req: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // The Seller Center (not its public login, plans and policy pages). A new seller makes an account first.
+  if (/^\/seller(\/(register|shop|kyc|payouts|team|products|inventory|orders)(\/|$)|\/?$)/.test(pathname) && !loggedIn) {
+    const url = req.nextUrl.clone();
+    url.pathname = pathname.startsWith("/seller/register") ? "/signup" : "/seller/login";
+    url.search = `?next=${encodeURIComponent(pathname + req.nextUrl.search)}`;
+    return NextResponse.redirect(url);
+  }
+
   const m = /^\/p\/([^/]+)\/?$/.exec(pathname);
   if (m && removedSlugs.has(decodeURIComponent(m[1] as string))) {
     return NextResponse.rewrite(req.nextUrl.clone(), { status: 410, headers: { "Cache-Control": "no-store" } });

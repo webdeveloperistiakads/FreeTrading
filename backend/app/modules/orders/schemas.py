@@ -13,6 +13,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field, StringConstraints
 
 from app.modules.payments.schemas import PaymentOut
+from app.modules.shipping.schemas import ShipmentOut
 
 SellerOrderStatus = Literal[
     "pending",
@@ -95,6 +96,8 @@ class PlacedOrder:
     discount_poisha: int
     seller_order_numbers: list[str]
     seller_ids: list[uuid.UUID]
+    # Cash to collect for each parcel, in the same order as the numbers.
+    seller_order_amounts: list[int]
 
 
 # --------------------------------------------------------------------------- answers
@@ -235,3 +238,90 @@ class MoveStatusIn(BaseModel):
     note: str | None = Field(default=None, max_length=300)
     courier_name: str | None = Field(default=None, max_length=40)
     tracking_code: str | None = Field(default=None, max_length=80)
+
+
+# --------------------------------------------------------------------------- the shop's side
+SellerAction = Literal["confirm", "pack", "cancel", "book_courier"]
+
+
+@dataclass(frozen=True)
+class ParcelForShipping:
+    """What booking a courier needs to know about one seller order."""
+
+    seller_order_id: uuid.UUID
+    seller_id: uuid.UUID
+    number: str
+    status: str
+    cod_amount_poisha: int
+    recipient_name: str
+    recipient_phone: str
+    address: str
+    area: str
+    upazila: str | None
+    district: str
+    description: str
+    quantity: int
+    variant_quantities: list[tuple[uuid.UUID, int]]
+
+
+class SellerOrderSummary(BaseModel):
+    number: str
+    status: SellerOrderStatus
+    status_label: str
+    placed_at: datetime
+    customer_name: str
+    area: str
+    district: str
+    item_count: int
+    first_item_name: str
+    first_item_image_url: str | None
+    cod_amount_poisha: int
+    cod_amount_display: str
+
+
+class SellerOrderDetail(BaseModel):
+    """One parcel as its shop sees it: never anything about other shops' parcels."""
+
+    number: str
+    status: SellerOrderStatus
+    status_label: str
+    placed_at: datetime
+    address: AddressSnapshotOut
+    note: str | None
+    delivery_zone: DeliveryZone
+    items: list[OrderItemOut]
+    subtotal_poisha: int
+    subtotal_display: str
+    discount_poisha: int
+    delivery_fee_poisha: int
+    cod_amount_poisha: int
+    cod_amount_display: str
+    # None for staff without the money permission.
+    commission_poisha: int | None
+    earnings_poisha: int | None
+    cancelled_reason: str | None
+    courier_name: str | None
+    tracking_code: str | None
+    actions: list[SellerAction]
+    timeline: list[TimelineEvent]
+    shipment: ShipmentOut | None = None
+
+
+class SellerCancelIn(BaseModel):
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=300)]
+
+
+class SalesFigures(BaseModel):
+    orders: int
+    # None for staff without the money permission.
+    sales_poisha: int | None
+    sales_display: str | None
+    average_order_poisha: int | None
+    average_order_display: str | None
+
+
+class SellerStats(BaseModel):
+    today: SalesFigures
+    last_30_days: SalesFigures
+    pending_to_confirm: int
+    low_stock_count: int

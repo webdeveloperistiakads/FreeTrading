@@ -10,9 +10,9 @@ from functools import lru_cache
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-import barcode
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
+from app.core.barcode import barcode_bars
 from app.core.config import get_settings
 from app.modules.invoices.schemas import InvoiceData
 from app.modules.invoices.words import amount_in_words
@@ -71,21 +71,6 @@ def _fonts() -> dict[str, str]:
         + base64.b64encode(path.read_bytes()).decode()
         for path in sorted((TEMPLATES / "fonts").glob("*.woff"))
     }
-
-
-def barcode_bars(text: str) -> tuple[list[tuple[int, int]], int]:
-    """Code 128 bars as (x, width) runs, and the total width in modules."""
-    modules: str = barcode.get_barcode_class("code128")(text).build()[0]
-    bars: list[tuple[int, int]] = []
-    x = 0
-    while x < len(modules):
-        end = x
-        while end < len(modules) and modules[end] == modules[x]:
-            end += 1
-        if modules[x] == "1":
-            bars.append((x, end - x))
-        x = end
-    return bars, len(modules)
 
 
 def invoice_html(number: str, issued_at_text: str | None, data: InvoiceData) -> str:

@@ -4,12 +4,13 @@ import httpx
 import jwt
 import pytest
 from fastapi import Depends
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import OptionalUser, SellerMember, require_role
+from app.api.deps import OptionalUser, SellerCtx, require_role
 from app.core.config import get_settings
 from app.core.permissions import Role
 from app.modules.users.schemas import CurrentUser
-from tests.factories import csrf_headers
+from tests.factories import create_shop_member, csrf_headers
 
 API = "/api/v1"
 
@@ -88,8 +89,8 @@ def install_probes(client: httpx.AsyncClient) -> httpx.AsyncClient:
         return {"user": str(user.id) if user else None}
 
     @app.get(f"{API}/_probe/seller")
-    async def seller(user: SellerMember) -> dict[str, list[str]]:
-        return {"roles": sorted(user.roles)}
+    async def seller(ctx: SellerCtx) -> dict[str, str]:
+        return {"role": ctx.role, "shop": str(ctx.seller_id)}
 
     @app.get(f"{API}/_probe/support")
     async def support(
@@ -119,6 +120,7 @@ async def test_seller_member_and_role_checks(
     customer_user: object,
     seller_user: object,
     admin_user: object,
+    db_session: AsyncSession,
 ) -> None:
     guest = install_probes(db_client)
     customer = install_probes(customer_user.client)  # type: ignore[attr-defined]
@@ -126,8 +128,11 @@ async def test_seller_member_and_role_checks(
     admin = install_probes(admin_user.client)  # type: ignore[attr-defined]
     assert (await guest.get(f"{API}/_probe/seller")).status_code == 401
     assert (await customer.get(f"{API}/_probe/seller")).status_code == 403
+    # the role alone is not enough: the person must belong to a shop
+    assert (await seller.get(f"{API}/_probe/seller")).status_code == 403
+    shop = await create_shop_member(db_session, seller_user.user.id)  # type: ignore[attr-defined]
     ok = await seller.get(f"{API}/_probe/seller")
-    assert ok.status_code == 200 and ok.json() == {"roles": ["seller_owner"]}
+    assert ok.status_code == 200 and ok.json() == {"role": "owner", "shop": str(shop)}
     # Any one of several roles is enough; being an admin does not make you a seller.
     assert (await admin.get(f"{API}/_probe/seller")).status_code == 403
     assert (await admin.get(f"{API}/_probe/support")).status_code == 200

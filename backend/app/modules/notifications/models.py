@@ -7,24 +7,28 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import CheckConstraint, DateTime, Integer, String, Text, text
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, Text, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base, IdTimestampMixin
 
-CHANNELS = ("sms", "email")
+CHANNELS = ("sms", "email", "in_app")
 STATUSES = ("queued", "sent", "failed")
 
 
 class Notification(IdTimestampMixin, Base):
     __tablename__ = "notifications"
     __table_args__ = (
-        CheckConstraint("channel IN ('sms', 'email')", name="channel_valid"),
+        CheckConstraint("channel IN ('sms', 'email', 'in_app')", name="channel_valid"),
         CheckConstraint("status IN ('queued', 'sent', 'failed')", name="status_valid"),
     )
 
     user_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
+    # The shop an in-app message is for.
+    seller_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("sellers.id", ondelete="CASCADE"), index=True
+    )
     channel: Mapped[str] = mapped_column(String(8), nullable=False)
     to_address: Mapped[str] = mapped_column(String(255), nullable=False)
     template: Mapped[str] = mapped_column(String(80), nullable=False)

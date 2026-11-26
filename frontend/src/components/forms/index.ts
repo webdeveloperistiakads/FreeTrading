@@ -14,6 +14,7 @@ export { Checkbox, Radio, Switch } from "./Toggles";
 export { SegmentedTabs } from "./SegmentedTabs";
 export { OtpInput } from "./OtpInput";
 export { FileDrop } from "./FileDrop";
+export { FilePick } from "./FilePick";
 export { SubmitButton, Button, type FormStatus } from "./SubmitButton";
 export { FormSuccess } from "./FormSuccess";
 export { FormActions } from "./FormActions";

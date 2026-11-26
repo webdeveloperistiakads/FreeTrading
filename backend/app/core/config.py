@@ -66,16 +66,22 @@ class Settings(BaseSettings):
     # Empty = no-reply@<the domain of SITE_URL>.
     EMAIL_FROM: str = ""
 
-    COURIER_DEFAULT: str = "fake"
+    # "fake" books and tracks nothing real (development, tests); "live" calls the courier APIs.
+    COURIERS_MODE: str = "fake"
+    # A product with this many units or fewer left counts as low stock.
+    LOW_STOCK_THRESHOLD: int = 5
     PATHAO_BASE_URL: str = ""
     PATHAO_STORE_ID: str = ""
     PATHAO_CLIENT_ID: str = ""
     PATHAO_CLIENT_SECRET: str = ""
     PATHAO_WEBHOOK_SECRET: str = ""
+    STEADFAST_BASE_URL: str = ""
     STEADFAST_API_KEY: str = ""
     STEADFAST_SECRET: str = ""
     STEADFAST_WEBHOOK_TOKEN: str = ""
+    REDX_BASE_URL: str = ""
     REDX_TOKEN: str = ""
+    REDX_PICKUP_STORE_ID: str = ""
     REDX_WEBHOOK_SECRET: str = ""
 
     PAYMENT_BKASH_ENABLED: bool = False
@@ -133,6 +139,10 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _safe_outside_development(self) -> Self:
+        if self.COURIERS_MODE not in ("fake", "live"):
+            raise ValueError("COURIERS_MODE must be fake or live")
+        if self.ENV == "production" and self.COURIERS_MODE != "live":
+            raise ValueError("COURIERS_MODE=fake is not allowed in production")
         if self.ENV != "development":
             if self.DEV_FIXED_OTP:
                 raise ValueError("DEV_FIXED_OTP is only allowed when ENV=development")

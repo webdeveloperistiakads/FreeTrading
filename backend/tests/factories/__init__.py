@@ -336,3 +336,24 @@ async def stock_of(session: AsyncSession, variant_id: uuid.UUID) -> tuple[int, i
         )
     ).one()
     return int(row[0]), int(row[1])
+
+
+async def create_shop_member(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    *,
+    seller_id: uuid.UUID | None = None,
+    role: str = "owner",
+    permissions: dict[str, bool] | None = None,
+    slug: str = "member-shop",
+) -> uuid.UUID:
+    """Make a person a member of a shop (a new active shop unless one is given)."""
+    from app.modules.sellers.models import SellerMember
+
+    if seller_id is None:
+        seller_id = await create_seller(session, slug)
+    session.add(
+        SellerMember(seller_id=seller_id, user_id=user_id, role=role, permissions=permissions or {})
+    )
+    await session.flush()
+    return seller_id

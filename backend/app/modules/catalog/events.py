@@ -12,6 +12,7 @@ from app.core import events
 from app.core.cache import delete_prefix
 from app.modules.catalog.service import CACHE_PREFIX, IMAGE_UPLOADED, PRODUCT_CHANGED
 from app.modules.promotions.service import FLASH_SALE_CHANGED
+from app.modules.sellers.service import SHOP_STATUS_CHANGED
 
 
 async def on_product_changed(payload: dict[str, Any]) -> None:
@@ -33,4 +34,5 @@ async def on_image_uploaded(payload: dict[str, Any]) -> None:
 def register_event_handlers() -> None:
     events.subscribe(PRODUCT_CHANGED, on_product_changed)
     events.subscribe(FLASH_SALE_CHANGED, on_product_changed)
+    events.subscribe(SHOP_STATUS_CHANGED, on_product_changed)
     events.subscribe(IMAGE_UPLOADED, on_image_uploaded)

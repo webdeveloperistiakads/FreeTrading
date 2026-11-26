@@ -37,7 +37,7 @@ describe("real auth client", () => {
   it("logs in with the cookie jar, sends the csrf header and maps the user", async () => {
     const { auth, calls } = await setup(() => json({ user: ME }));
     const user = await auth.login(" 01712345678 ", "secret-pass-1", false);
-    expect(user).toEqual({ id: "u1", name: "Rafiq Hasan", phone: "01712345678", email: "rafiq@example.com", createdAt: "2026-11-25T00:00:00Z", marketingSms: true });
+    expect(user).toEqual({ id: "u1", name: "Rafiq Hasan", phone: "01712345678", email: "rafiq@example.com", createdAt: "2026-11-25T00:00:00Z", marketingSms: true, roles: ["customer"] });
     expect(calls[0]).toMatchObject({ method: "POST", path: "/api/v1/auth/login", csrf: "tok123", credentials: "include" });
     expect(calls[0]?.body).toEqual({ identifier: "01712345678", password: "secret-pass-1", remember_me: false });
   });

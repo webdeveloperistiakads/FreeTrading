@@ -6,7 +6,8 @@ Phase: 2
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.users.models import Address, User, UserRole
@@ -94,3 +95,29 @@ class UsersRepository:
         address.deleted_at = datetime.now(UTC)
         address.is_default = False
         await self.session.flush()
+
+    # ---- roles
+    async def add_role(self, user_id: uuid.UUID, role: str) -> None:
+        await self.session.execute(
+            insert(UserRole).values(user_id=user_id, role=role).on_conflict_do_nothing()
+        )
+        await self._reload_roles(user_id)
+
+    async def remove_role(self, user_id: uuid.UUID, role: str) -> None:
+        await self.session.execute(
+            delete(UserRole).where(UserRole.user_id == user_id, UserRole.role == role)
+        )
+        await self._reload_roles(user_id)
+
+    async def _reload_roles(self, user_id: uuid.UUID) -> None:
+        user = await self.session.get(User, user_id)
+        if user is not None:
+            await self.session.refresh(user, ["roles"])
+
+    async def ids_with_role(self, role: str) -> list[uuid.UUID]:
+        result = await self.session.execute(
+            select(User.id)
+            .join(UserRole, UserRole.user_id == User.id)
+            .where(UserRole.role == role, User.deleted_at.is_(None))
+        )
+        return list(result.scalars())

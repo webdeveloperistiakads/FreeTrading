@@ -36,7 +36,9 @@ Orders, seller orders, items, status events, public tracking. `state_machine.py`
 
 ## shipping
 
-Shipments, courier booking, labels, delivery zones and fees.
+Delivery zones and fees (`delivery_zones`), `shipments` and `shipment_events`. `ShipmentsService` books a
+courier (a Celery task makes the call), makes labels and applies courier news; it moves the order only
+through `OrdersService.follow_courier`. The courier APIs are behind `app/integrations/couriers`.
 
 ## payments
 
@@ -48,7 +50,10 @@ Return requests, pickup, refund decisions.
 
 ## sellers
 
-Seller register, shop, members, KYC, plans, subscriptions. `kyc.py` checks NID, trade licence and payout account.
+`sellers`, `seller_members`, `seller_kyc`, `seller_payout_accounts`. `SellerAccountsService`: register, shop,
+documents (private storage, checked by content), review, payout accounts, team and shop messages. Every
+`/seller` request gets its shop from the logged in member (`require_seller_member`), never from the URL.
+Plans and subscriptions are a later phase.
 
 ## ledger
 
@@ -84,7 +89,8 @@ Admin only endpoints: KYC review, moderation, reports, audit log.
 
 ## webhooks
 
-Courier, SMS and payment webhooks (verified, stored, then processed).
+Courier webhooks: the secret is checked, the raw body is stored once in `webhooks_inbox`, `200` is
+returned at once and the `couriers.process_webhook` task applies it. SMS and payment webhooks come later.
 
 ## locations
 
@@ -130,6 +136,7 @@ sale price of a variant while a sale runs. Applying coupons at checkout comes in
 
 `pages` (the 14 footer pages), `banners`, `home_sections`. `ContentService.home()` builds the home page from the catalog and promotions.
 
-## sellers (card only, until Phase 5)
+## sellers (Phase 5)
 
-`sellers`: the shop card a product points to (name, slug, rating, ships in 48h, active flag). Members, KYC and payouts are Phase 5.
+`sellers.name` is the shop name (`shop_name` in the API). A shop that is not `active` has
+`is_active = false`, which hides its products.

@@ -1,11 +1,27 @@
 """Pydantic request and response models for sellers.
 
-Phase: 3
+Phase: 3 (shop cards), 5 (the Seller Center)
 """
 
 import uuid
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, field_validator
+
+from app.modules.users.schemas import BdPhone, CurrentUser
+
+SellerStatus = Literal["pending_kyc", "in_review", "active", "suspended", "rejected"]
+MemberRole = Literal["owner", "staff"]
+Permission = Literal["products", "orders", "money"]
+KycStatus = Literal["draft", "in_review", "approved", "rejected"]
+PayoutType = Literal["bkash", "nagad", "bank"]
+KycContentType = Literal["image/jpeg", "image/png", "application/pdf"]
+
+ShopName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=80)]
+Short = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+Line = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=255)]
 
 
 class ModuleSchema(BaseModel):
@@ -26,3 +42,196 @@ class SellerSummary(ModuleSchema):
     return_rate_pct: int
     district: str | None
     logo_url: str | None = None
+
+
+class Permissions(BaseModel):
+    products: bool = False
+    orders: bool = False
+    money: bool = False
+
+
+@dataclass(frozen=True)
+class SellerContext:
+    """The person calling a /seller endpoint, and the shop they work in."""
+
+    user: CurrentUser
+    seller_id: uuid.UUID
+    role: str
+    permissions: Permissions
+    shop_status: str
+
+    @property
+    def is_owner(self) -> bool:
+        return self.role == "owner"
+
+
+@dataclass(frozen=True)
+class SellerContact:
+    seller_id: uuid.UUID
+    shop_name: str
+    slug: str
+    owner_user_id: uuid.UUID | None
+    phone: str | None
+    commission_bps: int
+
+
+@dataclass(frozen=True)
+class PickupPoint:
+    shop_name: str
+    name: str
+    phone: str
+    district: str
+    area: str
+    address: str
+
+
+# --------------------------------------------------------------------------- shop
+class RegisterIn(BaseModel):
+    shop_name: ShopName
+    phone: BdPhone
+    email: EmailStr | None = None
+    district: Short | None = None
+    description: str = Field(default="", max_length=2000)
+
+
+class ShopUpdateIn(BaseModel):
+    shop_name: ShopName | None = None
+    description: str | None = Field(default=None, max_length=2000)
+    phone: BdPhone | None = None
+    email: EmailStr | None = None
+    district: Short | None = None
+    logo_key: str | None = Field(default=None, max_length=255)
+    banner_key: str | None = Field(default=None, max_length=255)
+    pickup_name: Short | None = None
+    pickup_phone: BdPhone | None = None
+    pickup_district: Short | None = None
+    pickup_area: Short | None = None
+    pickup_address: Line | None = None
+
+    @field_validator("logo_key", "banner_key")
+    @classmethod
+    def _processed_image(cls, value: str | None) -> str | None:
+        if value is not None and (not value.startswith("images/") or ".." in value):
+            raise ValueError("Upload the picture first and send its processed key.")
+        return value
+
+
+class ShopOut(BaseModel):
+    id: uuid.UUID
+    slug: str
+    shop_name: str
+    description: str
+    phone: str | None
+    email: str | None
+    district: str | None
+    logo_key: str | None
+    logo_url: str | None
+    banner_key: str | None
+    banner_url: str | None
+    pickup_name: str | None
+    pickup_phone: str | None
+    pickup_district: str | None
+    pickup_area: str | None
+    pickup_address: str | None
+    status: SellerStatus
+    rejection_reason: str | None
+    commission_bps: int
+    rating_avg: float
+    my_role: MemberRole
+    my_permissions: Permissions
+
+
+# --------------------------------------------------------------------------- KYC
+class KycUploadUrlIn(BaseModel):
+    content_type: KycContentType
+    size_bytes: int = Field(gt=0)
+
+
+class KycUploadUrlOut(BaseModel):
+    upload_url: str
+    key: str
+    method: Literal["PUT"] = "PUT"
+    headers: dict[str, str]
+    expires_in_seconds: int
+    max_bytes: int
+
+
+class KycIn(BaseModel):
+    nid_number: Annotated[str, StringConstraints(strip_whitespace=True)] | None = None
+    nid_front_key: str | None = Field(default=None, max_length=255)
+    nid_back_key: str | None = Field(default=None, max_length=255)
+    trade_licence_number: (
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=60)] | None
+    ) = None
+    trade_licence_key: str | None = Field(default=None, max_length=255)
+    tin: Annotated[str, StringConstraints(strip_whitespace=True, max_length=20)] | None = None
+
+    @field_validator("nid_number")
+    @classmethod
+    def _nid(cls, value: str | None) -> str | None:
+        if value is not None and not (value.isdigit() and len(value) in (10, 17)):
+            raise ValueError("The NID number has 10 or 17 digits.")
+        return value
+
+
+class KycOut(BaseModel):
+    status: KycStatus
+    nid_number: str | None
+    nid_front_key: str | None
+    nid_back_key: str | None
+    trade_licence_number: str | None
+    trade_licence_key: str | None
+    tin: str | None
+    submitted_at: datetime | None
+    reviewed_at: datetime | None
+    notes: str | None
+
+
+# --------------------------------------------------------------------------- payout accounts
+class PayoutAccountIn(BaseModel):
+    type: PayoutType
+    account_name: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)
+    ]
+    account_number: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=5, max_length=34)
+    ]
+    bank_name: Short | None = None
+    branch: Short | None = None
+    routing_number: str | None = Field(default=None, pattern=r"^\d{9}$")
+    is_default: bool = False
+
+
+class PayoutAccountOut(BaseModel):
+    id: uuid.UUID
+    type: PayoutType
+    account_name: str
+    # Only the last four characters are shown.
+    account_number_masked: str
+    bank_name: str | None
+    branch: str | None
+    routing_number: str | None
+    is_default: bool
+    verified: bool
+
+
+# --------------------------------------------------------------------------- team
+class MemberIn(BaseModel):
+    phone: BdPhone
+    permissions: Permissions = Permissions(orders=True)
+
+
+class MemberOut(BaseModel):
+    id: uuid.UUID
+    user_id: uuid.UUID
+    name: str
+    phone: str | None
+    role: MemberRole
+    permissions: Permissions
+
+
+class SellerNotificationOut(BaseModel):
+    id: uuid.UUID
+    template: str
+    text: str
+    created_at: datetime

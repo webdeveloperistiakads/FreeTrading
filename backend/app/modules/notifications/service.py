@@ -39,6 +39,30 @@ class NotificationsService:
             user_id=user_id,
         )
 
+    async def record_in_app(
+        self,
+        *,
+        template: str,
+        text: str,
+        user_id: uuid.UUID | None = None,
+        seller_id: uuid.UUID | None = None,
+        payload: dict[str, Any] | None = None,
+    ) -> Notification:
+        """A message shown inside the site. It is delivered as soon as it is saved."""
+        return await self.repo.add(
+            channel="in_app",
+            to_address=f"seller:{seller_id}" if seller_id else f"user:{user_id}",
+            template=template,
+            payload={**(payload or {}), "text": text},
+            user_id=user_id,
+            seller_id=seller_id,
+            status="sent",
+            sent_at=datetime.now(UTC),
+        )
+
+    async def for_seller(self, seller_id: uuid.UUID, limit: int) -> list[Notification]:
+        return await self.repo.for_seller(seller_id, limit)
+
     async def _get(self, notification_id: uuid.UUID) -> Notification:
         row = await self.repo.get(notification_id)
         if row is None:

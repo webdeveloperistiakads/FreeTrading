@@ -18,6 +18,8 @@ from app.core.permissions import Role
 from app.core.security import ACCESS_COOKIE
 from app.modules.auth.dependencies import AuthSvc
 from app.modules.auth.exceptions import Forbidden, NotLoggedIn
+from app.modules.sellers.dependencies import SellerAccounts
+from app.modules.sellers.schemas import SellerContext
 from app.modules.users.schemas import CurrentUser
 
 __all__ = [
@@ -25,7 +27,7 @@ __all__ = [
     "CurrentUserDep",
     "DbSession",
     "OptionalUser",
-    "SellerMember",
+    "SellerCtx",
     "get_current_user",
     "get_db",
     "get_optional_user",
@@ -71,8 +73,13 @@ def require_role(*roles: Role) -> Callable[..., Awaitable[CurrentUser]]:
     return checker
 
 
-# Sellers and their staff. Phase 5 adds the seller shop the person belongs to to this check.
-require_seller_member = require_role(Role.SELLER_OWNER, Role.SELLER_STAFF)
-
 AdminUser = Annotated[CurrentUser, Depends(require_role(Role.ADMIN))]
-SellerMember = Annotated[CurrentUser, Depends(require_seller_member)]
+
+
+async def require_seller_member(user: CurrentUserDep, accounts: SellerAccounts) -> SellerContext:
+    """The caller and the shop they work in (owner or staff), or 403 not_a_seller. The shop is
+    always taken from the membership, never from the URL."""
+    return await accounts.context(user)
+
+
+SellerCtx = Annotated[SellerContext, Depends(require_seller_member)]

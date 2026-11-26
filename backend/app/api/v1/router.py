@@ -10,6 +10,7 @@ from app.modules.auth.router import router as auth_router
 from app.modules.cart.router import router as cart_router
 from app.modules.catalog.router import router as catalog_router
 from app.modules.catalog.router import uploads_router
+from app.modules.catalog.seller_router import router as seller_catalog_router
 from app.modules.checkout.router import router as checkout_router
 from app.modules.content.router import router as content_router
 from app.modules.engagement.router import router as engagement_router
@@ -19,13 +20,16 @@ from app.modules.locations.router import router as locations_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.orders.router import router as orders_router
 from app.modules.orders.router import track_router
+from app.modules.orders.seller_router import router as seller_orders_router
 from app.modules.payments.router import router as payments_router
 from app.modules.pharmacy.router import router as pharmacy_router
 from app.modules.promotions.router import router as promotions_router
 from app.modules.returns.router import router as returns_router
 from app.modules.search.router import router as search_router
 from app.modules.sellers.router import router as sellers_router
+from app.modules.sellers.router import seller_router
 from app.modules.shipping.router import router as shipping_router
+from app.modules.shipping.router import seller_router as seller_shipping_router
 from app.modules.support.router import router as support_router
 from app.modules.users.router import router as users_router
 from app.modules.webhooks.router import router as webhooks_router
@@ -46,6 +50,10 @@ api_router.include_router(shipping_router, prefix="/shipping", tags=["shipping"]
 api_router.include_router(payments_router, prefix="/payments", tags=["payments"])
 api_router.include_router(returns_router, prefix="/returns", tags=["returns"])
 api_router.include_router(sellers_router, prefix="/sellers", tags=["sellers"])
+api_router.include_router(seller_router, prefix="/seller", tags=["seller center"])
+api_router.include_router(seller_catalog_router, prefix="/seller", tags=["seller center"])
+api_router.include_router(seller_orders_router, prefix="/seller", tags=["seller center"])
+api_router.include_router(seller_shipping_router, prefix="/seller", tags=["seller center"])
 api_router.include_router(ledger_router, prefix="/ledger", tags=["ledger"])
 api_router.include_router(pharmacy_router, prefix="/pharmacy", tags=["pharmacy"])
 api_router.include_router(engagement_router, prefix="/engagement", tags=["engagement"])

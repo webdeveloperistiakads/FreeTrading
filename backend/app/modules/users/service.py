@@ -101,6 +101,15 @@ class UsersService:
         except IntegrityError as exc:  # two sign ups at the same moment
             raise (EmailTaken() if "email" in str(exc.orig) else PhoneTaken()) from exc
 
+    async def add_role(self, user_id: uuid.UUID, role: Role) -> None:
+        await self.repo.add_role(user_id, str(role))
+
+    async def remove_role(self, user_id: uuid.UUID, role: Role) -> None:
+        await self.repo.remove_role(user_id, str(role))
+
+    async def ids_with_role(self, role: Role) -> list[uuid.UUID]:
+        return await self.repo.ids_with_role(str(role))
+
     async def record_login(self, user: User) -> None:
         user.last_login_at = datetime.now(UTC)
         await self.repo.flush()

@@ -2,7 +2,7 @@
 
 Phase: 4
 
-order_placed   text the customer, note each shop, build the invoice PDF
+order_placed   text the customer, build the invoice PDF (shops are told inside checkout)
 order_changed  rebuild the invoice PDF when the amounts changed
 
 They run after the database commit. Slow work goes to Celery; if the queue cannot be reached the
@@ -35,15 +35,38 @@ async def text_customer(payload: dict[str, Any]) -> None:
     )
 
 
-async def notify_sellers(payload: dict[str, Any]) -> None:
-    """Shops have no phone or email on file until seller accounts arrive (Phase 5). The
-    checkout transaction wrote one notification row per shop; here it is only logged."""
-    for parcel in payload["seller_order_numbers"]:
-        logger.info("new order for a shop", extra={"seller_order": parcel})
-
-
 async def queue_invoice(payload: dict[str, Any]) -> None:
     build_invoice_pdf.delay(payload["order_id"])
+
+
+STATUS_SMS = {
+    "confirmed": "Freya: your order {number} is confirmed by the shop. Track: {track}",
+    "handed_to_courier": "Freya: your order {number} is with {courier}, tracking code {code}. "
+    "Track: {track}",
+    "out_for_delivery": "Freya: your order {number} is out for delivery. "
+    "Please keep {amount} cash ready.",
+    "delivered": "Freya: your order {number} was delivered. Thank you for shopping with us.",
+}
+
+
+async def text_status(payload: dict[str, Any]) -> None:
+    """Tell the customer when a parcel is confirmed, handed over, on its way or delivered."""
+    text = STATUS_SMS.get(payload["status"])
+    if text is None or not payload.get("notify", True):
+        return
+    for parcel in payload["parcels"]:
+        send_sms.delay(
+            payload["phone"],
+            text.format(
+                number=parcel["number"],
+                courier=parcel["courier_name"] or "the courier"
+                if parcel["courier_name"]
+                else "the courier",
+                code=parcel["tracking_code"] or "not given yet",
+                amount=parcel["cod_amount_display"],
+                track=get_settings().site_link("/track"),
+            ),
+        )
 
 
 async def rebuild_invoice(payload: dict[str, Any]) -> None:
@@ -53,6 +76,6 @@ async def rebuild_invoice(payload: dict[str, Any]) -> None:
 
 def register_event_handlers() -> None:
     events.subscribe(ORDER_PLACED, text_customer)
-    events.subscribe(ORDER_PLACED, notify_sellers)
     events.subscribe(ORDER_PLACED, queue_invoice)
+    events.subscribe(ORDER_CHANGED, text_status)
     events.subscribe(ORDER_CHANGED, rebuild_invoice)

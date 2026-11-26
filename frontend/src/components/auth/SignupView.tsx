@@ -141,6 +141,8 @@ export function SignupView() {
               <Button onClick={() => router.push(next(result.action.returnTo || "/"))}>Keep shopping</Button>
               <Button variant="primary" onClick={() => router.push("/cart")}>Go to cart</Button>
             </>
+          ) : next("").startsWith("/seller") ? (
+            <Button variant="primary" onClick={() => router.push(next("/seller"))}>Continue to your shop</Button>
           ) : result?.redirect ? (
             <Button variant="primary" onClick={() => router.push(next(result.redirect ?? "/"))}>Continue</Button>
           ) : (

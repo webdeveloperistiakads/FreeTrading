@@ -17,6 +17,7 @@ beat_schedule: dict[str, Any] = {
         "schedule": crontab(hour=2, minute=0),
     },
     "expire-carts": {"task": "cart.expire", "schedule": crontab(hour=4, minute=0)},
+    "poll-couriers": {"task": "couriers.poll", "schedule": crontab(minute="*/30")},
     "cleanup-sessions": {
         "task": "maintenance.cleanup_sessions",
         "schedule": crontab(hour=3, minute=30),

@@ -55,6 +55,21 @@ the `Makefile` directly (for example `uv run pytest`).
 - **Invoice PDFs**: Docker uses WeasyPrint. On Windows without its libraries, development falls back
   to an installed Chrome or Edge (`PDF_RENDERER`, `CHROME_PATH` in `.env`).
 
+### Sellers and couriers
+
+- `COURIERS_MODE=fake` (the default, and required by the tests): booking, tracking and labels work
+  without calling anyone. `live` uses Pathao, Steadfast and RedX; production refuses `fake`.
+  **The three real courier integrations have not been tested against the real services.**
+- Courier booking, cancelling, webhooks and polling are Celery tasks, so the worker must run.
+  Polling needs `celery beat` too (every 30 minutes).
+- A webhook is accepted only with the secret set in `.env`. An empty secret accepts nothing.
+- Until the admin screens exist, approve shops and products with:
+
+```
+uv run python -m scripts.review shop <slug> active        # or rejected / suspended --reason "..."
+uv run python -m scripts.review product <slug> active     # or rejected --reason "..."
+```
+
 ## Staging
 
 `docker-compose.staging.yml` runs the same services built like production, with nginx in front and

@@ -120,3 +120,72 @@ class OrdersRepository:
             )
         )
         return int((await self.session.execute(query)).scalar_one())
+
+    # ------------------------------------------------------------------ one shop's parcels
+    async def seller_page(
+        self,
+        seller_id: uuid.UUID,
+        status: str | None,
+        after: tuple[datetime, uuid.UUID] | None,
+        limit: int,
+    ) -> list[tuple[SellerOrder, Order]]:
+        """Newest first. The shop filter is part of the query itself."""
+        query = (
+            select(SellerOrder, Order)
+            .join(Order, Order.id == SellerOrder.order_id)
+            .where(SellerOrder.seller_id == seller_id)
+        )
+        if status:
+            query = query.where(SellerOrder.status == status)
+        if after is not None:
+            query = query.where(tuple_(Order.placed_at, SellerOrder.id) < after)
+        query = query.order_by(Order.placed_at.desc(), SellerOrder.id.desc()).limit(limit)
+        return [(row[0], row[1]) for row in (await self.session.execute(query)).all()]
+
+    async def seller_order_for(
+        self, seller_id: uuid.UUID, number: str
+    ) -> tuple[SellerOrder, Order] | None:
+        row = (
+            await self.session.execute(
+                select(SellerOrder, Order)
+                .join(Order, Order.id == SellerOrder.order_id)
+                .where(SellerOrder.seller_id == seller_id, SellerOrder.number == number)
+                .execution_options(populate_existing=True)
+            )
+        ).first()
+        return None if row is None else (row[0], row[1])
+
+    async def seller_order_by_id(self, seller_order_id: uuid.UUID) -> SellerOrder | None:
+        return (
+            await self.session.execute(
+                select(SellerOrder)
+                .where(SellerOrder.id == seller_order_id)
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one_or_none()
+
+    async def seller_sales(self, seller_id: uuid.UUID, since: datetime) -> tuple[int, int]:
+        """(parcels, goods value after discount) placed since then, cancelled ones left out."""
+        query = (
+            select(
+                func.count(),
+                func.coalesce(
+                    func.sum(SellerOrder.subtotal_poisha - SellerOrder.discount_poisha), 0
+                ),
+            )
+            .select_from(SellerOrder)
+            .join(Order, Order.id == SellerOrder.order_id)
+            .where(
+                SellerOrder.seller_id == seller_id,
+                SellerOrder.status != "cancelled",
+                Order.placed_at >= since,
+            )
+        )
+        count, total = (await self.session.execute(query)).one()
+        return int(count), int(total)
+
+    async def seller_count(self, seller_id: uuid.UUID, status: str) -> int:
+        query = select(func.count()).where(
+            SellerOrder.seller_id == seller_id, SellerOrder.status == status
+        )
+        return int((await self.session.execute(query)).scalar_one())
