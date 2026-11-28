@@ -8,7 +8,7 @@ For machines (Windows) without the libraries WeasyPrint needs. Not used in the D
 import asyncio
 import os
 import shutil
-import subprocess
+import subprocess  # nosec B404
 import tempfile
 from pathlib import Path
 
@@ -62,7 +62,7 @@ class ChromiumRenderer(PdfRenderer):
                 source.as_uri(),
             ]
             try:
-                subprocess.run(  # noqa: S603  (fixed arguments, no shell)
+                subprocess.run(  # noqa: S603 (fixed arguments, no shell)  # nosec B603
                     command, check=True, capture_output=True, timeout=TIMEOUT_SECONDS
                 )
             except (OSError, subprocess.SubprocessError) as exc:

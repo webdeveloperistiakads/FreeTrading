@@ -20,6 +20,7 @@ from app.integrations.couriers.base import (
     Place,
     ShipmentRequest,
     WebhookReader,
+    fee_poisha,
     local_phone,
     normalise_key,
     parse_time,
@@ -111,7 +112,7 @@ class PathaoCourier(Courier, WebhookReader):
                 "recipient_zone": destination.area,
             },
         )
-        return round(float(data.get("final_price", data.get("price", 0))) * 100)
+        return fee_poisha(data.get("final_price", data.get("price", 0)))
 
     async def book(self, shipment: ShipmentRequest) -> Booking:
         d = shipment.destination
@@ -136,7 +137,7 @@ class PathaoCourier(Courier, WebhookReader):
         consignment = str(data.get("consignment_id") or "")
         if not consignment:
             raise CourierError("Pathao did not return a consignment id")
-        return Booking(consignment, consignment, round(float(data.get("delivery_fee", 0)) * 100))
+        return Booking(consignment, consignment, fee_poisha(data.get("delivery_fee", 0)))
 
     async def track(self, consignment_id: str, tracking_code: str) -> CourierUpdate | None:
         data = await self._call("GET", f"orders/{consignment_id}/info")

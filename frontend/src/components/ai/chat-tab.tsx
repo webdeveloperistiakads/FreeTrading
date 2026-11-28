@@ -125,7 +125,7 @@ export function ChatTab() {
     r.readAsDataURL(f);
   };
 
-  const chips = ["Try with a sample photo", "Show last time's earbuds again", "Eid gift for my mother", "Where is my order?"];
+  const chips = ["Find earbuds", "Rice cooker under ৳3,000", "How do I return something?", "Where is my order?"];
 
   return (
     <div className="flex h-full flex-col">
@@ -134,12 +134,12 @@ export function ChatTab() {
       </div>
       <div className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
         <div className={cn("rounded-2xl bg-page px-3.5 py-2.5", sizeClass[settings.textSize])}>
-          <p><b>Welcome back, {first}!</b> Take a photo, pick one from your gallery, or just type, and I&apos;ll show you the best matching products. Last time you were looking at earbuds.</p>
+          <p><b>Welcome back, {first}!</b> Type what you are looking for and a budget, and I&apos;ll show you matching products.</p>
         </div>
         {messages.length === 0 && (
           <div className="flex flex-wrap gap-2">
             {chips.map((c) => (
-              <LiquidButton key={c} type="button" variant="soft" size="none" onClick={() => void send(c === "Try with a sample photo" ? "Find earbuds" : c === "Show last time's earbuds again" ? "Show earbuds" : c, c === "Try with a sample photo" ? "/images/landing/earbuds-hero.jpg" : undefined)} className="rounded-full px-3 py-1.5 text-xs">{c}</LiquidButton>
+              <LiquidButton key={c} type="button" variant="soft" size="none" onClick={() => void send(c)} className="rounded-full px-3 py-1.5 text-xs">{c}</LiquidButton>
             ))}
           </div>
         )}

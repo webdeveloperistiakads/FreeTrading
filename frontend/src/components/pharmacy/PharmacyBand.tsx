@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { Link } from "@/lib/view-transitions";
 import { Check, Pill, ShieldCheck, Truck, UploadSimple } from "@/components/ui/icons";
-import { photo } from "@/mock/photos";
+import { photo } from "@/lib/photos";
 import { medicines } from "@/mock/medicines";
 import { MedicineRender } from "@/components/pharmacy/MedicinePack";
 import "./pharmacy.css";

@@ -20,10 +20,8 @@ from app.modules.cart.exceptions import LoginRequired
 from app.modules.cart.repository import CartRepository
 from app.modules.cart.service import CartService
 from app.modules.catalog.dependencies import build_catalog_service
-from app.modules.promotions.repository import PromotionsRepository
-from app.modules.promotions.service import PromotionsService
-from app.modules.sellers.repository import SellersRepository
-from app.modules.sellers.service import SellersService
+from app.modules.promotions.dependencies import build_promotions_service
+from app.modules.sellers.dependencies import build_sellers_service
 from app.modules.users.schemas import CurrentUser
 
 
@@ -43,8 +41,8 @@ def build_cart_service(session: DbSession) -> CartService:
     return CartService(
         CartRepository(session),
         build_catalog_service(session),
-        PromotionsService(PromotionsRepository(session)),
-        SellersService(SellersRepository(session)),
+        build_promotions_service(session),
+        build_sellers_service(session),
     )
 
 

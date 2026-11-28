@@ -13,12 +13,9 @@ from app.modules.admin.dependencies import build_admin_service
 from app.modules.catalog.dependencies import build_catalog_service
 from app.modules.engagement.repository import EngagementRepository
 from app.modules.engagement.service import EngagementService
-from app.modules.locations.repository import LocationsRepository
-from app.modules.locations.service import LocationsService
 from app.modules.orders.dependencies import build_orders_service
 from app.modules.sellers.dependencies import build_seller_accounts, build_sellers_service
-from app.modules.users.repository import UsersRepository
-from app.modules.users.service import UsersService
+from app.modules.users.dependencies import build_users_service
 
 
 def build_engagement_service(session: AsyncSession) -> EngagementService:
@@ -28,7 +25,7 @@ def build_engagement_service(session: AsyncSession) -> EngagementService:
         build_orders_service(session),
         build_sellers_service(session),
         build_seller_accounts(session),
-        UsersService(UsersRepository(session), LocationsService(LocationsRepository(session))),
+        build_users_service(session),
         build_admin_service(session),
     )
 

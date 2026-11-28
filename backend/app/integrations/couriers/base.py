@@ -14,11 +14,21 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
+from app.core.money import bdt_to_poisha
+
 COURIER_STATUSES = ("picked", "in_transit", "out_for_delivery", "delivered", "failed", "returned")
 
 
 class CourierError(RuntimeError):
     """The courier could not do it (network, refused request, missing setting)."""
+
+
+def fee_poisha(value: object) -> int:
+    """A charge in taka from a courier's answer, as poisha. Read as text, never as a float."""
+    try:
+        return bdt_to_poisha(str(value))
+    except (ArithmeticError, ValueError) as exc:
+        raise CourierError("the courier sent a charge that is not a number") from exc
 
 
 @dataclass(frozen=True)

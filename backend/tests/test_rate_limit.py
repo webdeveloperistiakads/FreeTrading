@@ -74,7 +74,7 @@ def test_client_ip_prefers_forwarded_for() -> None:
 
     scope = {
         "type": "http",
-        "headers": [(b"x-forwarded-for", b"203.0.113.9, 10.0.0.1")],
+        "headers": [(b"x-forwarded-for", b"198.51.100.7, 203.0.113.9")],
         "client": ("10.0.0.1", 1234),
     }
     assert client_ip(Request(scope)) == "203.0.113.9"

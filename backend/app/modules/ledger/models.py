@@ -104,6 +104,7 @@ class Payout(IdTimestampMixin, Base):
             unique=True,
             postgresql_where=text("status <> 'failed'"),
         ),
+        Index("ix_payouts_seller_created", "seller_id", "created_at", "id"),
     )
 
     seller_id: Mapped[uuid.UUID] = mapped_column(

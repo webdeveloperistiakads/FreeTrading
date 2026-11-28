@@ -20,10 +20,14 @@ logger = logging.getLogger("freya.rate_limit")
 
 
 def client_ip(request: Request) -> str:
-    """The caller's IP. Behind nginx the first X-Forwarded-For entry is the real client."""
+    """The caller's IP. Each of our proxies appends the address it saw to X-Forwarded-For, so the
+    entry TRUSTED_PROXY_HOPS from the right is the real client. Entries further left were sent by
+    the client itself: believing them would let one visitor dodge every per address limit."""
+    hops = get_settings().TRUSTED_PROXY_HOPS
     forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
+    if forwarded and hops:
+        entries = [e.strip() for e in forwarded.split(",")]
+        return entries[-min(hops, len(entries))]
     return request.client.host if request.client else "unknown"
 
 

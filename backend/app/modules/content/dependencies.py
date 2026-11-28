@@ -13,15 +13,14 @@ from app.modules.catalog.dependencies import build_catalog_service
 from app.modules.content.admin_service import ContentAdminService
 from app.modules.content.repository import ContentRepository
 from app.modules.content.service import ContentService
-from app.modules.promotions.repository import PromotionsRepository
-from app.modules.promotions.service import PromotionsService
+from app.modules.promotions.dependencies import build_promotions_service
 
 
 def get_content_service(session: DbSession) -> ContentService:
     return ContentService(
         ContentRepository(session),
         build_catalog_service(session),
-        PromotionsService(PromotionsRepository(session)),
+        build_promotions_service(session),
     )
 
 

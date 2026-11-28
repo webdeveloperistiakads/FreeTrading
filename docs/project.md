@@ -4,7 +4,7 @@ Purpose, stage, scope and constraints of the project. Product details are mostly
 
 ## Current stage
 
-**Implemented:** a folders-only scaffold on branch `main` with a single "Initial commit". The only tracked file is `.gitignore`. There is no application, manifest, configuration, test or migration. See [folder.md](folder.md) for the tree.
+**Implemented:** the website (`frontend/`) and the API (`backend/`) through backend Phase 8. Nothing is deployed. See [backend-status.md](backend-status.md).
 
 ## Purpose and users
 

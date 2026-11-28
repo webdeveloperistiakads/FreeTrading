@@ -3,8 +3,9 @@
 The Python backend for Freya Trading. Frontend: [`../frontend`](../frontend) (Next.js).
 Built so far: the foundation (Phase 1), accounts (Phase 2), catalog, search and content (Phase 3),
 cart, checkout, orders, cash on delivery and invoices (Phase 4), the Seller Center and couriers
-(Phase 5), admin and money (Phase 6), and pharmacy, returns, reviews and support (Phase 7). The rest arrives phase by phase
-(see `docs/architecture.md`).
+(Phase 5), admin and money (Phase 6), pharmacy, returns, reviews and support (Phase 7), and hardening,
+load tests and deploy files (Phase 8). Nothing is deployed yet, and the real SMS, email and payment
+providers are not written: see `docs/launch-checklist.md`.
 
 ## Stack
 
@@ -85,11 +86,19 @@ renewals) and the shop numbers. Payments are made by hand: mark each payout and 
 bKash or bank reference. `RETURN_WINDOW_DAYS`, `MIN_PAYOUT_POISHA` and `DEFAULT_COMMISSION_BPS`
 are placeholders until the owner confirms them.
 
-## Staging
+## Staging and production
 
-`docker-compose.staging.yml` runs the same services built like production, with nginx in front and
-migrations run first: `cp .env.staging.example .env.staging`, fill in real values, then `make staging`.
-Staging refuses to start with the placeholder `JWT_SECRET` or with `DEV_FIXED_OTP` set.
+On one computer, `docker-compose.staging.yml` runs the whole stack built like production:
+`cp .env.staging.example .env.staging`, fill in real values, then `make staging`.
+
+Real hosts use `docker-compose.production.yml` (2 API containers, 1 worker, 1 beat, nginx,
+Meilisearch; managed PostgreSQL and Redis; Cloudflare R2), deployed by `docker/deploy.sh` from the
+GitHub workflow `deploy.yml` (staging first, production after approval). **None of this has been run
+yet.** Steps: [docs/runbook.md](docs/runbook.md). What you must do first:
+[docs/launch-checklist.md](docs/launch-checklist.md). Alerts: [docs/monitoring.md](docs/monitoring.md).
+
+Outside development the app refuses to start with a placeholder or short `JWT_SECRET`, `DEV_FIXED_OTP`,
+insecure cookies, CSRF off or CORS `*`; production also refuses fake couriers and local file storage.
 
 ## Test and check
 
@@ -97,7 +106,10 @@ Staging refuses to start with the placeholder `JWT_SECRET` or with `DEV_FIXED_OT
 make test        # pytest with coverage
 make lint        # ruff check + ruff format --check
 make typecheck   # mypy app
+make security    # bandit + pip-audit
 ```
+
+Load and flash sale tests: [scripts/loadtest](scripts/loadtest/README.md).
 
 ## Folder map
 
@@ -107,7 +119,7 @@ app/api/           deps + v1 router         app/modules/      one folder per bus
 app/integrations/  outside services         app/workers/      Celery app, schedules, tasks
 app/templates/     sms, email, invoice      migrations/       Alembic
 scripts/           seed, create_admin...    tests/            shared and cross module tests
-docs/              architecture, modules, api, runbook     docker/   Dockerfiles and nginx.conf
+docs/              architecture, modules, api, runbook...  docker/   Dockerfiles, nginx, deploy.sh
 ```
 
 ## Rules

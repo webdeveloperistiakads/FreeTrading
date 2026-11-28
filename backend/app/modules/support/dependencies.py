@@ -10,18 +10,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import DbSession
 from app.modules.admin.dependencies import build_admin_service
-from app.modules.locations.repository import LocationsRepository
-from app.modules.locations.service import LocationsService
 from app.modules.support.repository import SupportRepository
 from app.modules.support.service import SupportService
-from app.modules.users.repository import UsersRepository
-from app.modules.users.service import UsersService
+from app.modules.users.dependencies import build_users_service
 
 
 def build_support_service(session: AsyncSession) -> SupportService:
     return SupportService(
         SupportRepository(session),
-        UsersService(UsersRepository(session), LocationsService(LocationsRepository(session))),
+        build_users_service(session),
         build_admin_service(session),
     )
 

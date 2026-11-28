@@ -16,8 +16,9 @@ import { createServerFetch } from "./server-fetch";
 
 /**
  * Base URL of the backend. ON by default: while developing it is http://localhost:8010, so the real
- * API is used as soon as the backend runs (and the mock data is the fallback when it does not).
- * In production set NEXT_PUBLIC_API_URL. Setting it to an empty string turns the API off (mock only).
+ * API is used as soon as the backend runs.
+ * In production set NEXT_PUBLIC_API_URL. Setting it to an empty string turns the API off (the built-in
+ * demo data only).
  */
 const DEFAULT_API_URL = process.env.NODE_ENV === "production" ? "" : "http://localhost:8010";
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_URL).replace(/\/$/, "");

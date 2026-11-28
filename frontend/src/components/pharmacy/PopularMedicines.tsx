@@ -1,5 +1,4 @@
 import { ViewAllButton } from "@/components/ui/ViewAllButton";
-import { Link } from "@/lib/view-transitions";
 import { MedicineCard } from "@/components/pharmacy/MedicineCard";
 import { medicineProducts, medicines } from "@/mock/medicines";
 import "./pharmacy.css";

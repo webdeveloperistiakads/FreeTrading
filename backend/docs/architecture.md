@@ -20,7 +20,7 @@ that appears in every log line.
 ## Module rules
 
 1. `router.py` only handles HTTP: read the request, call the service, return a schema. No SQL and no business rules.
-2. Business rules live in `service.py`. A module may call ANOTHER module only through that module's `service.py`. Never import another module's `models.py` or `repository.py`.
+2. Business rules live in `service.py`. A module may call ANOTHER module only through that module's `service.py` (it is built with the `build_..._service` function in its `dependencies.py`; its `schemas.py`, `exceptions.py` and event names may be imported). Never import another module's `models.py` or `repository.py`: `tests/test_architecture.py` fails if one does.
 3. All database queries live in `repository.py`.
 4. Money is always an integer in poisha (1 BDT = 100 poisha). Never float. Format only at the edge.
 5. Times are stored in UTC (timestamptz) and shown in Asia/Dhaka.
@@ -53,6 +53,18 @@ Each folder in `app/integrations/` has a `base.py` interface, a working `fake.py
 for development and tests, and real providers that raise `NotImplementedError("Phase N")` until built.
 A factory in the folder's `__init__.py` (`get_sms_provider()`, `get_courier()`, ...) picks the
 implementation from settings (`SMS_PROVIDER`, `COURIER_DEFAULT`, `STORAGE_BACKEND`, `EMAIL_PROVIDER`).
+
+## Security checks held by tests
+
+| Rule | Test |
+| --- | --- |
+| Every route asks for a login unless it is on the public list; staff areas refuse customers | `tests/security/test_route_auth.py` |
+| A shop cannot reach another shop's ids or data | `tests/security/test_seller_isolation.py` |
+| No code, password, token or phone number in the logs; signed links expire; cookie and CORS rules | `tests/security/test_logs_and_links.py` |
+| Module boundaries; money is never a float | `tests/test_architecture.py` |
+
+CI also runs `bandit` and `pip-audit`. Operating the system: [runbook.md](runbook.md),
+[monitoring.md](monitoring.md), [launch-checklist.md](launch-checklist.md).
 
 ## Phase map
 

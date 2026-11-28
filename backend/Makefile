@@ -1,4 +1,4 @@
-.PHONY: dev run down test lint format typecheck migrate migration seed import-locations shell logs staging staging-down
+.PHONY: dev run down test lint format typecheck security migrate migration seed import-locations shell logs staging staging-down
 
 dev: ## Start API, worker, beat, PostgreSQL, Redis, Meilisearch and MinIO
 	docker compose up --build
@@ -22,6 +22,10 @@ format: ## Fix code style
 
 typecheck: ## Check types
 	uv run mypy app
+
+security: ## Scan our code and the packages for known weaknesses
+	uv run bandit -c pyproject.toml -r app scripts -q -x '*/tests/*'
+	uv run pip-audit
 
 migrate: ## Apply all database migrations
 	uv run alembic upgrade head

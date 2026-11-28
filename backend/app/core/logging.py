@@ -11,7 +11,7 @@ import time
 import uuid
 from contextvars import ContextVar
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -38,6 +38,12 @@ _SECRET_KEYS = (
     "api_key",
     "signature",
 )
+# Celery puts a failed task's arguments on its log record: an SMS task carries the code, an email
+# task the address and text. SQL parameters can carry hashes. None of them is ever written.
+_SECRET_NAMES = ("args", "kwargs", "argsrepr", "kwargsrepr", "params")
+
+
+_QUIET_LOGGERS = ("httpx", "httpcore", "boto3", "botocore", "urllib3", "s3transfer", "PIL")
 
 
 def scrub_text(text: str) -> str:
@@ -48,7 +54,7 @@ def scrub_text(text: str) -> str:
 def scrub_value(key: str, value: Any) -> Any:
     """Never log passwords, codes or tokens, and never a full phone number."""
     lowered = key.lower()
-    if any(part in lowered for part in _SECRET_KEYS):
+    if lowered in _SECRET_NAMES or any(part in lowered for part in _SECRET_KEYS):
         return "[redacted]"
     if isinstance(value, str):
         return scrub_text(value)
@@ -82,6 +88,42 @@ def configure_logging(debug: bool = False) -> None:
     root = logging.getLogger()
     root.handlers = [handler]
     root.setLevel(logging.DEBUG if debug else logging.INFO)
+    # Libraries that write request addresses, headers or signatures (courier tokens, signed
+    # storage links) into their own info and debug lines.
+    for name in _QUIET_LOGGERS:
+        logging.getLogger(name).setLevel(logging.WARNING)
+
+
+# What Sentry may collect: where it broke, never what a person sent. No cookies, headers, bodies,
+# query strings, SQL values, task arguments or local variables (they hold codes and phone numbers).
+SENTRY_COLLECTION: dict[str, Any] = {
+    "user_info": False,
+    "cookies": {"mode": "off"},
+    "http_headers": {"request": {"mode": "off"}},
+    "http_bodies": [],
+    "url_query_params": {"mode": "off"},
+    "database_query_data": False,
+    "queues": False,
+    "stack_frame_variables": False,
+}
+
+
+def clean_sentry_event(event: Any, hint: Any = None) -> Any:
+    """The last look at an event before it leaves the machine."""
+    request = event.get("request") or {}
+    for key in ("cookies", "data", "headers", "query_string", "env"):
+        request.pop(key, None)
+    for key in ("extra", "breadcrumbs", "user"):
+        event.pop(key, None)
+    for item in (event.get("exception") or {}).get("values") or []:
+        if isinstance(item.get("value"), str):
+            item["value"] = scrub_text(item["value"])
+    entry = event.get("logentry") or {}
+    for key in ("params", "formatted"):
+        entry.pop(key, None)
+    if isinstance(entry.get("message"), str):
+        entry["message"] = scrub_text(entry["message"])
+    return event
 
 
 def configure_sentry(dsn: str, environment: str) -> bool:
@@ -90,17 +132,13 @@ def configure_sentry(dsn: str, environment: str) -> bool:
         return False
     import sentry_sdk
 
-    def before_send(event: Any, hint: Any) -> Any:
-        request = event.get("request") or {}
-        for key in ("cookies", "data", "headers", "query_string"):
-            request.pop(key, None)
-        return event
-
     sentry_sdk.init(
         dsn=dsn,
         environment=environment,
-        traces_sample_rate=0.0,  # default PII sending is off
-        before_send=before_send,
+        traces_sample_rate=0.0,
+        max_breadcrumbs=0,
+        data_collection=cast(Any, SENTRY_COLLECTION),
+        before_send=clean_sentry_event,
     )
     return True
 

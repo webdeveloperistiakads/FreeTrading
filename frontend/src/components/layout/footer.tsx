@@ -1,7 +1,6 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import { Link } from "@/lib/view-transitions";
 import { Logo } from "@/components/ui/logo";
 import { t } from "@/lib/messages";
 import { placeholders, site } from "@/config/site";

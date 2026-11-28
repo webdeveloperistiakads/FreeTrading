@@ -54,6 +54,7 @@ def _make_engine(url: str) -> AsyncEngine:
         pool_size=s.DB_POOL_SIZE,
         max_overflow=s.DB_MAX_OVERFLOW,
         pool_pre_ping=True,
+        hide_parameters=True,  # error messages and logs never show the values of a query
         connect_args={"server_settings": {"statement_timeout": str(s.DB_STATEMENT_TIMEOUT_MS)}},
     )
 

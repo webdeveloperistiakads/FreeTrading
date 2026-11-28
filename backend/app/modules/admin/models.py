@@ -17,7 +17,10 @@ class AuditLog(IdTimestampMixin, Base):
     """Who did what, with before and after. Written for admin and seller money actions."""
 
     __tablename__ = "audit_logs"
-    __table_args__ = (Index("ix_audit_logs_entity", "entity_type", "entity_id"),)
+    __table_args__ = (
+        Index("ix_audit_logs_entity", "entity_type", "entity_id"),
+        Index("ix_audit_logs_created", "created_at", "id"),
+    )
 
     # No foreign key: audit rows must outlive the user. users table arrives in Phase 2.
     actor_user_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)

@@ -1,6 +1,6 @@
 # Backend
 
-The Python API in `backend/`. Status: **Skeleton Implemented** (folders, settings, tooling, `/health`, core helpers, fake integrations). Business logic arrives phase by phase. Full details live in `backend/README.md` and `backend/docs/` (architecture, modules, api, runbook).
+The Python API in `backend/`. Status: **Implemented** through Phase 8 (not deployed; real SMS, email and online payments are not written, see [backend-status.md](backend-status.md)). Full details live in `backend/README.md` and `backend/docs/` (architecture, modules, api, runbook, monitoring, launch checklist).
 
 ## Layers
 

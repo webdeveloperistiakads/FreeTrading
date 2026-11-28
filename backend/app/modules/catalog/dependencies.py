@@ -12,20 +12,17 @@ from app.modules.catalog.admin_service import CatalogAdminService
 from app.modules.catalog.repository import CatalogRepository
 from app.modules.catalog.seller_service import SellerCatalogService
 from app.modules.catalog.service import CatalogService
-from app.modules.promotions.repository import PromotionsRepository
-from app.modules.promotions.service import PromotionsService
-from app.modules.sellers.repository import SellersRepository
-from app.modules.sellers.service import SellersService
-from app.modules.shipping.repository import ShippingRepository
-from app.modules.shipping.service import ShippingService
+from app.modules.promotions.dependencies import build_promotions_service
+from app.modules.sellers.dependencies import build_sellers_service
+from app.modules.shipping.dependencies import build_shipping_service
 
 
 def build_catalog_service(session: DbSession) -> CatalogService:
     return CatalogService(
         CatalogRepository(session),
-        SellersService(SellersRepository(session)),
-        PromotionsService(PromotionsRepository(session)),
-        ShippingService(ShippingRepository(session)),
+        build_sellers_service(session),
+        build_promotions_service(session),
+        build_shipping_service(session),
     )
 
 
@@ -33,7 +30,7 @@ def get_seller_catalog(session: DbSession) -> SellerCatalogService:
     return SellerCatalogService(
         CatalogRepository(session),
         build_catalog_service(session),
-        SellersService(SellersRepository(session)),
+        build_sellers_service(session),
     )
 
 
@@ -49,7 +46,7 @@ def get_catalog_admin(session: DbSession) -> CatalogAdminService:
         CatalogRepository(session),
         build_catalog_service(session),
         get_seller_catalog(session),
-        SellersService(SellersRepository(session)),
+        build_sellers_service(session),
         build_seller_accounts(session),
         build_admin_service(session),
     )

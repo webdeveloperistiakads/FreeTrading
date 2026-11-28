@@ -1,5 +1,8 @@
 # Before a real deploy
 
+Steps: [backend/docs/runbook.md](../backend/docs/runbook.md). Owner's list:
+[backend/docs/launch-checklist.md](../backend/docs/launch-checklist.md).
+
 Set these before the first staging or production run. `backend/.env.example`,
 `backend/.env.staging.example` and `frontend/.env.example` list every setting. Never commit a real
 value. Nothing here has been deployed yet (see `backend-status.md`).
@@ -25,6 +28,8 @@ value. Nothing here has been deployed yet (see `backend-status.md`).
 | `COURIERS_MODE=live` | Production refuses `fake`. Fill the Pathao, Steadfast and RedX settings and webhook secrets. The real calls were never tested. |
 | `PDF_RENDERER` | `weasyprint` in the Docker image. |
 | `SENTRY_DSN` | Optional error reporting. |
+| `TRUSTED_PROXY_HOPS` | 1 with nginx only, 2 with a CDN in front of it. |
+| `WEB_CONCURRENCY`, `DB_POOL_SIZE`, `DB_MAX_OVERFLOW` | Keep the connections below the database limit (runbook). |
 
 Placeholders to confirm: `DEFAULT_COMMISSION_BPS`, `MIN_PAYOUT_POISHA`, `RETURN_WINDOW_DAYS`,
 `PAYOUT_WEEKDAY`, the delivery fees.
@@ -37,6 +42,7 @@ Placeholders to confirm: `DEFAULT_COMMISSION_BPS`, `MIN_PAYOUT_POISHA`, `RETURN_
 | `SERVER_RENDER_KEY` | The backend's value. Server only: never prefix it with `NEXT_PUBLIC_`. |
 | `NEXT_PUBLIC_ADMIN_PATH` | Your own private name for the staff panel (default `staff-desk`). |
 | `SITE_URL` | The same public address as the backend. |
+| `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_DSN` | Optional error reporting (browser, website server). |
 
 ## First run
 

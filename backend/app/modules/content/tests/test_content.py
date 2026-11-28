@@ -14,10 +14,8 @@ from app.modules.catalog import events as catalog_events
 from app.modules.catalog.dependencies import build_catalog_service
 from app.modules.content.dependencies import get_content_service
 from app.modules.content.events import register_event_handlers as register_content_events
-from app.modules.promotions.repository import PromotionsRepository
-from app.modules.promotions.service import PromotionsService
-from app.modules.sellers.repository import SellersRepository
-from app.modules.sellers.service import SellersService
+from app.modules.promotions.dependencies import build_promotions_service
+from app.modules.sellers.dependencies import build_sellers_service
 from tests.factories import create_category, create_product, create_seller
 
 API = "/api/v1"
@@ -75,7 +73,7 @@ async def test_no_flash_sale(db_client: httpx.AsyncClient, shop: dict[str, uuid.
 async def test_flash_sale_prices_show_on_product_pages_and_in_the_sale(
     db_client: httpx.AsyncClient, db_session: AsyncSession, shop: dict[str, uuid.UUID]
 ) -> None:
-    promotions = PromotionsService(PromotionsRepository(db_session))
+    promotions = build_promotions_service(db_session)
     kettle_variant = await variant_of(db_session, "kettle")
     sold_out = await variant_of(db_session, "cooker")
     await promotions.upsert_flash_sale(
@@ -110,7 +108,7 @@ async def test_flash_sale_prices_show_on_product_pages_and_in_the_sale(
 async def test_flash_sales_outside_their_dates_do_not_count(
     db_session: AsyncSession, shop: dict[str, uuid.UUID]
 ) -> None:
-    promotions = PromotionsService(PromotionsRepository(db_session))
+    promotions = build_promotions_service(db_session)
     variant = await variant_of(db_session, "kettle")
     sale_id = await promotions.upsert_flash_sale(
         "Old sale", timedelta(hours=1), [(variant, 1, 5, 0)]
@@ -136,7 +134,7 @@ async def test_flash_sales_outside_their_dates_do_not_count(
 
 
 async def test_coupons_are_stored_uppercase(db_session: AsyncSession) -> None:
-    promotions = PromotionsService(PromotionsRepository(db_session))
+    promotions = build_promotions_service(db_session)
     coupon = await promotions.create_coupon("eid50", "fixed", 5_000, min_order_poisha=50_000)
     assert coupon.code == "EID50"
     found = await promotions.get_coupon("Eid50")
@@ -174,7 +172,7 @@ async def test_home_in_one_answer(
             {"type": "something_new", "title": "Skipped"},
         ]
     )
-    promotions = PromotionsService(PromotionsRepository(db_session))
+    promotions = build_promotions_service(db_session)
     await promotions.upsert_flash_sale(
         "Sale", timedelta(hours=1), [(await variant_of(db_session, "kettle"), 99_000, 10, 1)]
     )
@@ -228,7 +226,7 @@ async def test_expired_and_future_banners_are_hidden(db_session: AsyncSession) -
 
 # --------------------------------------------------------------------------- sellers
 async def test_seller_summaries(db_session: AsyncSession, shop: dict[str, uuid.UUID]) -> None:
-    sellers = SellersService(SellersRepository(db_session))
+    sellers = build_sellers_service(db_session)
     summary = await sellers.get_summary(shop["seller"])
     assert summary is not None
     assert (

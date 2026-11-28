@@ -34,6 +34,9 @@ from app.modules.users.schemas import (
 
 MAX_ADDRESSES = 10
 
+# The account other modules may hold (auth reads its fields). Import this name, never the model.
+UserAccount = User
+
 
 class UsersService:
     """The only file other modules may import from this module."""

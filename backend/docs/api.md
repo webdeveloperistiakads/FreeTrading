@@ -32,6 +32,9 @@ answers `429` with a `Retry-After` header (seconds) and the usual error shape:
 {"error": {"code": "rate_limited", "message": "Too many requests. Try again in 57 seconds.", "details": {"retry_after_seconds": 57}, "request_id": "..."}}
 ```
 
+`TRUSTED_PROXY_HOPS` (default 1) says how many of our own proxies add to `X-Forwarded-For`; the
+visitor's address is taken that many places from the right, so a visitor cannot invent one.
+
 ## Idempotency-Key
 
 Writes that create money or orders (checkout, Phase 4) require an `Idempotency-Key` header (8 to 128
@@ -299,3 +302,297 @@ change of mind or size it is also never longer than the product's own return day
 | `GET /admin/tickets?status&assigned_to&q`, `GET /admin/ticket-staff`, `GET /admin/tickets/{number}` | Support or admin. |
 | `POST /admin/tickets/{number}/reply {body}, assign {assignee_id}, status {status}` | A reply is sent by SMS or email. |
 
+## All endpoints by module
+
+230 endpoints. `tests/security/test_route_auth.py` holds the short list of public ones; every
+other one answers 401 to a visitor.
+
+### admin (5)
+
+- `GET /api/v1/admin/ping`
+- `GET /api/v1/admin/audit-logs`
+- `GET /api/v1/admin/reports/summary`
+- `GET /api/v1/admin/reports/orders.csv`
+- `GET /api/v1/admin/reports/ledger.csv`
+
+### app (2)
+
+- `GET /health`
+- `GET /health/ready`
+
+### auth (11)
+
+- `POST /api/v1/auth/otp/request`
+- `POST /api/v1/auth/otp/verify`
+- `POST /api/v1/auth/signup`
+- `POST /api/v1/auth/login`
+- `POST /api/v1/auth/refresh`
+- `POST /api/v1/auth/logout`
+- `POST /api/v1/auth/logout-all`
+- `POST /api/v1/auth/password/forgot`
+- `POST /api/v1/auth/password/reset`
+- `POST /api/v1/auth/google`
+- `GET /api/v1/auth/csrf`
+
+### cart (5)
+
+- `GET /api/v1/cart`
+- `POST /api/v1/cart/items`
+- `PATCH /api/v1/cart/items/{item_id}`
+- `DELETE /api/v1/cart/items/{item_id}`
+- `DELETE /api/v1/cart`
+
+### catalog (37)
+
+- `GET /api/v1/categories`
+- `GET /api/v1/categories/{slug}`
+- `GET /api/v1/products`
+- `GET /api/v1/products/{slug}`
+- `GET /api/v1/products/{product_id}/related`
+- `GET /api/v1/brands`
+- `POST /api/v1/uploads/image-url`
+- `POST /api/v1/uploads/confirm`
+- `PUT /api/v1/uploads/dev-put/{key:path}`
+- `GET /api/v1/uploads/dev-media/{name}`
+- `GET /api/v1/uploads/dev-get/{key:path}`
+- `GET /api/v1/seller/products`
+- `POST /api/v1/seller/products`
+- `GET /api/v1/seller/products/{product_id}`
+- `PATCH /api/v1/seller/products/{product_id}`
+- `DELETE /api/v1/seller/products/{product_id}`
+- `POST /api/v1/seller/products/{product_id}/submit`
+- `POST /api/v1/seller/products/{product_id}/variants`
+- `PATCH /api/v1/seller/products/{product_id}/variants/{variant_id}`
+- `DELETE /api/v1/seller/products/{product_id}/variants/{variant_id}`
+- `POST /api/v1/seller/products/{product_id}/images`
+- `DELETE /api/v1/seller/products/{product_id}/images/{image_id}`
+- `GET /api/v1/seller/inventory`
+- `PATCH /api/v1/seller/inventory/{variant_id}`
+- `GET /api/v1/admin/products`
+- `GET /api/v1/admin/products/{product_id}`
+- `POST /api/v1/admin/products/{product_id}/approve`
+- `POST /api/v1/admin/products/{product_id}/reject`
+- `POST /api/v1/admin/products/{product_id}/archive`
+- `GET /api/v1/admin/categories`
+- `POST /api/v1/admin/categories`
+- `PUT /api/v1/admin/categories/{category_id}`
+- `DELETE /api/v1/admin/categories/{category_id}`
+- `GET /api/v1/admin/brands`
+- `POST /api/v1/admin/brands`
+- `PUT /api/v1/admin/brands/{brand_id}`
+- `DELETE /api/v1/admin/brands/{brand_id}`
+
+### checkout (2)
+
+- `POST /api/v1/checkout/quote`
+- `POST /api/v1/checkout/place`
+
+### content (14)
+
+- `GET /api/v1/home`
+- `GET /api/v1/pages/{slug:path}`
+- `GET /api/v1/flash-sales/current`
+- `GET /api/v1/admin/pages`
+- `GET /api/v1/admin/pages/{slug:path}`
+- `PUT /api/v1/admin/pages/{slug:path}`
+- `GET /api/v1/admin/banners`
+- `POST /api/v1/admin/banners`
+- `PUT /api/v1/admin/banners/{banner_id}`
+- `DELETE /api/v1/admin/banners/{banner_id}`
+- `GET /api/v1/admin/home-sections`
+- `POST /api/v1/admin/home-sections`
+- `PUT /api/v1/admin/home-sections/{section_id}`
+- `DELETE /api/v1/admin/home-sections/{section_id}`
+
+### engagement (19)
+
+- `GET /api/v1/wishlist`
+- `POST /api/v1/wishlist`
+- `DELETE /api/v1/wishlist/{product_id}`
+- `GET /api/v1/products/{product_id}/reviews`
+- `POST /api/v1/products/{product_id}/reviews`
+- `GET /api/v1/reviews/reviewable`
+- `GET /api/v1/reviews/mine`
+- `POST /api/v1/reviews/upload-url`
+- `POST /api/v1/reviews/photos`
+- `POST /api/v1/reviews/{review_id}/helpful`
+- `GET /api/v1/products/{product_id}/questions`
+- `POST /api/v1/products/{product_id}/questions`
+- `GET /api/v1/seller/reviews`
+- `POST /api/v1/seller/reviews/{review_id}/reply`
+- `GET /api/v1/seller/questions`
+- `POST /api/v1/seller/questions/{question_id}/answer`
+- `GET /api/v1/admin/reviews`
+- `POST /api/v1/admin/reviews/{review_id}/hide`
+- `POST /api/v1/admin/reviews/{review_id}/show`
+
+### ledger (13)
+
+- `GET /api/v1/seller/balance`
+- `GET /api/v1/seller/ledger`
+- `GET /api/v1/seller/payouts`
+- `POST /api/v1/seller/subscription`
+- `GET /api/v1/admin/sellers/{seller_id}/balance`
+- `GET /api/v1/admin/sellers/{seller_id}/ledger`
+- `POST /api/v1/admin/sellers/{seller_id}/adjustments`
+- `GET /api/v1/admin/payouts`
+- `POST /api/v1/admin/payouts/run`
+- `GET /api/v1/admin/payouts/{payout_id}`
+- `POST /api/v1/admin/payouts/{payout_id}/processing`
+- `POST /api/v1/admin/payouts/{payout_id}/paid`
+- `POST /api/v1/admin/payouts/{payout_id}/failed`
+
+### locations (4)
+
+- `GET /api/v1/locations/divisions`
+- `GET /api/v1/locations/districts`
+- `GET /api/v1/locations/upazilas`
+- `GET /api/v1/locations/areas`
+
+### orders (15)
+
+- `GET /api/v1/orders`
+- `GET /api/v1/orders/{number}`
+- `POST /api/v1/orders/{number}/cancel`
+- `GET /api/v1/orders/{number}/invoice`
+- `POST /api/v1/track`
+- `GET /api/v1/seller/stats`
+- `GET /api/v1/seller/orders`
+- `GET /api/v1/seller/orders/{number}`
+- `POST /api/v1/seller/orders/{number}/confirm`
+- `POST /api/v1/seller/orders/{number}/pack`
+- `POST /api/v1/seller/orders/{number}/cancel`
+- `GET /api/v1/admin/orders`
+- `GET /api/v1/admin/orders/{number}`
+- `POST /api/v1/admin/orders/{number}/cancel`
+- `POST /api/v1/admin/seller-orders/{number}/status`
+
+### pharmacy (8)
+
+- `GET /api/v1/pharmacy/prescriptions`
+- `GET /api/v1/pharmacy/prescriptions/{prescription_id}`
+- `POST /api/v1/pharmacy/prescriptions/{prescription_id}/approve`
+- `POST /api/v1/pharmacy/prescriptions/{prescription_id}/reject`
+- `POST /api/v1/prescriptions/upload-url`
+- `POST /api/v1/prescriptions`
+- `GET /api/v1/prescriptions`
+- `GET /api/v1/prescriptions/{prescription_id}`
+
+### promotions (8)
+
+- `GET /api/v1/admin/flash-sales`
+- `POST /api/v1/admin/flash-sales`
+- `PUT /api/v1/admin/flash-sales/{sale_id}`
+- `DELETE /api/v1/admin/flash-sales/{sale_id}`
+- `GET /api/v1/admin/coupons`
+- `POST /api/v1/admin/coupons`
+- `PUT /api/v1/admin/coupons/{coupon_id}`
+- `DELETE /api/v1/admin/coupons/{coupon_id}`
+
+### returns (21)
+
+- `POST /api/v1/returns/upload-url`
+- `GET /api/v1/returns/returnable`
+- `POST /api/v1/returns`
+- `GET /api/v1/returns`
+- `GET /api/v1/returns/{number}`
+- `GET /api/v1/seller/returns`
+- `GET /api/v1/seller/returns/{number}`
+- `POST /api/v1/seller/returns/{number}/approve`
+- `POST /api/v1/seller/returns/{number}/reject`
+- `POST /api/v1/seller/returns/{number}/book-pickup`
+- `POST /api/v1/seller/returns/{number}/received`
+- `GET /api/v1/admin/refunds`
+- `GET /api/v1/admin/refunds/{refund_id}`
+- `POST /api/v1/admin/refunds`
+- `POST /api/v1/admin/refunds/{refund_id}/process`
+- `POST /api/v1/admin/refunds/{refund_id}/cancel`
+- `GET /api/v1/admin/returns`
+- `GET /api/v1/admin/returns/{number}`
+- `POST /api/v1/admin/returns/{number}/approve`
+- `POST /api/v1/admin/returns/{number}/reject`
+- `POST /api/v1/admin/returns/{number}/received`
+
+### search (2)
+
+- `GET /api/v1/search`
+- `GET /api/v1/search/suggest`
+
+### sellers (31)
+
+- `GET /api/v1/sellers`
+- `GET /api/v1/sellers/{slug}`
+- `GET /api/v1/seller/plans`
+- `POST /api/v1/seller/register`
+- `GET /api/v1/seller/shop`
+- `PATCH /api/v1/seller/shop`
+- `GET /api/v1/seller/notifications`
+- `GET /api/v1/seller/kyc`
+- `POST /api/v1/seller/kyc/upload-url`
+- `PUT /api/v1/seller/kyc`
+- `POST /api/v1/seller/kyc/submit`
+- `GET /api/v1/seller/payout-accounts`
+- `POST /api/v1/seller/payout-accounts`
+- `PATCH /api/v1/seller/payout-accounts/{account_id}`
+- `DELETE /api/v1/seller/payout-accounts/{account_id}`
+- `GET /api/v1/seller/members`
+- `POST /api/v1/seller/members`
+- `DELETE /api/v1/seller/members/{member_id}`
+- `GET /api/v1/seller-plans`
+- `GET /api/v1/admin/sellers`
+- `GET /api/v1/admin/sellers/{seller_id}`
+- `POST /api/v1/admin/sellers/{seller_id}/approve`
+- `POST /api/v1/admin/sellers/{seller_id}/reject`
+- `POST /api/v1/admin/sellers/{seller_id}/suspend`
+- `POST /api/v1/admin/sellers/{seller_id}/reactivate`
+- `POST /api/v1/admin/sellers/{seller_id}/payout-accounts/{account_id}/verify`
+- `PUT /api/v1/admin/sellers/{seller_id}/commission`
+- `GET /api/v1/admin/plans`
+- `POST /api/v1/admin/plans`
+- `PUT /api/v1/admin/plans/{plan_id}`
+- `DELETE /api/v1/admin/plans/{plan_id}`
+
+### shipping (2)
+
+- `POST /api/v1/seller/orders/{number}/book-courier`
+- `GET /api/v1/seller/orders/{number}/label`
+
+### support (11)
+
+- `GET /api/v1/admin/tickets`
+- `GET /api/v1/admin/ticket-staff`
+- `GET /api/v1/admin/tickets/{number}`
+- `POST /api/v1/admin/tickets/{number}/reply`
+- `POST /api/v1/admin/tickets/{number}/assign`
+- `POST /api/v1/admin/tickets/{number}/status`
+- `POST /api/v1/support/upload-url`
+- `POST /api/v1/support/tickets`
+- `GET /api/v1/support/tickets`
+- `GET /api/v1/support/tickets/{number}/messages`
+- `POST /api/v1/support/tickets/{number}/messages`
+
+### users (17)
+
+- `GET /api/v1/me`
+- `PATCH /api/v1/me`
+- `PATCH /api/v1/me/preferences`
+- `POST /api/v1/me/password`
+- `GET /api/v1/me/addresses`
+- `POST /api/v1/me/addresses`
+- `PATCH /api/v1/me/addresses/{address_id}`
+- `DELETE /api/v1/me/addresses/{address_id}`
+- `POST /api/v1/me/addresses/{address_id}/default`
+- `GET /api/v1/me/sessions`
+- `DELETE /api/v1/me/sessions/{session_id}`
+- `GET /api/v1/admin/users`
+- `GET /api/v1/admin/users/{user_id}`
+- `POST /api/v1/admin/users/{user_id}/block`
+- `POST /api/v1/admin/users/{user_id}/unblock`
+- `POST /api/v1/admin/users/{user_id}/reset-sessions`
+- `PUT /api/v1/admin/users/{user_id}/roles`
+
+### webhooks (3)
+
+- `POST /api/v1/webhooks/pathao`
+- `POST /api/v1/webhooks/steadfast`
+- `POST /api/v1/webhooks/redx`

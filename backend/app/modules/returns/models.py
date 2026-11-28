@@ -38,6 +38,7 @@ class Refund(IdTimestampMixin, Base):
         CheckConstraint(_one_of("status", REFUND_STATUSES), name="status"),
         CheckConstraint("amount_poisha > 0", name="amount_positive"),
         CheckConstraint("qty > 0", name="qty_positive"),
+        Index("ix_refunds_created", "created_at", "id"),
     )
 
     order_id: Mapped[uuid.UUID] = mapped_column(
@@ -94,6 +95,7 @@ class ReturnRequest(IdTimestampMixin, Base):
         CheckConstraint(_one_of("resolution", RESOLUTIONS), name="resolution"),
         CheckConstraint(_one_of("refund_method", REFUND_METHODS), name="refund_method"),
         Index("ix_return_requests_seller_status", "seller_id", "status", "created_at"),
+        Index("ix_return_requests_user_created", "user_id", "created_at", "id"),
     )
 
     number: Mapped[str] = mapped_column(String(20), nullable=False, unique=True)

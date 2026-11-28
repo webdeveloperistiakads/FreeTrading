@@ -47,6 +47,8 @@ class Review(IdTimestampMixin, Base):
         # one review for each delivered order item
         UniqueConstraint("order_item_id"),
         Index("ix_reviews_product_created", "product_id", "created_at", "id"),
+        Index("ix_reviews_created", "created_at", "id"),
+        Index("ix_reviews_seller_created", "seller_id", "created_at", "id"),
     )
 
     product_id: Mapped[uuid.UUID] = _fk("products.id")
@@ -92,7 +94,10 @@ class ReviewVote(IdTimestampMixin, Base):
 
 class Question(IdTimestampMixin, Base):
     __tablename__ = "product_questions"
-    __table_args__ = (Index("ix_product_questions_product", "product_id", "created_at", "id"),)
+    __table_args__ = (
+        Index("ix_product_questions_product", "product_id", "created_at", "id"),
+        Index("ix_product_questions_seller_created", "seller_id", "created_at", "id"),
+    )
 
     product_id: Mapped[uuid.UUID] = _fk("products.id")
     seller_id: Mapped[uuid.UUID] = _fk("sellers.id", index=True)

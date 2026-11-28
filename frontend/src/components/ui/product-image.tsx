@@ -1,4 +1,3 @@
-import { cn } from "@/lib/utils";
 import { Photo } from "@/components/ui/photo";
 import type { Product } from "@/types";
 

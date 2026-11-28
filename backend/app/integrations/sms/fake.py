@@ -6,6 +6,7 @@ Phase: 1
 import logging
 from typing import ClassVar
 
+from app.core.config import get_settings
 from app.integrations.sms.base import SmsProvider
 
 logger = logging.getLogger("freya.sms.fake")
@@ -17,4 +18,6 @@ class FakeSmsProvider(SmsProvider):
 
     async def send(self, phone: str, text: str) -> None:
         self.outbox.append((phone, text))
-        logger.info("fake sms", extra={"phone": phone, "text": text})
+        # the text carries login codes: readable on a developer's machine only
+        shown = text if get_settings().ENV == "development" else "[redacted]"
+        logger.info("fake sms", extra={"phone": phone, "text": shown})

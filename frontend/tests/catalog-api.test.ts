@@ -108,26 +108,35 @@ describe("real catalog", () => {
     expect(data.bestSellers.map((p) => p.slug)).toEqual(["b"]);
   });
 
-  it("falls back to the mock data when the backend cannot be reached", async () => {
+  it("shows nothing, never the built-in data, when the backend cannot be reached", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const { lib } = await setup(() => {
       throw new TypeError("connection refused");
     });
-    expect((await lib.getCategories()).length).toBeGreaterThan(5);
-    expect((await lib.getHomeData()).flashProducts.length).toBeGreaterThan(0);
-    expect((await lib.getProduct("electric-kettle-1-8l-steel"))?.title).toContain("kettle");
-    expect((await lib.getAllSlugs()).products.length).toBeGreaterThan(50);
-    expect((await lib.searchProducts("kettle")).length).toBeGreaterThan(0);
+    expect(await lib.getCategories()).toEqual([]);
+    expect((await lib.getHomeData()).flashProducts).toEqual([]);
+    expect(await lib.getProduct("electric-kettle-1-8l-steel")).toBeNull();
+    expect((await lib.getAllSlugs()).products).toEqual([]);
+    expect(await lib.searchProducts("kettle")).toEqual([]);
+    expect(await lib.getSellers()).toEqual([]);
+    expect(await lib.getSellerPlans()).toEqual([]);
+    // the text of a page is not shop data: the built-in words stay
     expect((await lib.getFooterPage("help", { fallback: true })).fallback).toBe(true);
   });
 
-  it("carts and wishlists can hold old mock ids and real ids together", async () => {
+  it("made-up ids left in a browser are dropped, only real ids are asked for", async () => {
     const { lib, calls } = await setup(() => json({ items: [card()], next_cursor: null }));
     const items = await lib.getProductsByIds(["med-m2", ID, "unknown"]);
-    expect(items.map((p) => p.id)).toEqual(["med-m2", ID].filter((id) => items.some((p) => p.id === id)));
-    expect(items.find((p) => p.id === ID)?.title).toBe("Electric kettle");
+    expect(items.map((p) => p.id)).toEqual([ID]);
     expect(calls[0]).toContain(`ids=${ID}`);
     expect(calls[0]).not.toContain("med-m2");
+  });
+
+  it("the assistant never makes up an order", async () => {
+    const { lib, calls } = await setup(() => json({}));
+    const reply = await lib.askAssistant("Where is my order FT-261109-0042?");
+    expect(reply.text).not.toMatch(/Pathao|৳|FT-/);
+    expect(calls).toEqual([]);
   });
 
   it("footer pages come from the backend when it has them", async () => {

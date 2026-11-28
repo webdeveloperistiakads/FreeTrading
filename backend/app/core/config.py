@@ -23,6 +23,10 @@ class Settings(BaseSettings):
     API_BASE_URL: str = "http://localhost:8010"
     FRONTEND_URL: str = "http://localhost:3000"
     CORS_ORIGINS: Annotated[list[str], NoDecode] = ["http://localhost:3000"]
+    # How many proxies of ours stand in front of the API and add to X-Forwarded-For (nginx = 1,
+    # a CDN in front of nginx = 2). 0 = none: the header is ignored. Anything a visitor writes
+    # into the header is left of what our proxies add, so it is never believed.
+    TRUSTED_PROXY_HOPS: int = Field(default=1, ge=0, le=5)
 
     DATABASE_URL: str = "postgresql+asyncpg://freya:freya@localhost:5432/freya"
     DATABASE_READ_URL: str = ""
@@ -171,8 +175,16 @@ class Settings(BaseSettings):
                 raise ValueError("SERVER_RENDER_KEY must be a long random value (32 or more)")
             if self.DEV_FIXED_OTP:
                 raise ValueError("DEV_FIXED_OTP is only allowed when ENV=development")
-            if self.JWT_SECRET.startswith("change-me"):
+            if self.JWT_SECRET.startswith("change-me") or len(self.JWT_SECRET) < 32:
                 raise ValueError("JWT_SECRET must be set to a real secret outside development")
+            if not self.COOKIE_SECURE:
+                raise ValueError("COOKIE_SECURE must be true outside development")
+            if not self.CSRF_ENABLED:
+                raise ValueError("CSRF_ENABLED must be true outside development")
+            if "*" in self.CORS_ORIGINS:
+                raise ValueError("CORS_ORIGINS must name the Freya addresses, never *")
+        if self.ENV == "production" and self.STORAGE_BACKEND != "s3":
+            raise ValueError("STORAGE_BACKEND must be s3 in production")
         return self
 
 

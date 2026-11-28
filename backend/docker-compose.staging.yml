@@ -72,7 +72,7 @@ services:
     build:
       context: .
       dockerfile: docker/worker.Dockerfile
-    command: celery -A app.workers.celery_app beat --loglevel=info
+    command: celery -A app.workers.celery_app beat --loglevel=info --schedule=/var/lib/celery/beat
     depends_on:
       migrate:
         condition: service_completed_successfully

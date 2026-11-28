@@ -23,8 +23,7 @@ from app.modules.orders.state_machine import (
     check_move,
     overall_status,
 )
-from app.modules.promotions.repository import PromotionsRepository
-from app.modules.promotions.service import PromotionsService
+from app.modules.promotions.dependencies import build_promotions_service
 from tests.factories import create_user, stock_of
 from tests.factories.checkout import Buyer, advance, fill, make_buyer, order
 
@@ -206,7 +205,7 @@ async def test_no_cancel_once_the_courier_has_it(db_session: AsyncSession) -> No
 async def test_cancelling_the_last_part_releases_the_voucher(db_session: AsyncSession) -> None:
     buyer = await make_buyer(db_session)
     await fill(db_session, buyer)
-    promotions = PromotionsService(PromotionsRepository(db_session))
+    promotions = build_promotions_service(db_session)
     await promotions.create_coupon("ONCE", "fixed", 11_900)
     number = (await order(db_session, buyer, coupon="ONCE")).order_number
     service = build_orders_service(db_session)

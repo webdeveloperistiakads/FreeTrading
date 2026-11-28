@@ -1,0 +1,88 @@
+# Production and staging hosts: 2 API containers, 1 worker, exactly ONE beat, nginx and
+# Meilisearch. PostgreSQL, Redis (managed) and storage (Cloudflare R2) live outside this file.
+# Run it only through docker/deploy.sh. Next to it on the server: .env (from
+# .env.production.example) and docker/nginx.production.conf with its certificates.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+x-app: &app
+  image: ${API_IMAGE:?set API_IMAGE in .env}:${IMAGE_TAG:?set IMAGE_TAG}
+  env_file: .env
+  restart: unless-stopped
+  logging: *logging
+  environment: &app-env
+    MEILI_URL: http://meilisearch:7700
+    SEARCH_PROVIDER: meili
+    STORAGE_BACKEND: s3
+    PDF_RENDERER: weasyprint
+    DEBUG: "false"
+
+x-api: &api
+  <<: *app
+  stop_grace_period: 35s
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready', timeout=4)"]
+    interval: 15s
+    timeout: 5s
+    retries: 4
+    start_period: 20s
+
+services:
+  # one-off job: docker compose run --rm migrate
+  migrate:
+    <<: *app
+    restart: "no"
+    profiles: ["tools"]
+    command: alembic upgrade head
+
+  api1: *api
+  api2: *api
+
+  worker:
+    <<: *app
+    image: ${WORKER_IMAGE:?set WORKER_IMAGE in .env}:${IMAGE_TAG:?set IMAGE_TAG}
+    command: celery -A app.workers.celery_app worker --loglevel=info --concurrency=${CELERY_CONCURRENCY:-4}
+    stop_grace_period: 60s
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.workers.celery_app inspect ping -d celery@$$HOSTNAME"]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+
+  # Exactly one. The fixed container name makes a second copy impossible on this host; never run
+  # this service on a second host (every timed job, payouts too, would run twice).
+  beat:
+    <<: *app
+    image: ${WORKER_IMAGE:?set WORKER_IMAGE in .env}:${IMAGE_TAG:?set IMAGE_TAG}
+    container_name: freya-beat
+    command: celery -A app.workers.celery_app beat --loglevel=info --schedule=/var/lib/celery/beat
+    volumes:
+      - beat:/var/lib/celery
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    logging: *logging
+    volumes:
+      - ./docker/nginx.production.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./docker/certs:/etc/nginx/certs:ro
+    ports:
+      - "80:80"
+      - "443:443"
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.12
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?set MEILI_MASTER_KEY in .env}
+      MEILI_ENV: production
+    volumes:
+      - meili:/meili_data
+
+volumes:
+  beat:
+  meili:

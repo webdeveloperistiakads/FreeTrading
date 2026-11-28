@@ -1,7 +1,7 @@
 /**
  * Real catalog from the backend: home, categories, products, search, footer pages.
  * Every function returns the SAME shapes the UI already uses (Product, Category, Banner ...), so no page changes.
- * lib/api/index.ts calls these when the API is on, and falls back to the mock data when the backend cannot be reached.
+ * lib/api/index.ts calls these when the API is on.
  */
 import type { PlanContent } from "@/components/info/plan-types";
 import type { Banner, Category, FlashSale, Product, Seller, Tint } from "@/types";

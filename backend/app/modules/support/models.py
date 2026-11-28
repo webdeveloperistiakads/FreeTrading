@@ -30,6 +30,8 @@ class SupportTicket(IdTimestampMixin, Base):
         CheckConstraint(_one_of("status", TICKET_STATUSES), name="status"),
         CheckConstraint(_one_of("reply_by", REPLY_BY), name="reply_by"),
         Index("ix_support_tickets_status", "status", "updated_at", "id"),
+        Index("ix_support_tickets_created", "created_at", "id"),
+        Index("ix_support_tickets_user_created", "user_id", "created_at", "id"),
     )
 
     number: Mapped[str] = mapped_column(String(20), nullable=False, unique=True)

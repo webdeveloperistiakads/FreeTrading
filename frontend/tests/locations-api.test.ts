@@ -49,7 +49,7 @@ describe("real locations API", () => {
     expect(calls).not.toContain("/api/v1/locations/upazilas?district_id=d2");
   });
 
-  it("is on by default in development and falls back to the mock list when the backend is down", async () => {
+  it("is on by default in development and gives an empty list when the backend is down", async () => {
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("NEXT_PUBLIC_API_URL", undefined as unknown as string);
     delete process.env.NEXT_PUBLIC_API_URL;
@@ -62,7 +62,7 @@ describe("real locations API", () => {
     const { getDistricts } = await import("@/lib/api");
     const list = await getDistricts();
     expect(urls[0]).toMatch(/^http:\/\/localhost:8010\/api\/v1\/locations\//);
-    expect(list).toHaveLength(64);
+    expect(list).toEqual([]);
   });
 
   it("uses the mock districts when the API URL is set to empty", async () => {

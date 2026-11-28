@@ -50,9 +50,8 @@ from app.modules.auth.otp import OTP_TTL_SECONDS, OtpStore
 from app.modules.auth.repository import AuthRepository
 from app.modules.auth.schemas import OtpPurpose, SessionOut
 from app.modules.users.exceptions import AccountBlocked, NoAccount, PhoneTaken
-from app.modules.users.models import User
 from app.modules.users.schemas import CurrentUser
-from app.modules.users.service import UsersService
+from app.modules.users.service import UserAccount, UsersService
 
 OTP_EVENT = "auth.otp_requested"
 OTP_RESEND_SECONDS = 60
@@ -69,7 +68,7 @@ class RefreshFailure(StrEnum):
 
 @dataclass
 class IssuedSession:
-    user: User
+    user: UserAccount
     session_id: uuid.UUID
     access_token: str
     refresh_token: str
@@ -109,7 +108,7 @@ class AuthService:
     # ------------------------------------------------------------------ sessions
     async def _start_session(
         self,
-        user: User,
+        user: UserAccount,
         *,
         remember_me: bool,
         user_agent: str | None,
@@ -144,7 +143,7 @@ class AuthService:
         )
 
     @staticmethod
-    def _ensure_active(user: User) -> None:
+    def _ensure_active(user: UserAccount) -> None:
         if user.status != "active":
             raise AccountBlocked
 

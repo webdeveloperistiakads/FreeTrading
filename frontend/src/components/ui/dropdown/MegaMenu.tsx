@@ -4,7 +4,7 @@ import { ViewAllButton } from "@/components/ui/ViewAllButton";
 import * as Popover from "@radix-ui/react-popover";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@/lib/view-transitions";
-import { ArrowRight, ChevronDown } from "@/components/ui/icons";
+import { ArrowRight } from "@/components/ui/icons";
 import { DropdownHighlight, DropdownLabel, DropdownList, useExclusiveOpen, useHighlight, rowStyle } from "@/components/ui/dropdown/parts";
 import { MS, motionScale } from "@/components/ui/dropdown/motion";
 import { cn } from "@/lib/utils";

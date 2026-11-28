@@ -14,15 +14,15 @@ from app.modules.checkout.dependencies import get_checkout_service
 from app.modules.checkout.exceptions import CannotPlace, CartEmpty, TotalChanged
 from app.modules.checkout.schemas import PlaceIn, QuoteAddress, QuoteIn
 from app.modules.orders.dependencies import build_orders_service
+from app.modules.promotions.dependencies import build_promotions_service
 from app.modules.promotions.exceptions import FlashSoldOut
-from app.modules.promotions.repository import PromotionsRepository
 from app.modules.promotions.service import PromotionsService, flash_counter_key, split_discount
 from tests.factories import create_category, create_item, create_user, stock_of
 from tests.factories.checkout import Buyer, fill, make_buyer, order
 
 
 def promotions(session: AsyncSession) -> PromotionsService:
-    return PromotionsService(PromotionsRepository(session))
+    return build_promotions_service(session)
 
 
 async def flash(session: AsyncSession, buyer: Buyer, *, limit: int = 5, per_user: int = 3) -> None:

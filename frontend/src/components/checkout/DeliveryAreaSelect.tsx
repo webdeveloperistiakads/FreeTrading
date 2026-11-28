@@ -38,7 +38,7 @@ export function DeliveryAreaSelect({ value, onChange }: { value?: Zone; onChange
         radio
         value={zone}
         onValueChange={(v) => setZone(v as Zone)}
-        options={OPTIONS.map(({ zone: _z, short: _s, ...o }) => ({ ...o, tag: undefined }))}
+        options={OPTIONS.map((o) => ({ ...o, tag: undefined }))}
         renderValue={(o) => {
           const cur = OPTIONS.find((x) => x.value === o?.value) ?? OPTIONS[0]!;
           return (

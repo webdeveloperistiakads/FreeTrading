@@ -33,7 +33,13 @@ async def test_outside_development_only_a_set_key_counts(
 
 
 def test_settings_refuse_a_weak_key() -> None:
-    live = {"ENV": "production", "JWT_SECRET": "x" * 40, "COURIERS_MODE": "live"}
+    live = {
+        "ENV": "production",
+        "JWT_SECRET": "x" * 40,
+        "COURIERS_MODE": "live",
+        "COOKIE_SECURE": True,
+        "STORAGE_BACKEND": "s3",
+    }
     assert Settings(**live, SERVER_RENDER_KEY="").server_render_key == ""
     assert Settings(**live, SERVER_RENDER_KEY="k" * 32).server_render_key == "k" * 32
     for weak in ("short", LOCAL_RENDER_KEY):

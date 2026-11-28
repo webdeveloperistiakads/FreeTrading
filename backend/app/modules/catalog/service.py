@@ -382,7 +382,7 @@ class CatalogService:
         cursor: str | None = None,
         limit: int = 20,
     ) -> CursorPage[ProductCard]:
-        key = hashlib.sha1(  # noqa: S324  (a cache key, not security)
+        key = hashlib.sha256(
             repr(
                 (
                     category,

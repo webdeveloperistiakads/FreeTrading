@@ -1,20 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { ReturnFlow, Tick } from "./ReturnsClient";
+import { Link } from "@/lib/view-transitions";
+import { Tick } from "./ReturnsClient";
 
-/** Hero buttons: both open the return flow (it asks for the order ID and checks the item against its return window). */
+/** Hero buttons: a return is started from the account, which lists what can still be returned (guests are asked to log in). */
 export function ReturnsHeroButtons({ buttons }: { buttons: { label: string; primary?: boolean }[] }) {
-  const [open, setOpen] = useState(false);
   return (
-    <>
-      <div className="i-actions">
-        {buttons.map((b) => (
-          <button key={b.label} type="button" onClick={() => setOpen(true)} className={b.primary ? "h-12 rounded-control bg-brand px-6 text-[0.9375rem] font-bold text-white hover:bg-brand-hover" : "h-12 rounded-control border border-line bg-surface px-6 text-[0.9375rem] font-bold hover:border-brand"}>{b.label}</button>
-        ))}
-      </div>
-      <ReturnFlow open={open} onOpenChange={setOpen} />
-    </>
+    <div className="i-actions">
+      {buttons.map((b) => (
+        <Link key={b.label} href="/account/returns" className={b.primary ? "inline-flex h-12 items-center rounded-control bg-brand px-6 text-[0.9375rem] font-bold text-white hover:bg-brand-hover" : "inline-flex h-12 items-center rounded-control border border-line bg-surface px-6 text-[0.9375rem] font-bold hover:border-brand"}>{b.label}</Link>
+      ))}
+    </div>
   );
 }
 

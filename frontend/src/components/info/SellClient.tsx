@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "@/lib/view-transitions";
 import { groupSouthAsian } from "@/lib/format";
 import { plansPage, sellPage } from "@/lib/content/footer-pages";
+import type { PlanContent } from "./plan-types";
 
-const plans = plansPage.plans;
 const calc = sellPage.calc;
 
 /** Eases a number toward its target (about 350 ms) so live results feel smooth. */
@@ -39,15 +39,18 @@ function Range({ label, min, max, step, value, onChange, fmt }: { label: string;
   );
 }
 
-export function EarningsCalculator() {
+/** `live` are the plans of the API; the built-in ones are only for a site that runs without it. */
+export function EarningsCalculator({ live }: { live?: PlanContent[] }) {
+  const plans: PlanContent[] = live ?? plansPage.plans;
   const [aov, setAov] = useState<number>(calc.aov.value);
   const [orders, setOrders] = useState<number>(calc.orders.value);
-  const [planId, setPlanId] = useState<"starter" | "growth" | "pro">("growth");
-  const plan = plans.find((p) => p.id === planId) ?? plans[0]!;
+  const [planId, setPlanId] = useState(plans[1]?.id ?? plans[0]?.id);
+  const plan = plans.find((p) => p.id === planId) ?? plans[0];
   const sales = aov * orders;
-  const commission = Math.round((sales * plan.commission) / 100);
-  const net = sales - commission - plan.monthly;
+  const commission = Math.round((sales * (plan?.commission ?? 0)) / 100);
+  const net = sales - commission - (plan?.monthly ?? 0);
   const tNet = useTween(net), tSales = useTween(sales), tCom = useTween(commission);
+  if (!plan) return <p className="text-sm text-muted">Seller plans could not be loaded. Try again in a moment.</p>;
   return (
     <div className="grid overflow-hidden rounded-3xl border border-line bg-surface md:grid-cols-2">
       <div className="grid content-start gap-6 p-6 md:p-8">

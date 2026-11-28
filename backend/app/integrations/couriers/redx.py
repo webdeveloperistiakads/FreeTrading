@@ -20,6 +20,7 @@ from app.integrations.couriers.base import (
     Place,
     ShipmentRequest,
     WebhookReader,
+    fee_poisha,
     local_phone,
     normalise_key,
     parse_time,
@@ -76,7 +77,7 @@ class RedxCourier(Courier, WebhookReader):
                 "weight": weight_grams,
             },
         )
-        return round(float(body.get("deliveryCharge", 0)) * 100)
+        return fee_poisha(body.get("deliveryCharge", 0))
 
     async def book(self, shipment: ShipmentRequest) -> Booking:
         d = shipment.destination

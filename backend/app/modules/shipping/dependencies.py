@@ -24,14 +24,12 @@ def get_shipping_service(session: DbSession) -> ShippingService:
 def build_shipments_service(session: AsyncSession) -> ShipmentsService:
     from app.modules.catalog.dependencies import build_catalog_service
     from app.modules.orders.dependencies import build_orders_service
-    from app.modules.sellers.dependencies import build_seller_accounts
-    from app.modules.sellers.repository import SellersRepository
-    from app.modules.sellers.service import SellersService
+    from app.modules.sellers.dependencies import build_seller_accounts, build_sellers_service
 
     return ShipmentsService(
         ShippingRepository(session),
         build_orders_service(session),
-        SellersService(SellersRepository(session)),
+        build_sellers_service(session),
         build_catalog_service(session),
         build_seller_accounts(session),
     )

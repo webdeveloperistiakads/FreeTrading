@@ -63,7 +63,7 @@ export function FreyaAI() {
               <X size="0.875rem" />
             </LiquidButton>
             <p className="font-bold">{signedIn ? `Welcome back, ${first}!` : "Hi there!"}</p>
-            <p className="mt-1 text-[0.8125rem] text-muted">Show me a photo of what you&apos;re looking for, and I&apos;ll find matching products.</p>
+            <p className="mt-1 text-[0.8125rem] text-muted">Tell me what you&apos;re looking for and your budget, and I&apos;ll find matching products.</p>
             <LiquidButton
               type="button"
               variant="primary"

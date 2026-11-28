@@ -296,4 +296,10 @@ def test_production_refuses_fake_couriers() -> None:
         Settings(ENV="production", JWT_SECRET="x" * 40, COURIERS_MODE="fake")
     with pytest.raises(ValidationError):
         Settings(COURIERS_MODE="maybe")
-    assert Settings(ENV="production", JWT_SECRET="x" * 40, COURIERS_MODE="live")
+    assert Settings(
+        ENV="production",
+        JWT_SECRET="x" * 40,
+        COURIERS_MODE="live",
+        COOKIE_SECURE=True,
+        STORAGE_BACKEND="s3",
+    )

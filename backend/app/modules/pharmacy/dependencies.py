@@ -9,21 +9,17 @@ from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import DbSession
-from app.modules.admin.repository import AdminRepository
-from app.modules.admin.service import AdminService
-from app.modules.locations.repository import LocationsRepository
-from app.modules.locations.service import LocationsService
+from app.modules.admin.dependencies import build_admin_service
 from app.modules.pharmacy.repository import PharmacyRepository
 from app.modules.pharmacy.service import PharmacyService
-from app.modules.users.repository import UsersRepository
-from app.modules.users.service import UsersService
+from app.modules.users.dependencies import build_users_service
 
 
 def build_pharmacy_service(session: AsyncSession) -> PharmacyService:
     return PharmacyService(
         PharmacyRepository(session),
-        UsersService(UsersRepository(session), LocationsService(LocationsRepository(session))),
-        AdminService(AdminRepository(session)),
+        build_users_service(session),
+        build_admin_service(session),
     )
 
 

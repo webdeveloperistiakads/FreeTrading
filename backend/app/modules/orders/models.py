@@ -81,7 +81,11 @@ class Order(IdTimestampMixin, Base):
 
 class SellerOrder(IdTimestampMixin, Base):
     __tablename__ = "seller_orders"
-    __table_args__ = (CheckConstraint(_one_of("status", SELLER_ORDER_STATUSES), name="status"),)
+    __table_args__ = (
+        CheckConstraint(_one_of("status", SELLER_ORDER_STATUSES), name="status"),
+        Index("ix_seller_orders_seller_status", "seller_id", "status"),
+        Index("ix_seller_orders_cash_collected_at", "cash_collected_at"),
+    )
 
     order_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("orders.id", ondelete="CASCADE"), nullable=False, index=True

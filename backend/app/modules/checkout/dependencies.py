@@ -11,31 +11,25 @@ from app.api.deps import DbSession
 from app.modules.cart.dependencies import build_cart_service
 from app.modules.catalog.dependencies import build_catalog_service
 from app.modules.checkout.service import CheckoutService
-from app.modules.locations.repository import LocationsRepository
-from app.modules.locations.service import LocationsService
+from app.modules.locations.dependencies import build_locations_service
 from app.modules.orders.dependencies import build_orders_service
 from app.modules.pharmacy.dependencies import build_pharmacy_service
-from app.modules.promotions.repository import PromotionsRepository
-from app.modules.promotions.service import PromotionsService
-from app.modules.sellers.dependencies import build_seller_accounts
-from app.modules.sellers.repository import SellersRepository
-from app.modules.sellers.service import SellersService
-from app.modules.shipping.repository import ShippingRepository
-from app.modules.shipping.service import ShippingService
-from app.modules.users.repository import UsersRepository
-from app.modules.users.service import UsersService
+from app.modules.promotions.dependencies import build_promotions_service
+from app.modules.sellers.dependencies import build_seller_accounts, build_sellers_service
+from app.modules.shipping.dependencies import build_shipping_service
+from app.modules.users.dependencies import build_users_service
 
 
 def get_checkout_service(session: DbSession) -> CheckoutService:
-    locations = LocationsService(LocationsRepository(session))
+    locations = build_locations_service(session)
     return CheckoutService(
         session,
         build_cart_service(session),
         build_catalog_service(session),
-        PromotionsService(PromotionsRepository(session)),
-        ShippingService(ShippingRepository(session)),
-        SellersService(SellersRepository(session)),
-        UsersService(UsersRepository(session), locations),
+        build_promotions_service(session),
+        build_shipping_service(session),
+        build_sellers_service(session),
+        build_users_service(session),
         locations,
         build_pharmacy_service(session),
         build_orders_service(session),

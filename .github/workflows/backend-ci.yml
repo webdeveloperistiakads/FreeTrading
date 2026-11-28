@@ -5,6 +5,7 @@ on:
     paths: ["backend/**", ".github/workflows/backend-ci.yml"]
   pull_request:
     paths: ["backend/**", ".github/workflows/backend-ci.yml"]
+  workflow_call:
 
 jobs:
   check:
@@ -39,6 +40,10 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy app
+      - name: Security scan of our code
+        run: uv run bandit -c pyproject.toml -r app scripts -q -x '*/tests/*'
+      - name: Known weaknesses in the packages
+        run: uv run pip-audit
       - run: uv run alembic upgrade head
       - run: uv run python -m scripts.import_locations
       - run: uv run pytest --cov=app

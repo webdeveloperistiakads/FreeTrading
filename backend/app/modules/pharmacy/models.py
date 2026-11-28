@@ -27,6 +27,7 @@ class Prescription(IdTimestampMixin, Base):
             "status <> 'approved' OR expires_on IS NOT NULL", name="approved_has_expiry"
         ),
         Index("ix_prescriptions_queue", "status", "created_at"),
+        Index("ix_prescriptions_user_created", "user_id", "created_at", "id"),
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(

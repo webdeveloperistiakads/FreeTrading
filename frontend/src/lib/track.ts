@@ -2,7 +2,7 @@
 import { fetchTracking, timelineEvents, type TrackOut } from "@/lib/api/orders";
 import { ApiError } from "@/lib/api/client";
 import { formatDate } from "@/lib/format";
-import type { TrackResult } from "@/lib/mock/tracking";
+import type { TrackResult } from "@/lib/track-types";
 
 export const ORDER_ID_RE = /^FT-\d{6}-(\d{4}|\d{6})$/i;
 

@@ -1,7 +1,15 @@
 import json
 import logging
+from typing import Any
 
-from app.core.logging import JsonFormatter, configure_sentry, request_id_var, scrub_text
+import pytest
+
+from app.core.logging import (
+    JsonFormatter,
+    configure_sentry,
+    request_id_var,
+    scrub_text,
+)
 from app.core.phone import mask_phone, normalize_phone
 
 
@@ -59,3 +67,26 @@ def test_scrub_text_masks_every_phone() -> None:
 
 def test_sentry_starts_only_with_a_dsn() -> None:
     assert configure_sentry("", "development") is False
+
+
+def test_sentry_collects_nothing_a_person_sent(monkeypatch: pytest.MonkeyPatch) -> None:
+    import sentry_sdk
+
+    options: dict[str, Any] = {}
+    monkeypatch.setattr(sentry_sdk, "init", lambda **kwargs: options.update(kwargs))
+    assert configure_sentry("https://key@sentry.invalid/1", "production") is True
+    assert options["max_breadcrumbs"] == 0 and options["traces_sample_rate"] == 0.0
+    collect = options["data_collection"]
+    assert collect["stack_frame_variables"] is False and collect["http_bodies"] == []
+    assert collect["cookies"] == {"mode": "off"} and collect["database_query_data"] is False
+    event = {
+        "request": {"url": "/api/v1/track", "data": {"phone": "01712345678"}, "headers": {}},
+        "extra": {"celery-job": {"args": ["+8801712345678", "code 482913"]}},
+        "user": {"ip_address": "203.0.113.9"},
+        "exception": {"values": [{"type": "RuntimeError", "value": "no text to 01712345678"}]},
+        "logentry": {"message": "failed for 01712345678", "params": ["482913"]},
+    }
+    cleaned = json.dumps(options["before_send"](event, None))
+    assert "RuntimeError" in cleaned and "/api/v1/track" in cleaned
+    for secret in ("01712345678", "1712345678", "482913", "203.0.113.9"):
+        assert secret not in cleaned

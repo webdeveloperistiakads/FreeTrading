@@ -30,6 +30,8 @@ dependencies = [
     "nh3>=0.3.8",
     "jinja2>=3.1.6",
     "python-barcode>=0.16.1",
+    "gunicorn>=27.0.1",
+    "uvicorn-worker>=0.4.0",
 ]
 
 [dependency-groups]
@@ -42,6 +44,9 @@ dev = [
     "pre-commit",
     "factory-boy",
     "fakeredis>=2.41.0",
+    "bandit>=1.9.4",
+    "pip-audit>=2.10.1",
+    "locust>=2.47.0",
 ]
 
 [tool.uv]
@@ -60,6 +65,12 @@ ignore = ["N818", "E501"]
 "**/tests/**" = ["S101", "S105", "S106"]
 "tests/**" = ["S101", "S105", "S106"]
 "migrations/versions/*" = ["N999"]
+
+[tool.bandit]
+# B101: our asserts only tell the type checker what a foreign key already guarantees. No access or
+# input check is ever written as an assert (the app is not run with python -O either).
+skips = ["B101"]
+exclude_dirs = ["tests"]
 
 [tool.mypy]
 strict = true

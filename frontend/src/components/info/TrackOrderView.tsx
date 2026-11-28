@@ -6,7 +6,7 @@ import { Check, Hash, MapPinLine, Package, WarningCircle } from "@phosphor-icons
 import { PageLoaderInline } from "@/components/loading/PageLoader";
 import { PhoneInput, SubmitButton, TextInput } from "@/components/forms";
 import { trackOrder as c } from "@/lib/content/footer-pages";
-import { BD_PHONE_RE, type TrackResult } from "@/lib/mock/tracking";
+import { BD_PHONE_RE, type TrackResult } from "@/lib/track-types";
 import { lookupTracking, ORDER_ID_RE } from "@/lib/track";
 
 const PATH = "M16 130 C60 130 70 50 130 70 S210 130 260 60 S330 30 344 30";
