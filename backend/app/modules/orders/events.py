@@ -32,6 +32,7 @@ async def text_customer(payload: dict[str, Any]) -> None:
             total=payload["total_display"],
             track=get_settings().site_link("/track"),
         ),
+        "order_placed",
     )
 
 
@@ -66,6 +67,7 @@ async def text_status(payload: dict[str, Any]) -> None:
                 amount=parcel["cod_amount_display"],
                 track=get_settings().site_link("/track"),
             ),
+            f"order_{payload['status']}",
         )
 
 

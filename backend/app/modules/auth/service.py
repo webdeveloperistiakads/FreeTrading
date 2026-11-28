@@ -55,6 +55,9 @@ from app.modules.users.service import UserAccount, UsersService
 
 OTP_EVENT = "auth.otp_requested"
 OTP_RESEND_SECONDS = 60
+OTP_PER_PHONE_HOUR = 5
+# many customers share one mobile network address, so this is not set lower
+OTP_PER_IP_HOUR = 20
 REFRESH_GRACE_SECONDS = 10  # a second tab refreshing at the same moment is not an attack
 SHORT_SESSION_DAYS = 1  # "remember me" off: the cookie ends with the browser, the row after a day
 
@@ -181,10 +184,25 @@ class AuthService:
 
     # ------------------------------------------------------------------ one time codes
     async def request_otp(self, phone: str, purpose: OtpPurpose, ip: str) -> None:
-        """Text a six digit code: 60 s between sends, 3 per 15 min per phone, 10 per hour per IP."""
+        """Text a six digit code: 60 s between sends, 3 per 15 min and 5 per hour per phone,
+        20 per hour per IP."""
         await limit(f"otp_gap:{phone}", 1, OTP_RESEND_SECONDS, fail_open=False)
         await limit(f"otp_phone:{phone}", 3, 15 * 60, fail_open=False)
-        await limit(f"otp_ip:{ip}", 10, 60 * 60, fail_open=False)
+        await limit(
+            f"otp_phone_hour:{phone}",
+            OTP_PER_PHONE_HOUR,
+            60 * 60,
+            fail_open=False,
+            message="This number has asked for too many codes. Please try again in {wait}.",
+        )
+        await limit(
+            f"otp_ip:{ip}",
+            OTP_PER_IP_HOUR,
+            60 * 60,
+            fail_open=False,
+            message="Too many codes were asked for from this connection. Please try again "
+            "in {wait}.",
+        )
         await self.otp.ensure_not_blocked(phone)
         user = await self.users.get_by_phone(phone)
         if purpose == "login":

@@ -8,6 +8,7 @@ import os
 import pkgutil
 from collections.abc import AsyncIterator, Callable, Iterator
 from dataclasses import dataclass
+from types import SimpleNamespace
 
 import asyncpg
 import fakeredis
@@ -92,8 +93,18 @@ def sms_outbox(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str]]:
     through the Celery task lands in this list as (phone, text)."""
     outbox: list[tuple[str, str]] = []
     FakeSmsProvider.outbox.clear()
-    monkeypatch.setattr(send_sms, "delay", lambda phone, text: outbox.append((phone, text)))
+    monkeypatch.setattr(
+        send_sms, "delay", lambda phone, text, template="other": outbox.append((phone, text))
+    )
     return outbox
+
+
+@pytest.fixture(autouse=True)
+def tasks_use_the_test_database(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A task that a test runs must never write into the development database."""
+    monkeypatch.setattr(
+        "app.workers.db.get_settings", lambda: SimpleNamespace(DATABASE_URL=_test_url())
+    )
 
 
 class Clock:

@@ -12,9 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from app.core import events
 from app.core.errors import AppError
 from app.integrations.sms import get_sms_provider
-from app.integrations.sms.base import SmsProvider
 from app.integrations.sms.fake import FakeSmsProvider
-from app.integrations.sms.gateway_bd import GatewayBdSmsProvider
+from app.integrations.sms.http import HttpSmsProvider
 from app.modules.auth.models import UserSession
 from app.modules.auth.service import OTP_EVENT
 from app.workers.tasks import sms as sms_tasks
@@ -31,31 +30,7 @@ def test_sms_task_sends_through_the_provider() -> None:
 
 def test_provider_factory() -> None:
     assert isinstance(get_sms_provider(), FakeSmsProvider)
-    assert isinstance(get_sms_provider("gateway_bd"), GatewayBdSmsProvider)
-
-
-def test_fallback_provider_is_used_when_the_main_one_fails(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    class Failing(SmsProvider):
-        async def send(self, phone: str, text: str) -> None:
-            raise RuntimeError("gateway down")
-
-    def pick(name: str | None = None) -> SmsProvider:
-        return FakeSmsProvider() if name == "fake" else Failing()
-
-    monkeypatch.setattr(sms_tasks, "get_sms_provider", pick)
-    monkeypatch.setattr(
-        sms_tasks, "get_settings", lambda: SimpleNamespace(SMS_FALLBACK_PROVIDER="fake")
-    )
-    asyncio.run(sms_tasks.deliver_sms(PHONE, "via fallback"))
-    assert FakeSmsProvider.outbox[-1] == (PHONE, "via fallback")
-
-    monkeypatch.setattr(
-        sms_tasks, "get_settings", lambda: SimpleNamespace(SMS_FALLBACK_PROVIDER="")
-    )
-    with pytest.raises(RuntimeError):
-        asyncio.run(sms_tasks.deliver_sms(PHONE, "no fallback"))
+    assert isinstance(get_sms_provider("http"), HttpSmsProvider)
 
 
 async def test_the_sms_is_queued_only_after_the_commit(

@@ -9,6 +9,7 @@ import { Banners, Pages, Vouchers } from "./Marketing";
 import { AuditLog, Dashboard, Reports } from "./Overview";
 import { OrderDetailView, OrderList, Payouts, Refunds, UserDetailView, UserList } from "./Sales";
 import { Plans, SellerDetail, SellerList } from "./Sellers";
+import { SmsLog } from "./SmsLog";
 
 const LISTS: Record<string, React.ComponentType> = {
   "": Dashboard,
@@ -25,6 +26,7 @@ const LISTS: Record<string, React.ComponentType> = {
   banners: Banners,
   pages: Pages,
   audit: AuditLog,
+  sms: SmsLog,
   prescriptions: Prescriptions,
   returns: AdminReturns,
   reviews: Reviews,

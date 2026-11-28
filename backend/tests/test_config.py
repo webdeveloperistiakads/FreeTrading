@@ -2,6 +2,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.core.config import Settings
+from tests.factories.settings import GATEWAY
 
 
 def test_defaults_match_the_plan() -> None:
@@ -44,6 +45,7 @@ def test_unsafe_production_settings_are_refused(unsafe: dict[str, object]) -> No
         "COOKIE_SECURE": True,
         "COURIERS_MODE": "live",
         "STORAGE_BACKEND": "s3",
+        **GATEWAY,
     }
     Settings(_env_file=None, **safe)
     with pytest.raises(ValidationError):
@@ -77,7 +79,13 @@ def test_the_production_example_names_known_settings_and_loads_once_filled() -> 
     with pytest.raises(ValidationError):
         Settings(_env_file=example)  # the placeholder secret is refused
     for env in ("staging", "production"):
-        Settings(_env_file=example, ENV=env, JWT_SECRET="x" * 48, SERVER_RENDER_KEY="k" * 32)
+        Settings(
+            _env_file=example,
+            ENV=env,
+            JWT_SECRET="x" * 48,
+            SERVER_RENDER_KEY="k" * 32,
+            **GATEWAY,
+        )
 
 
 def test_site_url_is_the_one_place_for_the_domain() -> None:

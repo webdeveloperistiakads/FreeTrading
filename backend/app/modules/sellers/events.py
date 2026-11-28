@@ -11,7 +11,7 @@ from app.workers.tasks.sms import send_sms
 
 
 async def text_shop(payload: dict[str, Any]) -> None:
-    send_sms.delay(payload["phone"], payload["text"])
+    send_sms.delay(payload["phone"], payload["text"], "shop_message")
 
 
 def register_event_handlers() -> None:

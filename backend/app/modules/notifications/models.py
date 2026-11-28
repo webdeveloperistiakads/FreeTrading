@@ -7,7 +7,16 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, Text, text
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -39,6 +48,28 @@ class Notification(IdTimestampMixin, Base):
         String(8), nullable=False, server_default="queued", index=True
     )
     provider_ref: Mapped[str | None] = mapped_column(String(128))
+    error: Mapped[str | None] = mapped_column(Text)
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class SmsMessage(IdTimestampMixin, Base):
+    """One text we tried to send. The message itself is never stored: it can hold a login code.
+    The id is the id of the Celery task that sends it."""
+
+    __tablename__ = "sms_messages"
+    __table_args__ = (
+        CheckConstraint("status IN ('queued', 'sent', 'failed')", name="status_valid"),
+        Index("ix_sms_messages_created", "created_at", "id"),
+        Index("ix_sms_messages_status_created", "status", "created_at", "id"),
+    )
+
+    to_phone: Mapped[str] = mapped_column(String(20), nullable=False)
+    template: Mapped[str] = mapped_column(String(80), nullable=False)
+    parts: Mapped[int] = mapped_column(Integer, nullable=False)
+    provider: Mapped[str] = mapped_column(String(20), nullable=False)
+    status: Mapped[str] = mapped_column(String(8), nullable=False, server_default="queued")
+    provider_message_id: Mapped[str | None] = mapped_column(String(128))
     error: Mapped[str | None] = mapped_column(Text)
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

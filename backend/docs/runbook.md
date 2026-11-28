@@ -165,9 +165,10 @@ A secret that was exposed: rotate it now, then read the audit log and access log
 Signs: the "failed SMS" alert, no login codes arriving.
 
 1. Check the provider's status page and your balance.
-2. Switch: set `SMS_FALLBACK_PROVIDER` (used automatically when the first one fails) or change
-   `SMS_PROVIDER`, then restart. **Only the fake provider is written today**: a second real gateway
-   has to be added in `app/integrations/sms` before this works.
+2. Look at Admin panel, SMS log: the reason of each failed text (no credit, wrong key, sender ID).
+   With `SMS_FALLBACK_PROVIDER=http_fallback` set, the second gateway takes over by itself after 3
+   failures in a row. Otherwise change the `SMS_*` settings to another company and restart the API
+   and the worker. All steps: [sms-setup.md](sms-setup.md).
 3. Meanwhile customers with a password can still log in, and staff can confirm orders by phone.
 4. Failed texts are retried three times; after that they are not sent again by themselves.
 

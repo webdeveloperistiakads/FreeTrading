@@ -24,6 +24,7 @@ export function amount(text: string): number | null {
 
 type Tone = "neutral" | "warning" | "success" | "danger" | "brand";
 const TONES: Record<string, Tone> = {
+  sent: "success", queued: "warning",
   active: "success", approved: "success", paid: "success", processed: "success", delivered: "success", collected: "success",
   pending: "warning", pending_kyc: "warning", in_review: "warning", pending_review: "warning", processing: "brand", unpaid: "warning",
   open: "warning", waiting_customer: "brand", resolved: "success", requested: "warning", pickup_booked: "brand", received: "brand", refunded: "success",

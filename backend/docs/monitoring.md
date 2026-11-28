@@ -24,7 +24,7 @@ breadcrumbs, and phone numbers are masked. Performance traces are off.
 | --- | --- | --- | --- |
 | Site down | `/health/ready` fails twice | Uptime check | Runbook: other problems, rollback |
 | Error rate | More than **2 %** of requests are 5xx over 5 minutes | API log lines `logger: freya.access`, field `status` | Sentry, recent deploy, rollback |
-| Failed SMS | More than **5 %** failed in **15 minutes** | Worker log: `sms failed` against `sms sent` | Runbook: SMS is down |
+| Failed SMS | More than **5 %** failed in **15 minutes** | `GET /api/v1/admin/sms-messages/summary` (`alert: true`, needs an admin login), or the worker log: `sms failed` against `sms sent` | Runbook: SMS is down |
 | Webhook backlog | More than **100** messages waiting | Every 5 minutes: `select count(*) from webhooks_inbox where status = 'received';` | Is the worker running? |
 | Failed webhooks | Any new row with `status = 'failed'` | Same table, column `error` | Fix the cause |
 | Payout job failure | Task `payouts.run_weekly` or `ledger.daily` raises, or no run by 11:00 on payout day | Worker log / Sentry | Runbook: weekly payout |

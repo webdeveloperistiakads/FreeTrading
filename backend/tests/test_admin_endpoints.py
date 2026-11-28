@@ -284,6 +284,8 @@ async def test_every_endpoint_works_for_an_admin(
     assert get_content_service
 
     await call("GET", "/ping", audited=False)
+    await call("GET", "/sms-messages?status=failed", audited=False)
+    await call("GET", "/sms-messages/summary", audited=False)
     # shops
     await set_shop(db_session, world.context.seller_id, status="in_review")
     assert (await call("GET", "/sellers?status=in_review&q=kettle"))["items"]

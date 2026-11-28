@@ -190,16 +190,16 @@ async def test_otp_request_limits(
 async def test_otp_request_limit_per_ip(
     db_client: httpx.AsyncClient, sms_outbox: list[tuple[str, str]]
 ) -> None:
-    for i in range(10):
+    for i in range(20):
         ok = await db_client.post(
             f"{API}/auth/otp/request",
             json={"phone": f"0171000{i:04d}", "purpose": "reset_password"},
         )
         assert ok.status_code == 200
-    eleventh = await db_client.post(
+    one_more = await db_client.post(
         f"{API}/auth/otp/request", json={"phone": "01719999999", "purpose": "reset_password"}
     )
-    assert eleventh.status_code == 429
+    assert one_more.status_code == 429
 
 
 async def test_five_wrong_codes_block_the_phone_for_ten_minutes(

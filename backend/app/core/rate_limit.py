@@ -42,6 +42,12 @@ def is_site_server(request: Request) -> bool:
     return bool(expected) and hmac.compare_digest(given.encode(), expected.encode())
 
 
+def _wait(seconds: int) -> str:
+    if seconds < 120:
+        return f"{seconds} seconds"
+    return f"{math.ceil(seconds / 60)} minutes"
+
+
 async def limit(
     key: str,
     max_requests: int,
@@ -49,6 +55,7 @@ async def limit(
     *,
     fail_open: bool = True,
     now: float | None = None,
+    message: str = "",
 ) -> None:
     """Allow at most max_requests per key in any window_seconds (sliding window).
 
@@ -75,7 +82,9 @@ async def limit(
             retry_after = max(1, math.ceil(oldest + window_seconds - moment))
             raise AppError(
                 "rate_limited",
-                f"Too many requests. Try again in {retry_after} seconds.",
+                message.format(wait=_wait(retry_after))
+                if message
+                else f"Too many requests. Try again in {retry_after} seconds.",
                 429,
                 {"retry_after_seconds": retry_after},
                 headers={"Retry-After": str(retry_after)},

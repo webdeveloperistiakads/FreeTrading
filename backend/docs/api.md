@@ -80,7 +80,7 @@ Provider callbacks under `/webhooks` are not checked. Every answer has `X-Conten
 
 | Endpoint | What it does / errors |
 | --- | --- |
-| `POST /auth/otp/request {phone, purpose}` | purpose `login`, `signup`, `reset_password`. 3 per phone per 15 min, 10 per IP per hour, 60 s between sends (`429 rate_limited` + `Retry-After`). `404 no_account` (login), `409 phone_taken` (signup). Reset never reveals whether the number has an account. |
+| `POST /auth/otp/request {phone, purpose}` | purpose `login`, `signup`, `reset_password`. 3 per phone per 15 min and 5 per hour, 20 per IP per hour, 60 s between sends (`429 rate_limited` + `Retry-After`). `404 no_account` (login), `409 phone_taken` (signup). Reset never reveals whether the number has an account. |
 | `POST /auth/otp/verify {phone, code, purpose}` | login: logs in. signup: returns `signup_token` (10 min, single use). reset_password: only checks the code (used up by `/password/reset`). `400 wrong_code` (`details.attempts_left`), `400 code_expired`, 5 wrong codes: code deleted, phone blocked 10 min, `429 too_many_tries`. |
 | `POST /auth/signup` | `name` (2-60 letters), `phone`, `email?`, `password?` (8+), `marketing_sms`, `accepted_terms` (must be true), `signup_token`. Creates a customer and logs in. `409 email_taken`. |
 | `POST /auth/login {identifier, password, remember_me}` | identifier is phone or email. 5 tries per identifier per 15 min. `404 no_account`, `401 wrong_password`, `400 no_password`, `403 account_blocked`. |
@@ -301,19 +301,23 @@ change of mind or size it is also never longer than the product's own return day
 | `POST /support/upload-url`, `GET /support/tickets`, `GET, POST /support/tickets/{number}/messages` | Own tickets. `409 ticket_closed`. |
 | `GET /admin/tickets?status&assigned_to&q`, `GET /admin/ticket-staff`, `GET /admin/tickets/{number}` | Support or admin. |
 | `POST /admin/tickets/{number}/reply {body}, assign {assignee_id}, status {status}` | A reply is sent by SMS or email. |
+| `GET /admin/sms-messages?status=&cursor=&limit=` | Admins only. The SMS log, newest first; numbers masked, message words never stored. |
+| `GET /admin/sms-messages/summary` | Admins only. `total`, `failed`, `failed_percent` and `alert` (over 5 %) for the last 15 minutes. |
 
 ## All endpoints by module
 
-230 endpoints. `tests/security/test_route_auth.py` holds the short list of public ones; every
+232 endpoints. `tests/security/test_route_auth.py` holds the short list of public ones; every
 other one answers 401 to a visitor.
 
-### admin (5)
+### admin (7)
 
 - `GET /api/v1/admin/ping`
 - `GET /api/v1/admin/audit-logs`
 - `GET /api/v1/admin/reports/summary`
 - `GET /api/v1/admin/reports/orders.csv`
 - `GET /api/v1/admin/reports/ledger.csv`
+- `GET /api/v1/admin/sms-messages`
+- `GET /api/v1/admin/sms-messages/summary`
 
 ### app (2)
 

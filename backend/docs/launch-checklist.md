@@ -4,11 +4,12 @@ Everything only the owner can do before real customers. In order.
 
 ## Must be built first (needs your accounts)
 
-These are **not written yet**. The site cannot launch without the first one.
+The site cannot launch without the first one. Email and the courier sandbox tests are still open.
 
-- [ ] **Real SMS gateway.** Pick a Bangladesh provider, open the account, register the sender name,
-  buy credit. Send the API document and keys to the developer: login codes and order texts only go
-  to a log today (`app/integrations/sms/gateway_bd.py` is empty).
+- [ ] **Real SMS gateway** (settings only, no code): pick a Bangladesh provider, open the account,
+  get the sender ID approved, buy credit, fill the `SMS_*` settings and run
+  `scripts.sms_check`. Follow [sms-setup.md](sms-setup.md). Until then login codes and order texts
+  only go to a log, and production refuses to start with the fake provider.
 - [ ] **Real email provider** (Amazon SES or similar), with the domain verified (SPF, DKIM, DMARC).
   `app/integrations/email/ses.py` is empty.
 - [ ] **Courier accounts and keys** for Pathao, Steadfast and RedX. The code is written but has

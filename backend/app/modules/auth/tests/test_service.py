@@ -145,6 +145,41 @@ async def test_request_otp_publishes_one_event_after_the_checks(
     assert len(sms_outbox) == 1
 
 
+async def test_a_phone_gets_at_most_five_codes_an_hour(
+    db_session: AsyncSession, sms_outbox: list[tuple[str, str]], clock: object
+) -> None:
+    from app.modules.auth.events import register_event_handlers
+
+    register_event_handlers()
+    service = make_service(db_session)
+    await create_user(db_session, phone=PHONE)
+    for i in range(5):
+        # 6 minutes apart, so the 15 minute limit of 3 is never the one that stops it
+        await service.request_otp(PHONE, "login", f"9.9.9.{i}")
+        clock.advance(6 * 60)  # type: ignore[attr-defined]
+    with pytest.raises(AppError) as caught:
+        await service.request_otp(PHONE, "login", "9.9.9.200")
+    assert caught.value.status_code == 429 and len(sms_outbox) == 5
+    assert caught.value.message == (
+        "This number has asked for too many codes. Please try again in 30 minutes."
+    )
+    clock.advance(31 * 60)  # type: ignore[attr-defined]
+    await service.request_otp(PHONE, "login", "9.9.9.200")
+    assert len(sms_outbox) == 6
+
+
+async def test_one_connection_cannot_ask_for_codes_for_many_numbers(
+    db_session: AsyncSession, clock: object
+) -> None:
+    service = make_service(db_session)
+    for i in range(20):
+        await service.request_otp(f"+88017123450{i:02d}", "signup", "8.8.8.8")
+    with pytest.raises(AppError) as caught:
+        await service.request_otp("+8801712345099", "signup", "8.8.8.8")
+    assert caught.value.status_code == 429
+    assert caught.value.message.startswith("Too many codes were asked for from this connection.")
+
+
 # --------------------------------------------------------------------------- sessions
 async def test_authenticate_access_checks_the_session(db_session: AsyncSession) -> None:
     service = make_service(db_session)

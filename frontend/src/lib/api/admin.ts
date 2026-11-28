@@ -41,6 +41,9 @@ export type UserRow = S["AdminUserRow"];
 export type UserDetail = S["AdminUserDetail"];
 export type AssignableRole = S["RolesIn"]["roles"][number];
 export type AuditRow = S["AuditLogOut"];
+export type SmsRow = S["SmsMessageOut"];
+export type SmsStatus = SmsRow["status"];
+export type SmsSummary = S["SmsSummary"];
 export type Report = S["ReportSummary"];
 
 const key = () => ({ "Idempotency-Key": newIdempotencyKey() });
@@ -157,3 +160,8 @@ export async function downloadCsv(name: "orders" | "ledger", from?: string, to?:
   a.remove();
   URL.revokeObjectURL(url);
 }
+
+/* ---------------------------------------------------------------- the SMS log (admins) */
+export const listSms = (status?: SmsStatus, cursor?: string) =>
+  send(() => api.GET("/api/v1/admin/sms-messages", { params: { query: { status, cursor, limit: 20 } } }));
+export const smsSummary = () => send(() => api.GET("/api/v1/admin/sms-messages/summary"));

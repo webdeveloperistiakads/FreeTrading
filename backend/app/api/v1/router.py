@@ -23,6 +23,7 @@ from app.modules.ledger.admin_router import router as admin_ledger_router
 from app.modules.ledger.router import router as ledger_router
 from app.modules.ledger.seller_router import router as seller_ledger_router
 from app.modules.locations.router import router as locations_router
+from app.modules.notifications.admin_router import router as admin_notifications_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.orders.admin_router import router as admin_orders_router
 from app.modules.orders.router import router as orders_router
@@ -78,6 +79,7 @@ api_router.include_router(seller_engagement_router, prefix="/seller", tags=["sel
 api_router.include_router(seller_returns_router, prefix="/seller/returns", tags=["seller center"])
 api_router.include_router(admin_reviews_router, prefix="/admin", tags=["admin"])
 api_router.include_router(admin_support_router, prefix="/admin", tags=["admin"])
+api_router.include_router(admin_notifications_router, prefix="/admin", tags=["admin"])
 api_router.include_router(support_router, prefix="/support", tags=["support"])
 api_router.include_router(content_router, tags=["content"])
 api_router.include_router(invoices_router, prefix="/invoices", tags=["invoices"])

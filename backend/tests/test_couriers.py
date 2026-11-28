@@ -18,6 +18,7 @@ from app.integrations.couriers.base import (
     taka,
 )
 from app.integrations.couriers.fake import FakeCourier
+from tests.factories.settings import GATEWAY
 
 REQUEST = ShipmentRequest(
     reference="FT-1-A",
@@ -302,4 +303,5 @@ def test_production_refuses_fake_couriers() -> None:
         COURIERS_MODE="live",
         COOKIE_SECURE=True,
         STORAGE_BACKEND="s3",
+        **GATEWAY,
     )

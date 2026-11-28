@@ -5,6 +5,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.core.config import LOCAL_RENDER_KEY, Settings, get_settings
+from tests.factories.settings import GATEWAY
 
 HEADER = "X-Freya-Server-Key"
 URLS = ("/api/v1/search?q=lamp", "/api/v1/search/suggest?q=lamp")
@@ -39,6 +40,7 @@ def test_settings_refuse_a_weak_key() -> None:
         "COURIERS_MODE": "live",
         "COOKIE_SECURE": True,
         "STORAGE_BACKEND": "s3",
+        **GATEWAY,
     }
     assert Settings(**live, SERVER_RENDER_KEY="").server_render_key == ""
     assert Settings(**live, SERVER_RENDER_KEY="k" * 32).server_render_key == "k" * 32

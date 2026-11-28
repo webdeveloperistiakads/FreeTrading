@@ -58,7 +58,7 @@ async def run_text(return_id: str) -> bool:
         found = await build_return_requests(session).sms_for(uuid.UUID(return_id))
     if found is None:
         return False
-    send_sms.delay(*found)
+    send_sms.delay(*found, "return_update")
     return True
 
 

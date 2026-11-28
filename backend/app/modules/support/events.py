@@ -15,7 +15,7 @@ async def send_answer(payload: dict[str, Any]) -> None:
     if payload["channel"] == "email":
         send_email.delay(payload["to"], payload["subject"], payload["text"])
     else:
-        send_sms.delay(payload["to"], payload["text"])
+        send_sms.delay(payload["to"], payload["text"], "support_reply")
 
 
 def register_event_handlers() -> None:

@@ -7,7 +7,7 @@ on the site; guests are answered by SMS or email. Every staff action is written 
 """
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from app.core import events
 from app.core.config import get_settings
@@ -224,7 +224,12 @@ class SupportService:
         return ticket
 
     async def _touch(self, ticket: SupportTicket, status: str) -> None:
-        ticket.status, ticket.updated_at = status, datetime.now(UTC)
+        now = datetime.now(UTC)
+        # Strictly later than before: two changes within one clock tick would leave the value
+        # "unchanged", the database would set it instead, and reading it back would fail.
+        if ticket.updated_at is not None:
+            now = max(now, ticket.updated_at + timedelta(microseconds=1))
+        ticket.status, ticket.updated_at = status, now
         await self.repo.flush()
 
     async def _tell(self, ticket: SupportTicket, body: str) -> None:

@@ -10,12 +10,14 @@ from urllib.parse import urlsplit
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
+from app.core.sms_config import HttpSmsConfig
+
 # Only accepted when ENV=development. The frontend uses the same text for a local API.
 LOCAL_RENDER_KEY = "freya-local-page-builds-only"
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
 
     ENV: str = "development"
     DEBUG: bool = True
@@ -65,10 +67,47 @@ class Settings(BaseSettings):
     GOOGLE_ENABLED: bool = False
     GOOGLE_CLIENT_ID: str = ""
 
+    # SMS. "fake" sends nothing (development, tests); "http" calls the gateway described by the
+    # settings below (docs/sms-setup.md). An empty value means the default shown in the comment.
     SMS_PROVIDER: str = "fake"
-    SMS_FALLBACK_PROVIDER: str = ""
+    SMS_HTTP_URL: str = ""
+    SMS_HTTP_METHOD: str = ""  # GET or POST (POST)
+    SMS_HTTP_AUTH_STYLE: str = ""  # query, header_bearer, basic or body (body)
+    SMS_HTTP_BODY_FORMAT: str = ""  # form or json (form)
+    SMS_FIELD_API_KEY: str = ""  # (api_key)
+    SMS_FIELD_SENDER: str = ""  # (sender_id)
+    SMS_FIELD_TO: str = ""  # (to)
+    SMS_FIELD_MESSAGE: str = ""  # (message)
+    SMS_FIELD_REFERENCE: str = ""  # only if the gateway wants our own message id
+    SMS_EXTRA_FIELDS: str = ""  # fixed fields, as type=text&label=transactional
     SMS_API_KEY: str = ""
-    SMS_SENDER_ID: str = "FREYA"
+    SMS_SENDER_ID: str = ""
+    SMS_USERNAME: str = ""
+    SMS_PASSWORD: str = ""
+    SMS_SUCCESS_MATCH: str = ""  # a text in the answer, or json.field=value
+    SMS_MESSAGE_ID_FIELD: str = ""  # where the answer holds the gateway's message id
+    SMS_PHONE_FORMAT: str = ""  # plus880, 880 or local01 (880)
+    SMS_TIMEOUT_SECONDS: float = Field(default=10, gt=0, le=60)
+    # A second gateway, used after 3 failures in a row: empty, "http_fallback" (settings
+    # SMS_FALLBACK_*) or "fake" (development only).
+    SMS_FALLBACK_PROVIDER: str = ""
+    SMS_FALLBACK_HTTP_URL: str = ""
+    SMS_FALLBACK_HTTP_METHOD: str = ""
+    SMS_FALLBACK_HTTP_AUTH_STYLE: str = ""
+    SMS_FALLBACK_HTTP_BODY_FORMAT: str = ""
+    SMS_FALLBACK_FIELD_API_KEY: str = ""
+    SMS_FALLBACK_FIELD_SENDER: str = ""
+    SMS_FALLBACK_FIELD_TO: str = ""
+    SMS_FALLBACK_FIELD_MESSAGE: str = ""
+    SMS_FALLBACK_FIELD_REFERENCE: str = ""
+    SMS_FALLBACK_EXTRA_FIELDS: str = ""
+    SMS_FALLBACK_API_KEY: str = ""
+    SMS_FALLBACK_SENDER_ID: str = ""
+    SMS_FALLBACK_USERNAME: str = ""
+    SMS_FALLBACK_PASSWORD: str = ""
+    SMS_FALLBACK_SUCCESS_MATCH: str = ""
+    SMS_FALLBACK_MESSAGE_ID_FIELD: str = ""
+    SMS_FALLBACK_PHONE_FORMAT: str = ""
     EMAIL_PROVIDER: str = "fake"
     # Empty = no-reply@<the domain of SITE_URL>.
     EMAIL_FROM: str = ""
@@ -147,6 +186,58 @@ class Settings(BaseSettings):
         """A full public link, for example site_link("/track")."""
         return f"{self.SITE_URL.rstrip('/')}/{path.lstrip('/')}"
 
+    def sms_http(self, fallback: bool = False) -> HttpSmsConfig:
+        """The settings of one HTTP SMS gateway."""
+        prefix = "SMS_FALLBACK_" if fallback else "SMS_"
+
+        def value(name: str, default: str = "") -> str:
+            return str(getattr(self, prefix + name)).strip() or default
+
+        return HttpSmsConfig(
+            url=value("HTTP_URL"),
+            method=value("HTTP_METHOD", "POST").upper(),
+            auth_style=value("HTTP_AUTH_STYLE", "body").lower(),
+            body_format=value("HTTP_BODY_FORMAT", "form").lower(),
+            field_api_key=value("FIELD_API_KEY", "api_key"),
+            field_sender=value("FIELD_SENDER", "sender_id"),
+            field_to=value("FIELD_TO", "to"),
+            field_message=value("FIELD_MESSAGE", "message"),
+            field_reference=value("FIELD_REFERENCE"),
+            extra_fields=value("EXTRA_FIELDS"),
+            api_key=value("API_KEY"),
+            sender_id=value("SENDER_ID"),
+            username=value("USERNAME"),
+            password=value("PASSWORD"),
+            success_match=value("SUCCESS_MATCH"),
+            message_id_field=value("MESSAGE_ID_FIELD"),
+            phone_format=value("PHONE_FORMAT", "880").lower(),
+            timeout_seconds=self.SMS_TIMEOUT_SECONDS,
+        )
+
+    def _check_sms(self) -> None:
+        if self.SMS_PROVIDER not in ("fake", "http"):
+            raise ValueError("SMS_PROVIDER must be fake or http")
+        if self.SMS_FALLBACK_PROVIDER not in ("", "fake", "http_fallback"):
+            raise ValueError("SMS_FALLBACK_PROVIDER must be empty or http_fallback")
+        if self.ENV == "production" and self.SMS_PROVIDER == "fake":
+            raise ValueError("SMS_PROVIDER=fake is not allowed in production")
+        if self.ENV != "development" and self.SMS_FALLBACK_PROVIDER == "fake":
+            # it would swallow every text and report success
+            raise ValueError("SMS_FALLBACK_PROVIDER=fake is only allowed in development")
+        for used, fallback in (
+            (self.SMS_PROVIDER == "http", False),
+            (self.SMS_FALLBACK_PROVIDER == "http_fallback", True),
+        ):
+            if not used:
+                continue
+            config = self.sms_http(fallback)
+            problems = config.problems()
+            if self.ENV != "development" and not config.url.startswith("https://"):
+                problems.append("HTTP_URL must use https outside development")
+            if problems:
+                name = "SMS_FALLBACK_*" if fallback else "SMS_*"
+                raise ValueError(f"{name} settings: {'; '.join(problems)}")
+
     @field_validator("PAYOUT_WEEKDAY")
     @classmethod
     def _weekday(cls, value: str) -> str:
@@ -183,6 +274,7 @@ class Settings(BaseSettings):
                 raise ValueError("CSRF_ENABLED must be true outside development")
             if "*" in self.CORS_ORIGINS:
                 raise ValueError("CORS_ORIGINS must name the Freya addresses, never *")
+        self._check_sms()
         if self.ENV == "production" and self.STORAGE_BACKEND != "s3":
             raise ValueError("STORAGE_BACKEND must be s3 in production")
         return self

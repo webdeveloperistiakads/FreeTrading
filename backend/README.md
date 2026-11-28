@@ -4,8 +4,9 @@ The Python backend for Freya Trading. Frontend: [`../frontend`](../frontend) (Ne
 Built so far: the foundation (Phase 1), accounts (Phase 2), catalog, search and content (Phase 3),
 cart, checkout, orders, cash on delivery and invoices (Phase 4), the Seller Center and couriers
 (Phase 5), admin and money (Phase 6), pharmacy, returns, reviews and support (Phase 7), and hardening,
-load tests and deploy files (Phase 8). Nothing is deployed yet, and the real SMS, email and payment
-providers are not written: see `docs/launch-checklist.md`.
+load tests and deploy files (Phase 8), and an SMS provider for any gateway with an HTTP API
+(`docs/sms-setup.md`, tested with fake gateways only). Nothing is deployed yet, and the real email
+and payment providers are not written: see `docs/launch-checklist.md`.
 
 ## Stack
 

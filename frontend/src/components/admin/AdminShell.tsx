@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Link } from "@/lib/view-transitions";
 import {
-  ArrowCounterClockwise, ChartBar, ClipboardText, Coins, Files, FolderSimple, Gauge, Headset, Images, ListMagnifyingGlass, Package, Prescription, Receipt,
+  ArrowCounterClockwise, ChartBar, ChatText, ClipboardText, Coins, Files, FolderSimple, Gauge, Headset, Images, ListMagnifyingGlass, Package, Prescription, Receipt,
   SealCheck, SignOut, Star, Storefront, Tag, Ticket, Users,
 } from "@phosphor-icons/react";
 import { LogoMark } from "@/components/brand/Logo";
@@ -28,7 +28,7 @@ export const NAV: { group: string; items: Item[] }[] = [
   { group: "Catalogue", items: [{ page: "products", label: "Products", icon: Tag }, { page: "categories", label: "Categories and brands", icon: FolderSimple }] },
   { group: "Sellers", items: [{ page: "sellers", label: "Sellers", icon: Storefront }, { page: "plans", label: "Plans", icon: SealCheck }, { page: "payouts", label: "Payouts", icon: Coins }] },
   { group: "Growth", items: [{ page: "vouchers", label: "Vouchers and flash sales", icon: Ticket }, { page: "banners", label: "Banners and homepage", icon: Images }, { page: "pages", label: "Footer pages", icon: Files }] },
-  { group: "System", items: [{ page: "audit", label: "Audit log", icon: ListMagnifyingGlass }] },
+  { group: "System", items: [{ page: "audit", label: "Audit log", icon: ListMagnifyingGlass }, { page: "sms", label: "SMS log", icon: ChatText }] },
 ];
 
 /** Frame of the staff panel: only admin, support and pharmacists get past it. */

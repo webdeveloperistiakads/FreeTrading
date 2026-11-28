@@ -17,7 +17,9 @@ OTP_SMS = "Your Freya code is {code}. It expires in 5 minutes. Never share it."
 
 
 async def on_otp_requested(payload: dict[str, Any]) -> None:
-    send_sms.delay(payload["phone"], OTP_SMS.format(code=payload["code"]))
+    send_sms.delay(
+        payload["phone"], OTP_SMS.format(code=payload["code"]), f"otp_{payload['purpose']}"
+    )
 
 
 def register_event_handlers() -> None:
