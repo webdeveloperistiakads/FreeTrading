@@ -42,6 +42,7 @@ export function runPending(): PendingResult | null {
       }
       return { action: a, redirect: "/checkout" };
     case "order":
+    case "prescription":
       return { action: a };
     case "checkout":
       return { action: a, redirect: "/checkout" };
@@ -49,7 +50,7 @@ export function runPending(): PendingResult | null {
       return { action: a, redirect: "/cart" };
     case "wishlist":
       if (!a.productId) return { action: a, redirect: "/wishlist" };
-      if (!useWishlist.getState().ids.includes(a.productId)) useWishlist.getState().toggle(a.productId);
+      useWishlist.getState().save(a.productId);
       toast.push("Saved to your wishlist");
       return { action: a };
   }

@@ -319,3 +319,25 @@ class OrdersRepository:
             .where(Order.placed_at >= since, SellerOrder.status != "cancelled")
         )
         return [tuple(row) for row in (await self.session.execute(query)).all()]
+
+    async def delivered_items(
+        self,
+        user_id: uuid.UUID,
+        *,
+        seller_order_number: str | None = None,
+        product_id: uuid.UUID | None = None,
+        limit: int = 200,
+    ) -> list[tuple[OrderItem, SellerOrder, Order]]:
+        """The user's items whose parcel was delivered, newest delivery first."""
+        query = (
+            select(OrderItem, SellerOrder, Order)
+            .join(SellerOrder, SellerOrder.id == OrderItem.seller_order_id)
+            .join(Order, Order.id == SellerOrder.order_id)
+            .where(Order.user_id == user_id, SellerOrder.status == "delivered")
+        )
+        if seller_order_number:
+            query = query.where(SellerOrder.number == seller_order_number)
+        if product_id:
+            query = query.where(OrderItem.product_id == product_id)
+        query = query.order_by(SellerOrder.cash_collected_at.desc(), OrderItem.id).limit(limit)
+        return [(i, p, o) for i, p, o in (await self.session.execute(query)).all()]

@@ -146,8 +146,6 @@ async def run(session: AsyncSession, data: dict[str, Any] | None = None) -> dict
                 "name": s["name"],
                 "district": s.get("district"),
                 "verified": s.get("verified", True),
-                "rating_avg": s.get("rating", 0),
-                "positive_pct": s.get("positivePct", 0),
                 "ships_in_48h_pct": s.get("shipsIn48hPct", 0),
                 "return_rate_pct": s.get("returnRatePct", 0),
                 "logo_key": key_of(data["sellerImages"].get(s["slug"])),
@@ -233,8 +231,6 @@ async def run(session: AsyncSession, data: dict[str, Any] | None = None) -> dict
         )
         await catalog.update_product(
             product_id,
-            rating_avg=p["rating"],
-            rating_count=p["reviewCount"],
             sold_count=(flash["sold"] if flash else p["reviewCount"] * 3),
             created_at=datetime.fromisoformat(p["createdAt"].replace("Z", "+00:00")),
         )

@@ -1,5 +1,6 @@
 "use client";
 
+import { isRated } from "@/lib/rating";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { Link } from "@/lib/view-transitions";
@@ -28,7 +29,7 @@ function Compare({ products }: { products: Product[] }) {
             <tr key={p.id} className="border-t border-line">
               <td className="p-2 font-medium">{p.title.split(",")[0]}</td>
               <td className="p-2"><Money amount={p.price} /></td>
-              <td className="p-2">{p.rating}</td>
+              <td className="p-2">{isRated(p) ? p.rating : "–"}</td>
               <td className="p-2">{p.returnDays}-day</td>
             </tr>
           ))}

@@ -15,9 +15,10 @@ import { orFallback } from "./fallback";
 import { listOrders } from "./orders";
 import { fetchDistricts } from "./locations";
 import { fetchShopCards, fetchCategories, fetchFooterPage, fetchHome, fetchPopular, fetchProduct, fetchProducts, fetchProductsByIds, fetchSlugs, fetchSuggestions, isApiId } from "./catalog";
-import { landingPages, questionsFor, reviewsFor } from "@/mock/content";
+import { landingPages } from "@/mock/content";
+import { emptyReviews, fetchProductReviews, fetchQuestions, type ProductQuestion, type ReviewPage } from "./engagement";
 import { checkVoucher, deliveryFee, etaLabel, etaRange, type VoucherResult } from "@/lib/pricing";
-import type { AssistantReply, Banner, Category, District, FlashSale, LandingPage, Order, Product, Question, Review, Seller } from "@/types";
+import type { AssistantReply, Banner, Category, District, FlashSale, LandingPage, Order, Product, Seller } from "@/types";
 
 /** Medicines live in /medicine: they stay out of the general shop lists, best sellers and header search. */
 const shopProducts = allProducts.filter((p) => p.categorySlug !== "medicine");
@@ -148,12 +149,24 @@ async function mockGetHomeData(): Promise<HomeData> {
 /* Reviews, questions, geography, delivery, vouchers                   */
 /* ------------------------------------------------------------------ */
 
-export async function getReviews(productId: string): Promise<Review[]> {
-  return reviewsFor(productId);
+/** Real reviews only: demo products have none. A product the shop counts no review for is not asked
+ * about (hundreds of pages are built at once). */
+export async function getReviews(productId: string, count?: number): Promise<ReviewPage> {
+  if (!apiEnabled || !isApiId(productId) || count === 0) return emptyReviews();
+  try {
+    return await fetchProductReviews(productId);
+  } catch (error) {
+    return orFallback("getReviews", error, emptyReviews);
+  }
 }
 
-export async function getQuestions(productId: string): Promise<Question[]> {
-  return questionsFor(productId);
+export async function getQuestions(productId: string): Promise<ProductQuestion[]> {
+  if (!apiEnabled || !isApiId(productId)) return [];
+  try {
+    return (await fetchQuestions(productId)).items;
+  } catch (error) {
+    return orFallback("getQuestions", error, () => []);
+  }
 }
 
 export async function getDistricts(): Promise<District[]> {

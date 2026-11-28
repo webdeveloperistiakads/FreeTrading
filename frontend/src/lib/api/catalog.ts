@@ -37,7 +37,7 @@ export function toPath(url: string | null | undefined): string | undefined {
 /** poisha -> taka (the UI works in taka). */
 const taka = (poisha: number) => poisha / 100;
 
-function mapCard(p: Card | Hit | Detail): Product {
+export function mapCard(p: Card | Hit | Detail): Product {
   const flash = "flash" in p ? p.flash : null;
   const base = taka(p.price_poisha);
   const compare = p.compare_at_price_poisha ? taka(p.compare_at_price_poisha) : undefined;

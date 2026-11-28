@@ -282,3 +282,10 @@ class AdminProductRow(BaseModel):
     price_display: str
     image_url: str | None
     updated_at: datetime
+
+
+class ProductRef(BaseModel):
+    id: uuid.UUID
+    seller_id: uuid.UUID
+    name: str
+    slug: str

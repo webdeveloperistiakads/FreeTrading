@@ -41,7 +41,10 @@ async def placed(session: AsyncSession, world: ShopWorld, qty: int = 1) -> str:
 
 
 async def parcel_id(session: AsyncSession, number: str) -> uuid.UUID:
-    return await one(session, "SELECT id FROM seller_orders WHERE number = :n", n=number)
+    found: uuid.UUID = await one(
+        session, "SELECT id FROM seller_orders WHERE number = :n", n=number
+    )
+    return found
 
 
 async def delivered(session: AsyncSession, world: ShopWorld, qty: int = 1) -> str:

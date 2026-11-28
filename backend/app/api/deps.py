@@ -31,6 +31,8 @@ __all__ = [
     "CurrentUserDep",
     "DbSession",
     "OptionalUser",
+    "PharmacyStaff",
+    "SupportStaff",
     "SellerCtx",
     "get_current_user",
     "get_db",
@@ -105,3 +107,23 @@ async def reading_staff(
 
 AdminStaff = Annotated[Staff, Depends(admin_staff)]
 ReadingStaff = Annotated[Staff, Depends(reading_staff)]
+
+
+async def pharmacy_staff(
+    request: Request,
+    user: Annotated[CurrentUser, Depends(require_role(Role.PHARMACIST, Role.ADMIN))],
+) -> Staff:
+    role = "pharmacist" if user.has_role(Role.PHARMACIST) else "admin"
+    return Staff(user_id=user.id, role=role, ip=client_ip(request))
+
+
+async def support_staff(
+    request: Request,
+    user: Annotated[CurrentUser, Depends(require_role(Role.SUPPORT, Role.ADMIN))],
+) -> Staff:
+    role = "admin" if user.has_role(Role.ADMIN) else "support"
+    return Staff(user_id=user.id, role=role, ip=client_ip(request))
+
+
+PharmacyStaff = Annotated[Staff, Depends(pharmacy_staff)]
+SupportStaff = Annotated[Staff, Depends(support_staff)]

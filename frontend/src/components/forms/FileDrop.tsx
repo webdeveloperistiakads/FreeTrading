@@ -8,7 +8,7 @@ const OK = ["image/jpeg", "image/png", "image/webp"];
 const size = (n: number) => (n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`);
 
 /** Dashed dropzone, then a file row (thumbnail, name, size, Uploaded, remove). Validates type and size. */
-export function FileDrop({ file, onChange, maxMB = 5, label, optional, required, hint, title = "Drop a photo here or browse", sub = "JPG, PNG or WEBP · up to 5 MB", browse = "Browse" }: FieldProps & { file: File | null; onChange: (f: File | null) => void; maxMB?: number; title?: string; sub?: string; browse?: string }) {
+export function FileDrop({ file, onChange, maxMB = 5, label, optional, required, hint, title = "Drop a photo here or browse", sub = "JPG, PNG or WEBP · up to 5 MB", browse = "Browse", accept = OK }: FieldProps & { file: File | null; onChange: (f: File | null) => void; maxMB?: number; title?: string; sub?: string; browse?: string; accept?: string[] }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
@@ -43,7 +43,7 @@ export function FileDrop({ file, onChange, maxMB = 5, label, optional, required,
   }, [file]);
   const pick = (f?: File | null) => {
     if (!f) return;
-    if (!OK.includes(f.type)) return setErr("Only JPG, PNG or WEBP photos");
+    if (!accept.includes(f.type)) return setErr(accept.includes("image/webp") ? "Only JPG, PNG or WEBP photos" : "Only JPG or PNG photos");
     if (f.size > maxMB * 1048576) return setErr(`This file is ${size(f.size)}. The limit is ${maxMB} MB`);
     setErr("");
     onChange(f);
@@ -84,7 +84,7 @@ export function FileDrop({ file, onChange, maxMB = 5, label, optional, required,
           <span className="ff-drop-btn">{browse}</span>
         </button>
       )}
-      <input ref={input} type="file" accept={OK.join(",")} hidden onChange={(e) => pick(e.target.files?.[0])} />
+      <input ref={input} type="file" accept={accept.join(",")} hidden onChange={(e) => pick(e.target.files?.[0])} />
     </Field>
   );
 }

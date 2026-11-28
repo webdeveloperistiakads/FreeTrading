@@ -49,7 +49,7 @@ export default async function SellerPage({ params }: { params: Promise<{ slug: s
             </div>
           </div>
           <div className="grid grid-cols-3 gap-3">
-            {stat(shopPercent(seller.positivePct, false), "Positive ratings")}
+            {stat(shopPercent(seller.positivePct, seller.rating > 0), "Positive ratings")}
             {stat(shopPercent(seller.shipsIn48hPct, Boolean(seller.ordersCount)), "Ships in 48 h")}
             {stat(shopPercent(seller.returnRatePct, Boolean(seller.ordersCount)), "Return rate")}
           </div>

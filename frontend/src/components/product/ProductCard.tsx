@@ -1,5 +1,6 @@
 "use client";
 
+import { isRated, reviewsLabel } from "@/lib/rating";
 import { requireAuth } from "@/lib/auth/gate";
 import { Link } from "@/lib/view-transitions";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -141,9 +142,15 @@ export function ProductCard({ product, seller, variant = "default" }: Props) {
           </Link>
         </h3>
         <div className="pc-rating">
-          <Star size="0.8125rem" weight="fill" color="#f5a524" aria-hidden="true" />
-          <b>{product.rating}</b>
-          <span>· {product.reviewCount} sold</span>
+          {isRated(product) ? (
+            <>
+              <Star size="0.8125rem" weight="fill" color="#f5a524" aria-hidden="true" />
+              <b>{product.rating}</b>
+              <span>· {reviewsLabel(product.reviewCount)}</span>
+            </>
+          ) : (
+            <span>No reviews yet</span>
+          )}
         </div>
         <div className="pc-price">
           <Money amount={product.price} className="pc-price-now" />

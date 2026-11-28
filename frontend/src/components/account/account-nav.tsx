@@ -10,6 +10,8 @@ const items = [
   ["Returns & refunds", "/account/returns"],
   ["Wishlist", "/wishlist"],
   ["My reviews", "/account/reviews"],
+  ["My prescriptions", "/account/prescriptions"],
+  ["Support tickets", "/account/support"],
   ["Addresses", "/account/addresses"],
   ["Vouchers", "/account/vouchers"],
   ["Profile & security", "/account/profile"],

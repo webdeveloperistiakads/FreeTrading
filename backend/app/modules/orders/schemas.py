@@ -427,3 +427,26 @@ class SalesReport(BaseModel):
     parcels: dict[str, int]
     sales_by_seller: dict[uuid.UUID, int]
     sales_by_variant: dict[uuid.UUID, int]
+
+
+class DeliveredItem(BaseModel):
+    """One item of a delivered parcel, as returns and reviews see it."""
+
+    order_item_id: uuid.UUID
+    order_id: uuid.UUID
+    order_number: str
+    seller_order_id: uuid.UUID
+    seller_order_number: str
+    seller_id: uuid.UUID
+    product_id: uuid.UUID
+    variant_id: uuid.UUID
+    product_name: str
+    product_slug: str
+    variant_name: str
+    image_url: str | None
+    qty: int
+    # What the customer paid for the goods, after any voucher.
+    paid_poisha: int
+    return_days: int
+    needs_prescription: bool
+    delivered_at: datetime

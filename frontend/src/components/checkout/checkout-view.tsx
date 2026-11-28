@@ -24,6 +24,7 @@ import { EmptyState, RadioCard, Skeleton } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/overlays";
 import { FeatureIcon, SealCheck, ArrowCounterClockwise, Check, WarningCircle } from "@/components/ui/icons";
 import { ParcelList } from "@/components/checkout/parcel-list";
+import { PrescriptionNeeded } from "@/components/checkout/prescription-needed";
 import type { District, Seller } from "@/types";
 import { Field as KitField, PhoneInput, TextArea, TextInput } from "@/components/forms";
 import { House, Ticket, User } from "@phosphor-icons/react";
@@ -269,7 +270,7 @@ export function CheckoutView() {
                 );
               })}
             </ul>
-            {blocking.some((p) => p.code === "needs_prescription") && <p className="text-[0.8125rem] text-muted">Online prescription approval is not available yet, so prescription medicine cannot be ordered here for now.</p>}
+            {blocking.some((p) => p.code === "needs_prescription") && <PrescriptionNeeded onCheck={refresh} />}
           </section>
         )}
 

@@ -112,7 +112,7 @@ export function MedicinePage() {
         </div>
         <div className="mp-card rxbox" id="prescription">
           <h3><span className="t"><FileText size="1.25rem" aria-hidden="true" /></span>Have a prescription?</h3>
-          <p>Upload it and our pharmacist builds your cart. We call you to confirm before anything ships.</p>
+          <p>Upload it and a pharmacist checks it. After approval you can order your prescription medicine.</p>
           <PrescriptionUpload mode="send" />
         </div>
       </section>
@@ -166,7 +166,7 @@ export function MedicinePage() {
         <Info size="1.375rem" aria-hidden="true" />
         <div>
           <b>Items marked Rx need a valid prescription</b>
-          <p>Add them to your cart as usual. At checkout you upload the prescription, and a pharmacist verifies it before your order ships.</p>
+          <p>Add them to your cart as usual. Upload your prescription here or at checkout. You can place the order once a pharmacist has approved it.</p>
         </div>
       </div>
 

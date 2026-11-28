@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Link } from "@/lib/view-transitions";
-import { Bank, ChartBar, Coins, IdentificationCard, ListDashes, Package, SealCheck, SignOut, Stack, Storefront, Tag, Users, Wallet, WarningCircle } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, Question, Star, Bank, ChartBar, Coins, IdentificationCard, ListDashes, Package, SealCheck, SignOut, Stack, Storefront, Tag, Users, Wallet, WarningCircle } from "@phosphor-icons/react";
 import { LogoMark } from "@/components/brand/Logo";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState, Skeleton } from "@/components/ui/primitives";
@@ -35,6 +35,9 @@ const NAV: { href: string; label: string; icon: typeof ChartBar; need: Need }[] 
   { href: "/seller/orders", label: "Orders", icon: Package, need: "orders" },
   { href: "/seller/products", label: "Products", icon: Tag, need: "products" },
   { href: "/seller/inventory", label: "Inventory", icon: Stack, need: "products" },
+  { href: "/seller/returns", label: "Returns", icon: ArrowCounterClockwise, need: "orders" },
+  { href: "/seller/reviews", label: "Reviews", icon: Star, need: "products" },
+  { href: "/seller/questions", label: "Questions", icon: Question, need: "products" },
   { href: "/seller/shop", label: "Shop profile", icon: Storefront, need: null },
   { href: "/seller/kyc", label: "Documents", icon: IdentificationCard, need: "owner" },
   { href: "/seller/balance", label: "Balance", icon: Wallet, need: "money" },

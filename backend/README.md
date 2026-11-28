@@ -2,7 +2,8 @@
 
 The Python backend for Freya Trading. Frontend: [`../frontend`](../frontend) (Next.js).
 Built so far: the foundation (Phase 1), accounts (Phase 2), catalog, search and content (Phase 3),
-and cart, checkout, orders, cash on delivery and invoices (Phase 4). The rest arrives phase by phase
+cart, checkout, orders, cash on delivery and invoices (Phase 4), the Seller Center and couriers
+(Phase 5), admin and money (Phase 6), and pharmacy, returns, reviews and support (Phase 7). The rest arrives phase by phase
 (see `docs/architecture.md`).
 
 ## Stack
@@ -75,6 +76,7 @@ uv run python -m scripts.review product <slug> active     # or rejected --reason
 ```
 uv run python -m scripts.create_admin --phone 01XXXXXXXXX --name "Your Name"     # an admin
 uv run python -m scripts.create_admin --phone 01XXXXXXXXX --role support --name "Helper"
+uv run python -m scripts.create_admin --phone 01XXXXXXXXX --role pharmacist --name "Apa"
 ```
 
 The panel is at `/staff-desk` on the site; set `NEXT_PUBLIC_ADMIN_PATH` to your own name before

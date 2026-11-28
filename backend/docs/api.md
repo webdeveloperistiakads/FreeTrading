@@ -222,8 +222,8 @@ run day. The amount is never more than the whole balance.
 
 ## Admin (Phase 6)
 
-Everything is under `/admin` and needs the `admin` role. `support` may only `GET` orders, users
-and refunds. Guests get 401, everybody else 403. Every change writes an audit log row.
+Everything is under `/admin` and needs the `admin` role. `support` may only `GET` orders, users,
+refunds and reviews, and works on support tickets (read and write). Guests get 401, everybody else 403. Every change writes an audit log row.
 `POST /admin/refunds` and `POST /admin/sellers/{id}/adjustments` need an `Idempotency-Key`.
 
 | Area | Endpoints |
@@ -238,4 +238,64 @@ and refunds. Guests get 401, everybody else 403. Every change writes an audit lo
 | People | `GET /users`, `GET /users/{id}`, `POST .../block, unblock, reset-sessions`, `PUT .../roles`. Never your own account; seller roles follow shop membership. |
 | Plans | CRUD (`DELETE` switches a plan off) |
 | Log and reports | `GET /audit-logs?actor&entity_type&entity_id&action&from&to`, `GET /reports/summary?from&to`, `GET /reports/orders.csv, ledger.csv`. Reports read from `DATABASE_READ_URL` when set. |
+
+## Private files (Phase 7)
+
+Prescriptions, return photos and ticket photos go straight to private storage: ask for an
+`upload-url` (signed, one file), `PUT` the file, then send the returned `key`. The file is checked
+by its content, pictures are re-drawn without camera data, and it is moved to a new key. Reading is
+only through 5 minute links. `400 invalid_file`.
+
+## Pharmacy (Phase 7)
+
+| Endpoint | What it does / errors |
+| --- | --- |
+| `POST /prescriptions/upload-url {content_type, size_bytes}` | JPG, PNG or PDF, up to 10 MB. |
+| `POST /prescriptions {file_key, extra_file_keys?, patient_name, notes?}` | Up to 5 pages. `409 too_many_waiting` (5 pending). |
+| `GET /prescriptions`, `GET /prescriptions/{id}` | Own only. |
+| `GET /pharmacy/prescriptions?status=pending` | Pharmacist or admin. Oldest first. |
+| `GET /pharmacy/prescriptions/{id}` | With 5 minute file links; the view is audited. |
+| `POST .../approve {expires_on, allowed_product_ids?, doctor_name?, issued_on?}` | Up to one year ahead. SMS to the customer. `400 invalid_expiry`, `409 prescription_decided`. |
+| `POST .../reject {reason}` | SMS with the reason. |
+
+Checkout answers the problem (and error) `needs_prescription` for a prescription medicine without an
+approved, unexpired prescription that covers it.
+
+## Returns (Phase 7)
+
+| Endpoint | What it does / errors |
+| --- | --- |
+| `GET /returns/returnable` | Delivered items that can still be returned today. |
+| `POST /returns/upload-url`, `POST /returns` | `Idempotency-Key`. `409 not_delivered, return_window_closed, not_returnable, return_quantity`; `400 photos_required` (damaged, wrong item). |
+| `GET /returns`, `GET /returns/{number}` | Own only. |
+| `GET /seller/returns?status`, `GET /seller/returns/{number}` | Orders permission, own shop. |
+| `POST /seller/returns/{number}/approve, reject {reason}` | Within 48 hours, else `409 seller_time_over`. Approve books the courier that delivered it. |
+| `POST .../book-pickup`, `POST .../received` | Received: stock back, and for a refund the refund is created and charged to the shop at once. Pay it by hand and mark it processed. |
+| `GET /admin/returns?status&overdue`, `GET /admin/returns/{number}`, `POST .../approve, reject, received` | Deciding only after 48 hours (`409 seller_still_deciding`). |
+
+The window: `RETURN_WINDOW_DAYS` (7) calendar days after delivery, Dhaka time; day 7 is allowed. For a
+change of mind or size it is also never longer than the product's own return days. Medicine only when damaged.
+
+## Wishlist, reviews, questions (Phase 7)
+
+| Endpoint | What it does / errors |
+| --- | --- |
+| `GET, POST {product_id} /wishlist`, `DELETE /wishlist/{product_id}` | Login needed (`401`). At most 100. |
+| `GET /products/{id}/reviews?sort=newest,helpful,rating&with_photos&cursor` | Public, with `summary`. |
+| `POST /products/{id}/reviews {rating, title?, body?, photo_keys?, order_item_id?}` | `403 not_a_verified_buyer`, `409 already_reviewed`. |
+| `POST /reviews/upload-url`, `POST /reviews/photos {key}` | Public pictures, resized in the background. |
+| `GET /reviews/reviewable`, `GET /reviews/mine`, `POST /reviews/{id}/helpful` | |
+| `GET, POST /products/{id}/questions {body}` | Reading is public. |
+| `GET /seller/reviews`, `POST /seller/reviews/{id}/reply {text}` | Once (`409 already_replied`). |
+| `GET /seller/questions`, `POST /seller/questions/{id}/answer {text}` | Once. |
+| `GET /admin/reviews?hidden`, `POST /admin/reviews/{id}/hide {reason}, show` | Hidden reviews do not count. |
+
+## Support (Phase 7)
+
+| Endpoint | What it does / errors |
+| --- | --- |
+| `POST /support/tickets` | Public, 5 per hour per address. `website` is a honeypot. Photos need a login. |
+| `POST /support/upload-url`, `GET /support/tickets`, `GET, POST /support/tickets/{number}/messages` | Own tickets. `409 ticket_closed`. |
+| `GET /admin/tickets?status&assigned_to&q`, `GET /admin/ticket-staff`, `GET /admin/tickets/{number}` | Support or admin. |
+| `POST /admin/tickets/{number}/reply {body}, assign {assignee_id}, status {status}` | A reply is sent by SMS or email. |
 

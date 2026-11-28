@@ -32,6 +32,7 @@ from app.modules.catalog.schemas import (
     UploadUrlIn,
     UploadUrlOut,
 )
+from app.modules.pharmacy.schemas import PRESCRIPTION_MAX_BYTES
 from app.modules.sellers.service import KYC_MAX_BYTES
 
 router = APIRouter()
@@ -161,11 +162,15 @@ async def dev_put(key: str, request: Request, type: str, expires: int, sig: str)
     if not verify_local_upload(key, type, expires, sig):
         raise AppError("invalid_signature", "This upload link is not valid or has expired.", 403)
     body = await request.body()
-    # shop documents (private) may be 8 MB, pictures 5 MB
-    is_document = key.startswith("private/kyc/")
-    if len(body) > (KYC_MAX_BYTES if is_document else get_settings().UPLOAD_MAX_BYTES):
+    # shop documents (private) may be 8 MB, prescriptions 10 MB, everything else 5 MB
+    limit = get_settings().UPLOAD_MAX_BYTES
+    if key.startswith("private/kyc/"):
+        limit = KYC_MAX_BYTES
+    elif key.startswith("private/prescriptions/"):
+        limit = PRESCRIPTION_MAX_BYTES
+    if len(body) > limit:
         raise InvalidImage(
-            "file_too_large", f"The file is bigger than {8 if is_document else 5} MB."
+            "file_too_large", f"The file is bigger than {limit // (1024 * 1024)} MB."
         )
     await get_storage().put(key, body, type)
     return Response(status_code=204)

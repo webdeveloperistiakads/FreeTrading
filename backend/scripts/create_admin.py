@@ -1,7 +1,8 @@
-"""Create a staff account (admin or support), or give an existing account that role.
+"""Create a staff account (admin, support or pharmacist), or give an existing account that role.
 
     uv run python -m scripts.create_admin --phone 01712345678 --name "Your Name" [--email you@x.com]
     uv run python -m scripts.create_admin --phone 01712345678 --role support
+    uv run python -m scripts.create_admin --phone 01712345678 --role pharmacist --name "Apa"
 
 A new account asks for its password twice (nothing is shown as you type), or reads it from the
 ADMIN_PASSWORD environment variable. An existing account keeps its password.
@@ -29,7 +30,7 @@ from app.modules.users.schemas import NewPassword
 from app.modules.users.service import UsersService
 from app.workers.db import task_session
 
-STAFF_ROLES = ("admin", "support")
+STAFF_ROLES = ("admin", "support", "pharmacist")
 
 
 def ask_password() -> str:
@@ -51,7 +52,7 @@ async def run(phone: str, role: str, name: str | None, email: str | None) -> str
     if number is None:
         raise SystemExit("Enter a Bangladesh mobile number, for example 01712345678.")
     if role not in STAFF_ROLES:
-        raise SystemExit("The role must be admin or support.")
+        raise SystemExit("The role must be admin, support or pharmacist.")
     async with task_session() as session:
         users = _users(session)
         user = await users.get_by_phone(number)
@@ -84,7 +85,7 @@ async def run(phone: str, role: str, name: str | None, email: str | None) -> str
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Create an admin or support account.")
+    parser = argparse.ArgumentParser(description="Create an admin, support or pharmacist account.")
     parser.add_argument("--phone", required=True)
     parser.add_argument("--name")
     parser.add_argument("--email")

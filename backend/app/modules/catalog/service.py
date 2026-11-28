@@ -47,6 +47,7 @@ from app.modules.catalog.schemas import (
     ProductCard,
     ProductDetail,
     ProductIn,
+    ProductRef,
     ProductSort,
     SellableVariant,
     UploadConfirmOut,
@@ -809,6 +810,53 @@ class CatalogService:
             await self.repo.session.flush()
             await self.repo.add_sold(variant.product_id, qty)
             await self._changed(variant.product_id)
+
+    async def restock_returned(
+        self,
+        lines: list[tuple[uuid.UUID, int]],
+        *,
+        reference_id: uuid.UUID,
+        actor_id: uuid.UUID | None,
+    ) -> None:
+        """Delivered goods came back: they go on the shelf again (stock up, a stock movement,
+        and no longer counted as sold)."""
+        wanted: dict[uuid.UUID, int] = {}
+        for variant_id, qty in lines:
+            wanted[variant_id] = wanted.get(variant_id, 0) + qty
+        for variant in await self.repo.lock_variants(list(wanted)):
+            qty = wanted[variant.id]
+            variant.stock += qty
+            await self.repo.session.flush()
+            await self.repo.add_sold(variant.product_id, -qty)
+            await self._movement(variant, qty, "order_returned", reference_id, actor_id)
+
+    async def product_refs(self, ids: list[uuid.UUID]) -> dict[uuid.UUID, ProductRef]:
+        return {
+            p.id: ProductRef(id=p.id, seller_id=p.seller_id, name=p.name, slug=p.slug)
+            for p in await self.repo.products_by_ids_any(ids)
+        }
+
+    async def visible_product(self, product_id: uuid.UUID, *, lock: bool = False) -> ProductRef:
+        """A product shoppers can open. lock=True takes its row lock until the commit."""
+        excluded = await self.sellers.inactive_seller_ids()
+        if lock:
+            await self.repo.lock_product(product_id)
+        p = await self.repo.get_public_by_id(product_id, excluded)
+        if p is None:
+            raise ProductNotFound(product_id)
+        return ProductRef(id=p.id, seller_id=p.seller_id, name=p.name, slug=p.slug)
+
+    async def set_rating(self, product_id: uuid.UUID, average: float, count: int) -> None:
+        """The stars shown for a product. The caller holds the product's row lock."""
+        product = await self.repo.lock_product(product_id)
+        if product is None:
+            return
+        product.rating_avg, product.rating_count = round(average, 2), count
+        await self.repo.session.flush()
+        await self._changed(product_id)
+
+    async def medicine_ids(self, product_ids: list[uuid.UUID]) -> set[uuid.UUID]:
+        return {p.id for p in await self.repo.products_by_ids_any(product_ids) if p.is_medicine}
 
     async def _movement(
         self,

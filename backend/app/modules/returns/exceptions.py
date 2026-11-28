@@ -44,3 +44,76 @@ class RefundClosed(ReturnsError):
         super().__init__(
             "refund_closed", f"This refund is already {status}.", 409, {"status": status}
         )
+
+
+class ReturnNotFound(ReturnsError):
+    def __init__(self) -> None:
+        super().__init__("return_not_found", "That return does not exist.", 404)
+
+
+class ItemNotDelivered(ReturnsError):
+    def __init__(self) -> None:
+        super().__init__(
+            "not_delivered", "Only items of your delivered orders can be returned.", 409
+        )
+
+
+class WindowClosed(ReturnsError):
+    def __init__(self, days: int) -> None:
+        super().__init__(
+            "return_window_closed",
+            f"The {days} day return window for this item has closed.",
+            409,
+            {"days": days},
+        )
+
+
+class NotReturnable(ReturnsError):
+    def __init__(self, message: str = "This item cannot be returned for that reason.") -> None:
+        super().__init__("not_returnable", message, 409)
+
+
+class PhotosRequired(ReturnsError):
+    def __init__(self) -> None:
+        super().__init__("photos_required", "Add at least one photo of the problem.", 400)
+
+
+class QtyNotAvailable(ReturnsError):
+    def __init__(self, left: int) -> None:
+        super().__init__(
+            "return_quantity",
+            f"Only {left} of this item can still be returned.",
+            409,
+            {"left": left},
+        )
+
+
+class WrongReturnState(ReturnsError):
+    def __init__(self, status: str) -> None:
+        super().__init__(
+            "wrong_return_state",
+            f"That cannot be done while the return is {status.replace('_', ' ')}.",
+            409,
+            {"status": status},
+        )
+
+
+class SellerTimeOver(ReturnsError):
+    def __init__(self) -> None:
+        super().__init__(
+            "seller_time_over", "The 48 hours are over: Freya decides this return now.", 409
+        )
+
+
+class SellerStillDeciding(ReturnsError):
+    def __init__(self) -> None:
+        super().__init__("seller_still_deciding", "The shop has 48 hours to decide first.", 409)
+
+
+class RefundOfReturn(ReturnsError):
+    def __init__(self) -> None:
+        super().__init__(
+            "refund_of_return",
+            "The goods of this refund came back, so it has to be paid.",
+            409,
+        )

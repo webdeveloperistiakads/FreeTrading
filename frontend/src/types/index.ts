@@ -64,24 +64,6 @@ export interface Product {
   createdAt: string;
 }
 
-export interface Review {
-  id: string;
-  productId: string;
-  author: string;
-  area: string;
-  date: string; // ISO
-  rating: 1 | 2 | 3 | 4 | 5;
-  text: string;
-  tag: string;
-}
-
-export interface Question {
-  id: string;
-  productId: string;
-  question: string;
-  answer: string;
-}
-
 export interface Banner {
   id: string;
   pill: string;
@@ -196,7 +178,6 @@ export interface LandingPage {
   /** An extra product offered on the order form, at its shop price. */
   upsell: { title: string; slug: string };
   features: { title: string; body: string }[];
-  reviews: { author: string; area: string; rating: number; text: string }[];
   faq: { q: string; a: string }[];
 }
 

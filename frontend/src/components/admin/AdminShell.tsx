@@ -4,8 +4,8 @@ import { createContext, useContext, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Link } from "@/lib/view-transitions";
 import {
-  ChartBar, ClipboardText, Coins, Files, FolderSimple, Gauge, Images, ListMagnifyingGlass, Package, Receipt, SealCheck, SignOut,
-  Storefront, Tag, Ticket, Users,
+  ArrowCounterClockwise, ChartBar, ClipboardText, Coins, Files, FolderSimple, Gauge, Headset, Images, ListMagnifyingGlass, Package, Prescription, Receipt,
+  SealCheck, SignOut, Star, Storefront, Tag, Ticket, Users,
 } from "@phosphor-icons/react";
 import { LogoMark } from "@/components/brand/Logo";
 import { ThemeSwitch } from "@/components/theme/ThemeSwitch";
@@ -16,40 +16,44 @@ import { useAuth } from "@/lib/auth/AuthProvider";
 import { cn } from "@/lib/utils";
 
 const StaffContext = createContext<{ isAdmin: boolean }>({ isAdmin: false });
-/** Support accounts read; only admins change things. The server checks this too. */
+/** Support reads (and works on tickets), pharmacists check prescriptions, admins change everything.
+ * The server checks all of this too. */
 export const useStaff = () => useContext(StaffContext);
 
-type Item = { page: string; label: string; icon: typeof Gauge; support?: boolean };
+type Item = { page: string; label: string; icon: typeof Gauge; support?: boolean; pharmacist?: boolean };
 export const NAV: { group: string; items: Item[] }[] = [
   { group: "Overview", items: [{ page: "", label: "Dashboard", icon: Gauge }, { page: "reports", label: "Reports", icon: ChartBar }] },
   { group: "Sales", items: [{ page: "orders", label: "Orders", icon: Package, support: true }, { page: "refunds", label: "Refunds", icon: Receipt, support: true }, { page: "users", label: "Users", icon: Users, support: true }] },
+  { group: "Care", items: [{ page: "prescriptions", label: "Prescriptions", icon: Prescription, pharmacist: true }, { page: "returns", label: "Returns", icon: ArrowCounterClockwise }, { page: "reviews", label: "Reviews", icon: Star, support: true }, { page: "tickets", label: "Support tickets", icon: Headset, support: true }] },
   { group: "Catalogue", items: [{ page: "products", label: "Products", icon: Tag }, { page: "categories", label: "Categories and brands", icon: FolderSimple }] },
   { group: "Sellers", items: [{ page: "sellers", label: "Sellers", icon: Storefront }, { page: "plans", label: "Plans", icon: SealCheck }, { page: "payouts", label: "Payouts", icon: Coins }] },
   { group: "Growth", items: [{ page: "vouchers", label: "Vouchers and flash sales", icon: Ticket }, { page: "banners", label: "Banners and homepage", icon: Images }, { page: "pages", label: "Footer pages", icon: Files }] },
   { group: "System", items: [{ page: "audit", label: "Audit log", icon: ListMagnifyingGlass }] },
 ];
 
-/** Frame of the staff panel: only admin and support get past it. */
+/** Frame of the staff panel: only admin, support and pharmacists get past it. */
 export function AdminShell({ page, children }: { page: string; children: React.ReactNode }) {
   const { user, status, logout } = useAuth();
   const router = useRouter();
   const path = usePathname();
   const isAdmin = Boolean(user?.roles?.includes("admin"));
   const isSupport = Boolean(user?.roles?.includes("support"));
+  const isPharmacist = Boolean(user?.roles?.includes("pharmacist"));
 
   useEffect(() => {
     if (status === "guest") router.replace(`${adminLink("login")}?next=${encodeURIComponent(path)}`);
   }, [status, router, path]);
-  // support lands on the first page it may read
+  // support and pharmacists land on the first page they may open
+  const home = isSupport ? "orders" : "prescriptions";
   useEffect(() => {
-    if (status === "authed" && !isAdmin && isSupport && page === "") router.replace(adminLink("orders"));
-  }, [status, isAdmin, isSupport, page, router]);
+    if (status === "authed" && !isAdmin && (isSupport || isPharmacist) && page === "") router.replace(adminLink(home));
+  }, [status, isAdmin, isSupport, isPharmacist, home, page, router]);
 
-  const allowed = NAV.flatMap((g) => g.items).filter((i) => isAdmin || (isSupport && i.support));
+  const allowed = NAV.flatMap((g) => g.items).filter((i) => isAdmin || (isSupport && i.support) || (isPharmacist && i.pharmacist));
   const signOut = () => void logout().then(() => router.push(adminLink("login")));
 
   if (status !== "authed") return <div className="mx-auto max-w-xl space-y-4 p-8"><Skeleton className="h-10 w-56" /><Skeleton className="h-64" /></div>;
-  if (!isAdmin && !isSupport) {
+  if (!isAdmin && !isSupport && !isPharmacist) {
     return (
       <div className="grid min-h-screen place-items-center p-6">
         <EmptyState title="Staff only" body="This account cannot open the admin panel." action={<Button onClick={signOut}>Sign out</Button>} />
@@ -88,7 +92,7 @@ export function AdminShell({ page, children }: { page: string; children: React.R
             <ClipboardText size="1.1rem" className="text-muted" aria-hidden="true" />
             <span className="mr-auto text-xs text-muted">Every change is written to the audit log.</span>
             <ThemeSwitch />
-            <span className="text-sm"><b>{user?.name}</b> <span className="text-muted">· {isAdmin ? "Admin" : "Support (read only)"}</span></span>
+            <span className="text-sm"><b>{user?.name}</b> <span className="text-muted">· {isAdmin ? "Admin" : isSupport ? "Support" : "Pharmacist"}</span></span>
             <Button variant="ghost" size="sm" onClick={signOut}><SignOut size="1rem" aria-hidden="true" />Sign out</Button>
           </header>
           <main id="main" className="space-y-6 p-4 lg:p-6">

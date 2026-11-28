@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { getProductsByIds, getSellers } from "@/lib/api";
+import { apiEnabled } from "@/lib/api/client";
+import { fetchWishlist } from "@/lib/api/engagement";
 import { useWishlist } from "@/lib/stores";
 import { ProductCard } from "@/components/product/ProductCard";
 import { ButtonLink } from "@/components/ui/button";
@@ -22,7 +24,8 @@ export default function WishlistPage() {
   }, []);
   useEffect(() => {
     let live = true;
-    void getProductsByIds(ids).then((p) => live && setItems(p));
+    const load = apiEnabled ? fetchWishlist().then((w) => w.products.filter((p) => ids.includes(p.id))) : getProductsByIds(ids);
+    void load.catch(() => getProductsByIds(ids)).then((p) => live && setItems(p));
     return () => {
       live = false;
     };

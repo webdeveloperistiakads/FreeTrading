@@ -11,13 +11,17 @@ from fastapi import APIRouter, Query
 from app.api.deps import AdminStaff, ReadingStaff
 from app.core.idempotency import IdempotencyKey
 from app.core.pagination import CursorPage
-from app.modules.returns.dependencies import ReturnsSvc
+from app.modules.returns.dependencies import ReturnRequests, ReturnsSvc
 from app.modules.returns.schemas import (
     CancelRefundIn,
     ProcessRefundIn,
     RefundIn,
     RefundOut,
     RefundStatus,
+    ReturnDecisionIn,
+    ReturnDetail,
+    ReturnOut,
+    ReturnStatus,
 )
 
 router = APIRouter()
@@ -71,3 +75,45 @@ async def cancel(
     refund_id: uuid.UUID, body: CancelRefundIn, staff: AdminStaff, service: ReturnsSvc
 ) -> RefundOut:
     return await service.cancel(refund_id, body.reason, staff)
+
+
+@router.get("/returns", response_model=CursorPage[ReturnOut], summary="Returns (overdue: yours)")
+async def returns(
+    staff: AdminStaff,
+    service: ReturnRequests,
+    status: ReturnStatus | None = None,
+    overdue: bool = False,
+    cursor: str | None = None,
+    limit: Limit = 20,
+) -> CursorPage[ReturnOut]:
+    return await service.admin_list(status, overdue, cursor, limit)
+
+
+@router.get("/returns/{number}", response_model=ReturnDetail, summary="One return with photos")
+async def one_return(number: str, staff: AdminStaff, service: ReturnRequests) -> ReturnDetail:
+    return await service.admin_get(number)
+
+
+@router.post(
+    "/returns/{number}/approve",
+    response_model=ReturnDetail,
+    summary="Approve, once the shop's 48 hours are over",
+)
+async def approve_return(number: str, staff: AdminStaff, service: ReturnRequests) -> ReturnDetail:
+    return await service.admin_decide(number, staff, True)
+
+
+@router.post(
+    "/returns/{number}/reject",
+    response_model=ReturnDetail,
+    summary="Reject, once the shop's 48 hours are over",
+)
+async def reject_return(
+    number: str, body: ReturnDecisionIn, staff: AdminStaff, service: ReturnRequests
+) -> ReturnDetail:
+    return await service.admin_decide(number, staff, False, body.reason)
+
+
+@router.post("/returns/{number}/received", response_model=ReturnDetail, summary="Goods arrived")
+async def receive_return(number: str, staff: AdminStaff, service: ReturnRequests) -> ReturnDetail:
+    return await service.admin_receive(number, staff)

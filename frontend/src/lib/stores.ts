@@ -1,5 +1,7 @@
 "use client";
 
+import { apiEnabled } from "@/lib/api/client";
+import { addToWishlist, fetchWishlist, removeFromWishlist } from "@/lib/api/engagement";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { CartItem } from "@/types";
@@ -183,14 +185,47 @@ if (typeof window !== "undefined") {
 interface WishlistState {
   ids: string[];
   toggle: (id: string) => void;
+  /** Save it (does nothing when it is already saved). */
+  save: (id: string) => void;
+  /** After login: what the server holds. */
+  load: () => Promise<void>;
+  reset: () => void;
 }
 
+/**
+ * The hearts. With the backend, the account's wishlist is the truth (the browser keeps a copy so the
+ * hearts are right at once); a change shows immediately and is undone if the server refuses it.
+ * Without a backend (demo data) it lives in the browser only.
+ */
 export const useWishlist = create<WishlistState>()(
   persist(
-    (set) => ({
-      ids: [],
-      toggle: (id) => set((s) => ({ ids: s.ids.includes(id) ? s.ids.filter((x) => x !== id) : [...s.ids, id] })),
-    }),
+    (set, get) => {
+      const change = (id: string, saved: boolean) => {
+        const before = get().ids;
+        set({ ids: saved ? [id, ...before.filter((x) => x !== id)] : before.filter((x) => x !== id) });
+        if (!apiEnabled || !isApiId(id)) return;
+        void (saved ? addToWishlist(id) : removeFromWishlist(id))
+          .then((w) => set({ ids: w.ids }))
+          .catch((e: unknown) => {
+            set({ ids: before });
+            useToast.getState().push(e instanceof Error ? e.message : "The wishlist could not be saved.", "error");
+          });
+      };
+      return {
+        ids: [],
+        toggle: (id) => change(id, !get().ids.includes(id)),
+        save: (id) => change(id, true),
+        load: async () => {
+          if (!apiEnabled) return;
+          try {
+            set({ ids: (await fetchWishlist()).ids });
+          } catch {
+            /* keep what the browser has */
+          }
+        },
+        reset: () => { if (apiEnabled) set({ ids: [] }); },
+      };
+    },
     { name: "ft-wishlist" },
   ),
 );

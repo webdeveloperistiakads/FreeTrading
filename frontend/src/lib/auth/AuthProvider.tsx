@@ -3,6 +3,7 @@
 import { useCallback, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/overlays";
+import { useWishlist } from "@/lib/stores";
 import * as api from "./api";
 import { requireAuth, type GateAction } from "./gate";
 import { runPending, type PendingResult } from "./pendingAction";
@@ -29,6 +30,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     addEventListener("storage", onStorage);
     return () => { alive = false; removeEventListener("storage", onStorage); };
   }, [setUser]);
+
+  // The hearts belong to the account: load them on login, clear them on logout.
+  const userId = useAuthStore((s) => s.user?.id);
+  useEffect(() => {
+    if (status === "authed") void useWishlist.getState().load();
+    else if (status === "guest") useWishlist.getState().reset();
+  }, [status, userId]);
 
   // The login cookie may be gone even though the page was let in (a stale cookie): send them to log in.
   useEffect(() => {

@@ -1,5 +1,7 @@
 "use client";
 
+import { isRated, reviewsLabel } from "@/lib/rating";
+import { SaveButton } from "@/components/product/save-button";
 import { requireAuth } from "@/lib/auth/gate";
 import { Link } from "@/lib/view-transitions";
 import { useTransitionRouter } from "@/lib/view-transitions";
@@ -124,7 +126,7 @@ function Sidebar({ product, seller }: { product: Product; seller: Seller }) {
           </div>
         </div>
         <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
-          {[[shopPercent(seller.positivePct, false), "Positive ratings"], [shopPercent(seller.shipsIn48hPct, Boolean(seller.ordersCount)), "Ships in 48 h"], [shopPercent(seller.returnRatePct, Boolean(seller.ordersCount)), "Return rate"]].map(([v, l]) => (
+          {[[shopPercent(seller.positivePct, seller.rating > 0), "Positive ratings"], [shopPercent(seller.shipsIn48hPct, Boolean(seller.ordersCount)), "Ships in 48 h"], [shopPercent(seller.returnRatePct, Boolean(seller.ordersCount)), "Return rate"]].map(([v, l]) => (
             <div key={l} className="rounded-lg bg-page px-1 py-2"><dd className="font-bold">{v}</dd><dt className="text-[0.6875rem] text-muted">{l}</dt></div>
           ))}
         </dl>
@@ -190,10 +192,16 @@ export function ProductTop({ product, seller, flashEndsAt }: { product: Product;
             </Link>
             <h1 className="mt-2 text-[1.625rem] md:text-[1.875rem]">{product.title}</h1>
             <p className="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-muted">
-              <Star size="1rem" weight="fill" className="text-star" aria-hidden="true" />
-              <b className="text-ink">{product.rating}</b> ·
-              <a href="#reviews" className="hover:underline">{product.reviewCount} reviews</a> ·
-              <a href="#questions" className="hover:underline">{product.questionCount} answered questions</a>
+              {isRated(product) ? (
+                <>
+                  <Star size="1rem" weight="fill" className="text-star" aria-hidden="true" />
+                  <b className="text-ink">{product.rating}</b> ·
+                  <a href="#reviews" className="hover:underline">{reviewsLabel(product.reviewCount)}</a> ·
+                </>
+              ) : (
+                <><a href="#reviews" className="hover:underline">No reviews yet</a> ·</>
+              )}
+              <a href="#questions" className="hover:underline">{product.questionCount} answered question{product.questionCount === 1 ? "" : "s"}</a>
             </p>
           </div>
 
@@ -258,6 +266,7 @@ export function ProductTop({ product, seller, flashEndsAt }: { product: Product;
               <span>Buy now</span><span className="text-[0.6875rem] font-medium opacity-90">Pay cash on delivery</span>
             </Button>
           </div>
+          <SaveButton product={product} />
           <div className="flex flex-wrap gap-2 text-xs">
             <StatusChip tone="success">COD</StatusChip>
             <StatusChip>{fmt(t.product.returnN, { n: product.returnDays })}</StatusChip>

@@ -14,15 +14,23 @@ from typing import Any
 
 import httpx
 import pytest
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.permissions import Role
 from app.main import create_app
+from app.modules.engagement.dependencies import build_engagement_service
+from app.modules.engagement.schemas import ReviewIn
+from app.modules.returns.dependencies import build_return_requests
+from app.modules.returns.schemas import ReturnIn, ReturnItemIn
+from app.modules.support.dependencies import build_support_service
+from app.modules.support.schemas import TicketIn
 from conftest import LoggedIn
 from tests.factories import DEFAULT_PASSWORD, create_category, create_user
 from tests.factories.checkout import idempotency
 from tests.factories.money import delivered, parcel_id, placed, priced, verified_account
+from tests.factories.phase7 import received_parcel
 from tests.factories.seller import make_world, one, set_shop
 
 A = "/api/v1/admin"
@@ -48,8 +56,11 @@ SUPPORT_READS = {
     ("GET", f"{A}/users/{{user_id}}"),
     ("GET", f"{A}/refunds"),
     ("GET", f"{A}/refunds/{{refund_id}}"),
+    ("GET", f"{A}/reviews"),
 }
 OPS = operations()
+# support tickets are support's own work: it reads and changes them (every change is audited)
+SUPPORT_WORKS = {(m, p) for m, p in OPS if p.startswith((f"{A}/tickets", f"{A}/ticket-staff"))}
 
 
 def filled(path: str) -> str:
@@ -121,6 +132,9 @@ async def test_support_reads_orders_users_and_refunds_and_changes_nothing(
             url = url.replace(key, value)
         url = filled(url)
         r = await support.request(method, url, json={}, headers=idempotency())
+        if (method, path) in SUPPORT_WORKS:
+            assert r.status_code not in (401, 403), f"support {method} {path}: {r.text}"
+            continue
         wanted = 200 if (method, path) in SUPPORT_READS else 403
         assert r.status_code == wanted, f"support {method} {path}: {r.status_code} {r.text}"
 
@@ -188,6 +202,16 @@ BAD: list[tuple[str, str, Any]] = [
     ("GET", "/reports/summary?from=yesterday", None),
     ("GET", "/reports/orders.csv?to=never", None),
     ("GET", "/reports/ledger.csv?from=1", None),
+    ("GET", "/returns?status=open", None),
+    ("POST", "/returns/FT-R-000001/reject", {}),
+    ("GET", "/reviews?hidden=maybe", None),
+    ("POST", "/reviews/nope/hide", {"reason": "Rude"}),
+    ("POST", f"/reviews/{ID}/hide", {}),
+    ("POST", "/reviews/nope/show", None),
+    ("GET", "/tickets?status=new", None),
+    ("POST", "/tickets/FT-T-1001/reply", {"body": ""}),
+    ("POST", "/tickets/FT-T-1001/assign", {}),
+    ("POST", "/tickets/FT-T-1001/status", {"status": "done"}),
 ]
 
 
@@ -387,11 +411,60 @@ async def test_every_endpoint_works_for_an_admin(
     await call("POST", f"/users/{person.id}/reset-sessions")
     await call("PUT", f"/users/{person.id}/roles", {"roles": ["customer", "support"]})
     await create_category(db_session, "unused-extra")
+    # returns: the shop did not answer in 48 hours, so an admin decides
+    monkeypatch.setattr(get_settings(), "RETURN_WINDOW_DAYS", 7)
+    codes = []
+    for _ in range(2):
+        parcel, item = await received_parcel(db_session, world)
+        asked = await build_return_requests(db_session).create(
+            world.buyer.user_id,
+            ReturnIn(
+                seller_order_number=parcel,
+                items=[ReturnItemIn(order_item_id=item, qty=1)],
+                reason="changed_mind",
+            ),
+            uuid.uuid4().hex,
+        )
+        codes.append(asked.number)
+    await db_session.execute(
+        text("UPDATE return_requests SET created_at = created_at - interval '49 hours'")
+    )
+    db_session.expire_all()
+    assert len((await call("GET", "/returns?overdue=true"))["items"]) == 2
+    await call("GET", f"/returns/{codes[0]}")
+    await call("POST", f"/returns/{codes[0]}/approve")
+    await call("POST", f"/returns/{codes[0]}/received")
+    await call("POST", f"/returns/{codes[1]}/reject", {"reason": "Used"})
+    # reviews
+    review = await build_engagement_service(db_session).add_review(
+        world.buyer.user_id, world.mine.product_id, ReviewIn(rating=1, body="Rude words")
+    )
+    assert (await call("GET", "/reviews"))["items"]
+    await call("POST", f"/reviews/{review.id}/hide", {"reason": "Abusive"})
+    await call("POST", f"/reviews/{review.id}/show")
+    # support tickets
+    ticket = await build_support_service(db_session).open_ticket(
+        None,
+        TicketIn(
+            name="Rahima",
+            phone="01712345678",
+            topic="Order",
+            message="Where is my parcel please?",
+        ),
+    )
+    base = f"/tickets/{ticket.number}"
+    assert (await call("GET", "/tickets?status=open"))["items"]
+    people = await call("GET", "/ticket-staff")
+    await call("GET", base)
+    await call("POST", f"{base}/assign", {"assignee_id": people[0]["id"]})
+    await call("POST", f"{base}/reply", {"body": "It is on the way."})
+    await call("POST", f"{base}/status", {"status": "resolved"})
     # reading
     logs = await call("GET", "/audit-logs?limit=100")
     assert all(row["actor_user_id"] or row["actor_role"] for row in logs["items"])
     report = await call("GET", "/reports/summary")
-    assert report["orders"] == 2 and report["commission_poisha"] == 0  # given back in full
+    # two orders from before and two with returns; only the kept parcel still earns commission
+    assert report["orders"] == 4 and report["commission_poisha"] == 10_000
     assert "order,placed_at" in await call("GET", "/reports/orders.csv")
     assert "created_at,shop" in await call("GET", "/reports/ledger.csv")
 

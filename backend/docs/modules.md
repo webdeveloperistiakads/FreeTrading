@@ -46,15 +46,17 @@ Payments and refunds (COD now, bKash and Nagad later).
 
 ## returns
 
-`refunds` (Phase 6): an admin refunds a delivered item that came back; paying it charges the shop's ledger.
-Customer return requests and pickup are Phase 7.
+`refunds` (Phase 6) and `return_requests`, `return_items` (Phase 7). `ReturnRequestsService`
+(`requests_service.py`) runs the customer's return: request, the shop's decision (48 hours, then an admin),
+courier pickup, receiving. Money moves only through `ReturnsService` (`refund_for_return` and `process` share
+`_charge`, the one way into the ledger). Tasks: `returns.book_pickup`, `returns.text`.
 
 ## sellers
 
 `sellers`, `seller_members`, `seller_kyc`, `seller_payout_accounts`. `SellerAccountsService`: register, shop,
 documents (private storage, checked by content), review, payout accounts, team and shop messages. Every
 `/seller` request gets its shop from the logged in member (`require_seller_member`), never from the URL.
-Plans and subscriptions are a later phase.
+Plans and subscriptions are in `PlansService`.
 
 ## ledger
 
@@ -63,15 +65,20 @@ balances, weekly payouts, plan fees and corrections. Plans and subscriptions liv
 
 ## pharmacy
 
-Prescription upload, pharmacist review, medicine rules.
+`prescriptions`, `prescription_reviews` (Phase 7). Files are in private storage (`app/core/private_files.py`
+checks them by content). `PharmacyService.approved_prescriptions` is what checkout asks. The daily task
+`pharmacy.daily` marks approvals that ran out and removes files 2 years after they ended.
 
 ## engagement
 
-Wishlist, reviews with photos, product questions.
+`wishlist_items`, `reviews`, `review_votes`, `product_questions` (Phase 7). One review for each delivered order
+item. Every review change recounts the product's and the shop's stars in the same transaction, through
+`CatalogService.set_rating` and `SellersService.set_rating`.
 
 ## support
 
-Contact form tickets and messages (FT-T-1042).
+`support_tickets`, `ticket_messages` (Phase 7). Numbers come from a sequence starting at FT-T-1001. Staff
+replies go out by SMS, or by email when the person asked for it (`email.send_email`, `sms.send_sms`).
 
 ## content
 

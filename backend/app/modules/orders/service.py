@@ -40,6 +40,7 @@ from app.modules.orders.schemas import (
     AdminOrderDetail,
     AdminOrderRow,
     AdminParcel,
+    DeliveredItem,
     InvoiceLinkOut,
     ItemLabel,
     NewOrder,
@@ -1050,6 +1051,9 @@ class OrdersService:
             paid_poisha=paid[item.id],
         )
 
+    async def item_variants(self, item_ids: list[uuid.UUID]) -> dict[uuid.UUID, uuid.UUID]:
+        return {item.id: item.variant_id for item, _, _ in await self.repo.item_labels(item_ids)}
+
     async def item_labels(self, item_ids: list[uuid.UUID]) -> dict[uuid.UUID, ItemLabel]:
         return {
             item.id: ItemLabel(
@@ -1060,6 +1064,51 @@ class OrdersService:
             )
             for item, parcel, order in await self.repo.item_labels(item_ids)
         }
+
+    async def delivered_items(
+        self,
+        user_id: uuid.UUID,
+        *,
+        seller_order_number: str | None = None,
+        product_id: uuid.UUID | None = None,
+        lock: bool = False,
+    ) -> list[DeliveredItem]:
+        """The person's delivered items. lock=True also locks the orders until the commit."""
+        rows = await self.repo.delivered_items(
+            user_id,
+            seller_order_number=seller_order_number.strip().upper()
+            if seller_order_number
+            else None,
+            product_id=product_id,
+        )
+        if lock:
+            for order_id in sorted({o.id for _, _, o in rows}, key=str):
+                await self.repo.get_by_id(order_id, lock=True)
+        paid: dict[uuid.UUID, int] = {}
+        for parcel in {p.id: p for _, p, _ in rows}.values():
+            paid.update(await self._paid_by_item(parcel))
+        return [
+            DeliveredItem(
+                order_item_id=item.id,
+                order_id=order.id,
+                order_number=order.number,
+                seller_order_id=parcel.id,
+                seller_order_number=parcel.number,
+                seller_id=parcel.seller_id,
+                product_id=item.product_id,
+                variant_id=item.variant_id,
+                product_name=item.product_name,
+                product_slug=item.product_slug,
+                variant_name=item.variant_name,
+                image_url=public_url(item.image_key),
+                qty=item.qty,
+                paid_poisha=paid[item.id],
+                return_days=item.return_days,
+                needs_prescription=item.needs_prescription,
+                delivered_at=parcel.cash_collected_at or parcel.updated_at,
+            )
+            for item, parcel, order in rows
+        ]
 
     # ------------------------------------------------------------------ admin and reports
     async def admin_list(

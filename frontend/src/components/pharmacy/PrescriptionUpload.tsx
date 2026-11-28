@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, UploadSimple, X } from "@phosphor-icons/react";
+import { Button, FormSuccess } from "@/components/forms";
 import { uploadPrescription } from "@/lib/uploadPrescription";
+import { isLoggedIn, requireAuth } from "@/lib/auth/gate";
+import { Link } from "@/lib/view-transitions";
+import { PrescriptionSend } from "./PrescriptionSend";
 import { usePrescription } from "@/store/prescription";
 import "./prescription-upload.css";
 
@@ -12,7 +16,7 @@ const MAX_FILES = 5;
 const R = 26;
 const CIRC = 2 * Math.PI * R;
 
-type Row = { id: string; file: File; status: "uploading" | "done" | "error" | "failed"; progress: number; error?: string; thumb?: string; t0: number };
+type Row = { id: string; file: File; status: "uploading" | "done" | "error" | "failed"; progress: number; error?: string; thumb?: string; key?: string; t0: number };
 
 const fmt = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 let seq = 0;
@@ -21,7 +25,7 @@ let seq = 0;
  * Prescription upload: idle box, drag-over, uploading (ring, bar and number show the same 0 to 100 value), done and error.
  * Several pages (max 5), each with its own progress. mode "send" also shows the 3-step row; mode "attach" is the checkout version.
  */
-export function PrescriptionUpload({ mode = "send", onChange, id }: { mode?: "send" | "attach"; onChange?: (files: File[]) => void; id?: string }) {
+export function PrescriptionUpload({ mode = "send", onSent, id }: { mode?: "send" | "attach"; onSent?: () => void; id?: string }) {
   const input = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const replaceId = useRef<string | null>(null);
@@ -30,6 +34,7 @@ export function PrescriptionUpload({ mode = "send", onChange, id }: { mode?: "se
   const [rows, setRows] = useState<Row[]>([]);
   const [over, setOver] = useState(false);
   const [live, setLive] = useState("");
+  const [sent, setSent] = useState(false);
   const setPages = usePrescription((s) => s.setPages);
   const rowsRef = useRef<Row[]>([]);
   rowsRef.current = rows;
@@ -46,7 +51,7 @@ export function PrescriptionUpload({ mode = "send", onChange, id }: { mode?: "se
       if (step > last && step < 4) setLive(`Uploading ${step * 25}%`);
       last = Math.max(last, step);
     }, c.signal)
-      .then(() => { patch(row.id, { status: "done", progress: 100 }); setLive("Upload complete"); })
+      .then((key) => { patch(row.id, { status: "done", progress: 100, key }); setLive("Upload complete"); })
       .catch((e: unknown) => { if ((e as { name?: string })?.name !== "AbortError") patch(row.id, { status: "failed" }); })
       .finally(() => ctrls.current.delete(row.id));
   }, [patch]);
@@ -63,6 +68,8 @@ export function PrescriptionUpload({ mode = "send", onChange, id }: { mode?: "se
   const add = useCallback((list: FileList | File[] | null | undefined) => {
     const files = Array.from(list ?? []);
     if (!files.length) return;
+    // a prescription is private: it belongs to an account
+    if (!requireAuth({ type: "prescription" })) return;
     const replacing = replaceId.current;
     replaceId.current = null;
     const fresh: Row[] = [];
@@ -81,6 +88,7 @@ export function PrescriptionUpload({ mode = "send", onChange, id }: { mode?: "se
   }, [remove, start]);
 
   const pickFile = (replace?: string) => {
+    if (!requireAuth({ type: "prescription" })) return;
     replaceId.current = replace ?? null;
     if (input.current) input.current.value = "";
     input.current?.click();
@@ -90,7 +98,6 @@ export function PrescriptionUpload({ mode = "send", onChange, id }: { mode?: "se
   useEffect(() => {
     const done = rows.filter((r) => r.status === "done");
     setPages(done.map((r) => ({ id: r.id, name: r.file.name, size: r.file.size })));
-    onChange?.(done.map((r) => r.file));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows]);
 
@@ -100,12 +107,11 @@ export function PrescriptionUpload({ mode = "send", onChange, id }: { mode?: "se
     const go = () => {
       if (location.hash !== "#prescription") return;
       root.current?.closest("#prescription")?.scrollIntoView({ behavior: "smooth", block: "center" });
-      if ((navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation?.isActive && !rowsRef.current.length) pickFile();
+      if (isLoggedIn() && (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation?.isActive && !rowsRef.current.length) pickFile();
     };
     go();
     addEventListener("hashchange", go);
     return () => removeEventListener("hashchange", go);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
 
   useEffect(() => {
@@ -118,7 +124,20 @@ export function PrescriptionUpload({ mode = "send", onChange, id }: { mode?: "se
 
   const anyUploading = rows.some((r) => r.status === "uploading");
   const anyDone = rows.some((r) => r.status === "done");
-  const step1: "idle" | "active" | "done" = anyUploading ? "active" : anyDone ? "done" : "idle";
+  const step1: "idle" | "active" | "done" = sent || (anyDone && !anyUploading) ? "done" : anyUploading ? "active" : "idle";
+  const keys = rows.flatMap((r) => (r.status === "done" && r.key ? [r.key] : []));
+  const again = () => { rows.forEach((r) => remove(r.id)); setSent(false); };
+
+  if (sent) {
+    return (
+      <div id={id} ref={root} className="pu">
+        <FormSuccess title="Prescription sent" message="A pharmacist will check it and send you an SMS. After approval you can order your medicine.">
+          <Button onClick={again}>Upload another</Button>
+          <Link href="/account/prescriptions" className="ff-btn ff-btn-primary">My prescriptions</Link>
+        </FormSuccess>
+      </div>
+    );
+  }
 
   return (
     <div id={id} ref={root} className="pu" {...(rows.length ? dragProps : {})}>
@@ -165,7 +184,7 @@ export function PrescriptionUpload({ mode = "send", onChange, id }: { mode?: "se
                 <b className="pu-name">{r.file.name}</b>
                 <small className="pu-status">
                   {r.status === "uploading" && `Uploading… ${fmt((r.file.size * p) / 100)} of ${fmt(r.file.size)}${left ? ` · ${left}s left` : ""}`}
-                  {r.status === "done" && `${fmt(r.file.size)} uploaded · our pharmacist will call you within 15 minutes`}
+                  {r.status === "done" && `${fmt(r.file.size)} uploaded`}
                   {bad && r.error}
                   {failed && "Upload failed. Check your connection."}
                 </small>
@@ -192,15 +211,17 @@ export function PrescriptionUpload({ mode = "send", onChange, id }: { mode?: "se
         );
       })}
 
+      {keys.length > 0 && !anyUploading && <PrescriptionSend keys={keys} onSent={() => { setSent(true); onSent?.(); }} />}
+
       {mode === "send" && (
         <ol className="pu-steps" aria-label="Steps">
           <li data-s={step1}>
             <span className="pu-dot">{step1 === "done" ? <Check size="0.75rem" weight="bold" aria-hidden="true" /> : "1"}</span>Upload
           </li>
           <li className="pu-line" aria-hidden="true" data-fill={anyDone && !anyUploading || undefined}><i /></li>
-          <li data-s={step1 === "done" ? "active" : "idle"}><span className="pu-dot">2</span>Pharmacist calls</li>
+          <li data-s={step1 === "done" ? "active" : "idle"}><span className="pu-dot">2</span>Pharmacist checks</li>
           <li className="pu-line" aria-hidden="true"><i /></li>
-          <li data-s="idle"><span className="pu-dot">3</span>Delivered</li>
+          <li data-s="idle"><span className="pu-dot">3</span>You order</li>
         </ol>
       )}
     </div>

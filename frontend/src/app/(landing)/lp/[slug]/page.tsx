@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getLandingPage, getProduct } from "@/lib/api";
+import { getLandingPage, getProduct, getReviews } from "@/lib/api";
 import { LandingView } from "@/components/landing/landing-view";
 import { landingPages } from "@/mock/content";
 
@@ -24,5 +24,7 @@ export default async function LandingPageRoute({ params }: { params: Promise<{ s
   const endsAt = new Date(Date.now() + page.endsInSeconds * 1000).toISOString();
   // The real products: what is shown here is what the order charges.
   const [product, extra] = await Promise.all([getProduct(page.product.slug), page.upsell.slug ? getProduct(page.upsell.slug) : null]);
-  return <LandingView page={page} product={product ?? page.product} extra={extra} endsAt={endsAt} />;
+  const shown = product ?? page.product;
+  const reviews = await getReviews(shown.id, shown.reviewCount);
+  return <LandingView page={page} product={shown} extra={extra} endsAt={endsAt} reviews={reviews} />;
 }

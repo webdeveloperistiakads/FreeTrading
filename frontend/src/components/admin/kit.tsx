@@ -26,6 +26,7 @@ type Tone = "neutral" | "warning" | "success" | "danger" | "brand";
 const TONES: Record<string, Tone> = {
   active: "success", approved: "success", paid: "success", processed: "success", delivered: "success", collected: "success",
   pending: "warning", pending_kyc: "warning", in_review: "warning", pending_review: "warning", processing: "brand", unpaid: "warning",
+  open: "warning", waiting_customer: "brand", resolved: "success", requested: "warning", pickup_booked: "brand", received: "brand", refunded: "success",
   rejected: "danger", suspended: "danger", failed: "danger", blocked: "danger", delivery_failed: "danger", returned_to_seller: "danger",
 };
 export const Chip = ({ status }: { status: string }) => <StatusChip tone={TONES[status] ?? "neutral"}>{status.replace(/_/g, " ")}</StatusChip>;
@@ -113,7 +114,7 @@ export function Filter<T extends string>({ label, choices, value, onChange }: { 
 export interface FieldDef {
   name: string;
   label: string;
-  type?: "text" | "textarea" | "number" | "money" | "datetime" | "select" | "checkbox";
+  type?: "text" | "textarea" | "number" | "money" | "date" | "datetime" | "select" | "checkbox";
   options?: { value: string; label: string }[];
   required?: boolean;
   hint?: string;
@@ -159,7 +160,7 @@ export function FormDialog({ open, title, text, fields = [], submit, onSubmit, o
           if (f.type === "textarea") return <TextArea key={f.name} label={f.label} required={f.required} hint={f.hint} maxLength={2000} value={value} onChange={(e) => set(f.name, e.target.value)} />;
           return (
             <TextInput key={f.name} label={f.label} required={f.required} hint={f.hint} value={value}
-              type={f.type === "datetime" ? "datetime-local" : "text"} inputMode={f.type === "number" || f.type === "money" ? "decimal" : undefined}
+              type={f.type === "datetime" ? "datetime-local" : f.type === "date" ? "date" : "text"} inputMode={f.type === "number" || f.type === "money" ? "decimal" : undefined}
               onChange={(e) => set(f.name, e.target.value)} />
           );
         })}

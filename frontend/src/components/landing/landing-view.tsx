@@ -8,9 +8,10 @@ import { Photo } from "@/components/ui/photo";
 import { Accordion, Modal } from "@/components/ui/overlays";
 import { ArrowRight, Check, FeatureIcon, Money as MoneyIcon, Play, SealCheck, ArrowCounterClockwise, Star, Lightning, ShieldCheck, Truck, Phone } from "@/components/ui/icons";
 import type { LandingPage, Product } from "@/types";
+import type { ReviewPage } from "@/lib/api/engagement";
 import { LiquidButton } from "@/components/ui/LiquidButton";
 
-export function LandingView({ page, product, extra, endsAt }: { page: LandingPage; product: Product; extra: Product | null; endsAt: string }) {
+export function LandingView({ page, product, extra, endsAt, reviews }: { page: LandingPage; product: Product; extra: Product | null; endsAt: string; reviews: ReviewPage }) {
   const [video, setVideo] = useState(false);
   const [scrolled, setScrolled] = useState(false); // the Order now pulse stops once the visitor scrolls
   useEffect(() => {
@@ -73,19 +74,21 @@ export function LandingView({ page, product, extra, endsAt }: { page: LandingPag
           <Modal open={video} onOpenChange={setVideo} title="Product video"><Photo src={page.posterImage} alt="" className="aspect-video rounded-card" /><p className="mt-3 text-sm text-muted">The product video will be added here.</p></Modal>
         </section>
 
-        <section aria-labelledby="buyers" className="space-y-4">
-          <h2 id="buyers" className="flex items-center gap-2 text-[1.75rem]">What buyers say <span className="flex items-center gap-1 text-lg"><Star size="1.375rem" weight="fill" className="text-star" aria-hidden="true" />{product.rating} ({product.reviewCount})</span></h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {page.reviews.map((r) => (
-              <figure key={r.author} className="rounded-card bg-surface p-5">
-                <div className="flex" role="img" aria-label={`${r.rating} out of 5 stars`}>{[1, 2, 3, 4, 5].map((i) => <Star key={i} size="1rem" weight="fill" className="text-star" aria-hidden="true" />)}</div>
-                <blockquote className="mt-2 text-sm">{r.text}</blockquote>
-                <figcaption className="mt-3 text-[0.8125rem] font-semibold">{r.author}, {r.area}</figcaption>
-                <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-1 text-[0.6875rem] font-semibold text-success"><Check size="0.75rem" weight="bold" aria-hidden="true" />Review from a delivered order</span>
-              </figure>
-            ))}
-          </div>
-        </section>
+        {reviews.summary.count > 0 && (
+          <section aria-labelledby="buyers" className="space-y-4">
+            <h2 id="buyers" className="flex items-center gap-2 text-[1.75rem]">What buyers say <span className="flex items-center gap-1 text-lg"><Star size="1.375rem" weight="fill" className="text-star" aria-hidden="true" />{reviews.summary.average} ({reviews.summary.count})</span></h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {reviews.items.slice(0, 4).map((r) => (
+                <figure key={r.id} className="rounded-card bg-surface p-5">
+                  <div className="flex" role="img" aria-label={`${r.rating} out of 5 stars`}>{[1, 2, 3, 4, 5].map((i) => <Star key={i} size="1rem" weight={i <= r.rating ? "fill" : "regular"} className="text-star" aria-hidden="true" />)}</div>
+                  <blockquote className="mt-2 text-sm">{r.body || r.title}</blockquote>
+                  <figcaption className="mt-3 text-[0.8125rem] font-semibold">{r.author}</figcaption>
+                  <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-1 text-[0.6875rem] font-semibold text-success"><Check size="0.75rem" weight="bold" aria-hidden="true" />Review from a delivered order</span>
+                </figure>
+              ))}
+            </div>
+          </section>
+        )}
 
         <section id="order" aria-labelledby="order-title" className="scroll-mt-4 rounded-hero border-2 border-brand bg-surface p-5 md:p-8">
           <h2 id="order-title" className="text-[1.625rem]">Enter your details to order</h2>

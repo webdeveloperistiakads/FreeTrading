@@ -151,6 +151,12 @@ class SellersService:
         await self.repo.flush()
         return len(stats)
 
+    async def set_rating(self, seller_id: uuid.UUID, average: float, positive_pct: int) -> None:
+        """The shop's stars, from the reviews of its products."""
+        for row in await self.repo.get_many([seller_id]):
+            row.rating_avg, row.positive_pct = round(average, 2), positive_pct
+        await self.repo.flush()
+
     async def get_summaries(self, ids: list[uuid.UUID]) -> dict[uuid.UUID, SellerSummary]:
         return {row.id: self._summary(row) for row in await self.repo.get_many(ids)}
 

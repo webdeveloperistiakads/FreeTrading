@@ -3,6 +3,7 @@
 import { EmptyState } from "@/components/ui/primitives";
 import { AdminLogin } from "./AdminLogin";
 import { AdminShell } from "./AdminShell";
+import { AdminReturn, AdminReturns, PrescriptionReview, Prescriptions, Reviews, TicketDesk, Tickets } from "./Care";
 import { CategoriesAndBrands, ProductQueue, ProductReview } from "./Catalogue";
 import { Banners, Pages, Vouchers } from "./Marketing";
 import { AuditLog, Dashboard, Reports } from "./Overview";
@@ -24,12 +25,19 @@ const LISTS: Record<string, React.ComponentType> = {
   banners: Banners,
   pages: Pages,
   audit: AuditLog,
+  prescriptions: Prescriptions,
+  returns: AdminReturns,
+  reviews: Reviews,
+  tickets: Tickets,
 };
 const DETAILS: Record<string, React.ComponentType<{ id: string }>> = {
   orders: ({ id }) => <OrderDetailView number={id} />,
   users: UserDetailView,
   products: ProductReview,
   sellers: SellerDetail,
+  prescriptions: PrescriptionReview,
+  returns: AdminReturn,
+  tickets: TicketDesk,
 };
 
 /** Which admin screen an address shows. */

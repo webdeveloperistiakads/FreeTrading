@@ -53,7 +53,7 @@ export function middleware(req: NextRequest) {
   }
 
   // The Seller Center (not its public login, plans and policy pages). A new seller makes an account first.
-  if (/^\/seller(\/(register|shop|kyc|balance|ledger|payouts|payout-accounts|my-plan|team|products|inventory|orders)(\/|$)|\/?$)/.test(pathname) && !loggedIn) {
+  if (/^\/seller(\/(register|shop|kyc|balance|ledger|payouts|payout-accounts|my-plan|team|products|inventory|orders|returns|reviews|questions)(\/|$)|\/?$)/.test(pathname) && !loggedIn) {
     const url = req.nextUrl.clone();
     url.pathname = pathname.startsWith("/seller/register") ? "/signup" : "/seller/login";
     url.search = `?next=${encodeURIComponent(pathname + req.nextUrl.search)}`;

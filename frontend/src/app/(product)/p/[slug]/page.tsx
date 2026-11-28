@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getAllSlugs, getCategories, getHomeData, getProduct, getProducts, getQuestions, getReviews, getSeller } from "@/lib/api";
 import { site } from "@/config/site";
+import { isRated } from "@/lib/rating";
 import { ProductTop } from "@/components/product/product-top";
 import { ProductTabs } from "@/components/product/product-tabs";
 import { ProductCard } from "@/components/product/ProductCard";
@@ -39,7 +40,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const [seller, categories, reviews, questions, home, more] = await Promise.all([
     getSeller(product.sellerSlug),
     getCategories(),
-    getReviews(product.id),
+    getReviews(product.id, product.reviewCount),
     getQuestions(product.id),
     getHomeData(),
     getProducts({ filters: { seller: product.sellerSlug }, pageSize: 6 }),
@@ -59,7 +60,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       name: product.title,
       image: product.images?.map((i) => `${site.url}${i}`),
       brand: { "@type": "Brand", name: seller.name },
-      aggregateRating: { "@type": "AggregateRating", ratingValue: product.rating, reviewCount: product.reviewCount },
+      ...(isRated(product) ? { aggregateRating: { "@type": "AggregateRating", ratingValue: product.rating, reviewCount: product.reviewCount } } : {}),
       offers: { "@type": "Offer", priceCurrency: "BDT", price: product.price, availability: "https://schema.org/InStock", url: `${site.url}/p/${product.slug}` },
     },
     {
@@ -74,7 +75,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     <div className="container-page space-y-8 py-6">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <Breadcrumb items={crumbs} />
-      <ProductTop product={product} seller={seller} flashEndsAt={home.flashSale.endsAt} />
+      <ProductTop product={{ ...product, questionCount: questions.filter((q) => q.answer).length }} seller={seller} flashEndsAt={home.flashSale.endsAt} />
       <div className="rounded-card border border-line bg-surface p-5 md:p-8">
         <ProductTabs product={product} seller={seller} reviews={reviews} questions={questions} />
       </div>

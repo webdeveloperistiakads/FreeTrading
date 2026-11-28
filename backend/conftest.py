@@ -124,9 +124,12 @@ def task_calls(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[tuple[object, 
     {"search_index": [(product_id,)], "images": [(key, base, product_id, variant_id, alt)],
     "invoices": [(order_id,)], "book": [(shipment_id,)], "webhooks": [(inbox_id,)] ...}."""
     from app.workers.tasks.couriers import book_pickup, cancel_booking, process_webhook
+    from app.workers.tasks.email import send_email
     from app.workers.tasks.images import process_uploaded_image
     from app.workers.tasks.invoices import build_invoice_pdf
     from app.workers.tasks.payouts import record_delivery
+    from app.workers.tasks.returns import book_pickup as book_return_pickup
+    from app.workers.tasks.returns import text_return
     from app.workers.tasks.search_index import reindex_all, update_product_index
 
     names = (
@@ -138,6 +141,9 @@ def task_calls(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[tuple[object, 
         "cancel_booking",
         "webhooks",
         "ledger",
+        "email",
+        "return_pickup",
+        "return_text",
     )
     calls: dict[str, list[tuple[object, ...]]] = {name: [] for name in names}
     for task, name in (
@@ -146,6 +152,9 @@ def task_calls(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[tuple[object, 
         (cancel_booking, "cancel_booking"),
         (process_webhook, "webhooks"),
         (record_delivery, "ledger"),
+        (send_email, "email"),
+        (book_return_pickup, "return_pickup"),
+        (text_return, "return_text"),
     ):
         monkeypatch.setattr(task, "delay", lambda *a, n=name: calls[n].append(a))
     monkeypatch.setattr(build_invoice_pdf, "delay", lambda *a: calls["invoices"].append(a))

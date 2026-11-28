@@ -243,6 +243,15 @@ class CatalogRepository:
             )
         ).scalar_one_or_none()
 
+    async def lock_product(self, product_id: uuid.UUID) -> Product | None:
+        query = (
+            select(Product)
+            .where(Product.id == product_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return (await self.session.execute(query)).scalar_one_or_none()
+
     async def products_after_id(self, after: uuid.UUID | None, limit: int) -> list[Product]:
         """Every product (any status), in id order, for the nightly search reindex."""
         query = select(Product).order_by(Product.id).limit(limit)

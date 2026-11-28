@@ -11,15 +11,17 @@ services. See `backend/docs/api.md` for the endpoints.
 | 4 Orders | Cart, checkout, cash on delivery orders, tracking, invoices | bKash and Nagad payments |
 | 5 Seller Center | Shops, documents, team, products, stock, courier booking, webhooks | Courier calls use the fake courier |
 | 6 Admin and money | Ledger, payouts, refunds, plans, admin panel, reports | Payouts and refunds are paid by hand |
-| 7 and later | | Customer return requests, reviews and questions, support, pharmacy and prescriptions |
+| 7 Pharmacy, returns, reviews, support | Prescriptions and pharmacist review, customer returns, wishlist, reviews, questions, tickets | SMS, email and reverse courier pickups use the fakes |
 
 ## Still built into the website (not from the API)
 
-- Product reviews, questions and answers, and the assistant's replies.
+- The assistant's replies.
+- The returns checker on the Returns page (made-up order ids) and the Addresses, Vouchers and
+  Profile account pages.
 - The earnings calculator on `/sell` uses its own copy of the plan prices.
 - Built-in text and demo data are used when the API cannot be reached.
-- A shop's rating and positive percent are not calculated: there are no reviews yet. Demo shops
-  show seeded example figures; new shops show a dash.
+- Demo shops show seeded example "ships in 48 h" and return figures until they have real orders.
+  Stars come only from real reviews.
 
 ## Never tested for real
 

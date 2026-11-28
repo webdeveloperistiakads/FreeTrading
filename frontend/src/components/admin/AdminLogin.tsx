@@ -25,7 +25,7 @@ export function AdminLogin() {
     setError("");
     try {
       const user = await login(id.trim(), password, false);
-      if (!user.roles?.some((r) => r === "admin" || r === "support")) {
+      if (!user.roles?.some((r) => r === "admin" || r === "support" || r === "pharmacist")) {
         await logout();
         useAuthStore.getState().setUser(null);
         setError("This account has no staff access.");

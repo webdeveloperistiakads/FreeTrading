@@ -14,7 +14,7 @@ from app.modules.checkout.service import CheckoutService
 from app.modules.locations.repository import LocationsRepository
 from app.modules.locations.service import LocationsService
 from app.modules.orders.dependencies import build_orders_service
-from app.modules.pharmacy.service import PharmacyService
+from app.modules.pharmacy.dependencies import build_pharmacy_service
 from app.modules.promotions.repository import PromotionsRepository
 from app.modules.promotions.service import PromotionsService
 from app.modules.sellers.dependencies import build_seller_accounts
@@ -37,7 +37,7 @@ def get_checkout_service(session: DbSession) -> CheckoutService:
         SellersService(SellersRepository(session)),
         UsersService(UsersRepository(session), locations),
         locations,
-        PharmacyService(),
+        build_pharmacy_service(session),
         build_orders_service(session),
         build_seller_accounts(session),
     )

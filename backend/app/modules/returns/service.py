@@ -14,6 +14,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
+from app.core import events
 from app.core.idempotency import with_idempotency_key
 from app.core.money import format_tk
 from app.core.pagination import CursorPage, decode_keyset, encode_keyset
@@ -26,11 +27,15 @@ from app.modules.returns.exceptions import (
     NotReturned,
     RefundClosed,
     RefundNotFound,
+    RefundOfReturn,
     TooMuch,
 )
 from app.modules.returns.models import Refund
 from app.modules.returns.repository import ReturnsRepository
 from app.modules.returns.schemas import RefundIn, RefundOut
+
+# Published when a return changes: {"return_id"}. The customer is told by SMS.
+RETURN_CHANGED = "return_changed"
 
 
 class ReturnsService:
@@ -47,6 +52,61 @@ class ReturnsService:
         self.orders = orders
         self.ledger = ledger
         self.admin = admin
+
+    async def refund_for_return(
+        self,
+        *,
+        return_request_id: uuid.UUID,
+        seller_order_number: str,
+        order_item_id: uuid.UUID,
+        qty: int,
+        method: str,
+        reason: str,
+        actor: Staff,
+    ) -> int:
+        """The goods of a return arrived: make the refund of these units and charge the shop at
+        once, through the same ledger code as every refund (commission comes back with it). The
+        money is still paid by hand, then marked processed. Returns the amount (0: nothing left
+        to refund for this item)."""
+        item = await self.orders.refund_item(seller_order_number, order_item_id)
+        used_qty, used_amount = await self.repo.used_of_item(order_item_id)
+        left = item.paid_poisha - used_amount
+        qty = min(qty, item.qty - used_qty)
+        if qty <= 0 or left <= 0:
+            return 0
+        amount = left if qty == item.qty - used_qty else item.paid_poisha * qty // item.qty
+        amount = min(amount, left)
+        row = Refund(
+            order_id=item.order_id,
+            seller_order_id=item.seller_order_id,
+            order_item_id=item.order_item_id,
+            qty=qty,
+            amount_poisha=amount,
+            method=method,
+            status="pending",
+            reason=reason[:300],
+            created_by=actor.user_id,
+            return_request_id=return_request_id,
+        )
+        await self.repo.add(row)
+        await self._audit(actor, "refund.create", row, None)
+        await self._charge(row, actor.user_id)
+        return amount
+
+    async def _charge(self, row: Refund, user_id: uuid.UUID) -> None:
+        """The one way a refund reaches the shop's ledger (written once per refund)."""
+        parcel = await self.orders.parcel_money(row.seller_order_id)
+        assert parcel is not None  # noqa: S101  (a foreign key)
+        # the sale must be on the books before it can be taken back
+        await self.ledger.record_delivery(row.seller_order_id)
+        await self.ledger.record_refund(
+            parcel.seller_id,
+            row.seller_order_id,
+            row.id,
+            row.amount_poisha,
+            f"Refund on order {parcel.number}: {row.reason}",
+            user_id,
+        )
 
     async def create(self, data: RefundIn, staff: Staff, key: str) -> RefundOut:
         """The same Idempotency-Key returns the first answer and makes one refund."""
@@ -99,23 +159,15 @@ class ReturnsService:
         row.status, row.reference = "processed", reference
         row.processed_by, row.processed_at = staff.user_id, datetime.now(UTC)
         await self.repo.flush()
-        parcel = await self.orders.parcel_money(row.seller_order_id)
-        assert parcel is not None  # noqa: S101  (a foreign key)
-        # the sale must be on the books before it can be taken back
-        await self.ledger.record_delivery(row.seller_order_id)
-        await self.ledger.record_refund(
-            parcel.seller_id,
-            row.seller_order_id,
-            row.id,
-            row.amount_poisha,
-            f"Refund on order {parcel.number}: {row.reason}",
-            staff.user_id,
-        )
+        await self._charge(row, staff.user_id)
+        await self._settle_return(row)
         await self._audit(staff, "refund.process", row, "pending")
         return (await self._outs([row]))[0]
 
     async def cancel(self, refund_id: uuid.UUID, reason: str, staff: Staff) -> RefundOut:
         row = await self._pending(refund_id)
+        if row.return_request_id is not None:
+            raise RefundOfReturn
         row.status = "cancelled"
         row.processed_by, row.processed_at = staff.user_id, datetime.now(UTC)
         await self.repo.flush()
@@ -147,6 +199,17 @@ class ReturnsService:
 
     async def refunded_parcel_ids(self) -> set[uuid.UUID]:
         return await self.repo.refunded_parcels()
+
+    async def _settle_return(self, row: Refund) -> None:
+        """When every refund of a return is paid, the return is refunded."""
+        if row.return_request_id is None:
+            return
+        request = await self.repo.request_by_id(row.return_request_id, lock=True)
+        refunds = await self.repo.refunds_of([row.return_request_id])
+        if request is not None and all(r.status == "processed" for r in refunds):
+            request.status = "refunded"
+            await self.repo.flush()
+            await events.publish(RETURN_CHANGED, {"return_id": str(request.id)})
 
     async def _pending(self, refund_id: uuid.UUID) -> Refund:
         row = await self.repo.get(refund_id, lock=True)
