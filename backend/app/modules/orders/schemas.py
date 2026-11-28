@@ -175,6 +175,8 @@ class OrderDetail(BaseModel):
     total_display: str
     payment: PaymentOut | None
     invoice_number: str | None
+    # VAT inside the total, when the invoice shows it (basis points)
+    invoice_vat_rate_bps: int | None = None
     can_cancel: bool
     seller_orders: list[SellerOrderOut]
 

@@ -27,8 +27,7 @@ services. See `backend/docs/api.md` for the endpoints.
   two fees in `frontend/src/lib/pricing.ts`. Checkout uses the server's price.
 - "Was this article helpful?" and the newsletter box store nothing.
 - Invented marketing text: the side panels of the sign up, log in and seller log in pages (seller
-  count, customer quotes, example figures) and the example order card on the home page. The footer
-  shows `[WHATSAPP NUMBER]` and `[DBID NUMBER]`.
+  count, customer quotes, example figures) and the example order card on the home page.
 - A site built with `NEXT_PUBLIC_API_URL` empty still shows the whole demo catalog from
   `frontend/mock` (browsing only). With an API, none of that data is used: a failed call shows nothing.
 - Demo shops show seeded example "ships in 48 h" and return figures until they have real orders.

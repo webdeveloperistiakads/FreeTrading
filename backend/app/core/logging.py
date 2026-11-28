@@ -46,6 +46,11 @@ _SECRET_NAMES = ("args", "kwargs", "argsrepr", "kwargsrepr", "params")
 _QUIET_LOGGERS = ("httpx", "httpcore", "boto3", "botocore", "urllib3", "s3transfer", "PIL")
 
 
+# Their debug lines spell out a task's arguments inside the message (an SMS task: the code).
+# They never go below INFO, whatever DEBUG says.
+_NO_DEBUG_LOGGERS = ("celery", "kombu", "amqp", "billiard")
+
+
 def scrub_text(text: str) -> str:
     """Mask every phone number in a piece of text."""
     return _PHONE_IN_TEXT.sub(lambda m: mask_phone(m.group(0)), text)
@@ -92,6 +97,8 @@ def configure_logging(debug: bool = False) -> None:
     # storage links) into their own info and debug lines.
     for name in _QUIET_LOGGERS:
         logging.getLogger(name).setLevel(logging.WARNING)
+    for name in _NO_DEBUG_LOGGERS:
+        logging.getLogger(name).setLevel(logging.INFO)
 
 
 # What Sentry may collect: where it broke, never what a person sent. No cookies, headers, bodies,

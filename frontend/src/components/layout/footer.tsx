@@ -3,7 +3,9 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { Logo } from "@/components/ui/logo";
 import { t } from "@/lib/messages";
-import { placeholders, site } from "@/config/site";
+import { site } from "@/config/site";
+import { useSiteInfo } from "@/components/site-info";
+import { telHref, whatsappHref } from "@/lib/company";
 import { BackToTop, ContactRow, FooterLink, LinkColumn, Newsletter, PartnerMarks, PaymentMarks, SocialTile, socials } from "@/components/layout/footer-parts";
 
 const columns = [
@@ -41,7 +43,6 @@ const columns = [
 const NOISE =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E\")";
 
-const digits = (v: string) => v.replace(/\D/g, "");
 const legal = [
   ["Terms", "/terms"],
   ["Privacy", "/privacy"],
@@ -58,6 +59,8 @@ const group3 = "flex flex-wrap items-center gap-x-3 gap-y-1.5 lg:block";
  * adds no height.
  */
 export function Footer() {
+  const info = useSiteInfo();
+  const reachable = Boolean(info.hotline || info.whatsapp || info.support_email);
   const reduce = useReducedMotion();
   // The footer reveals once with a soft stagger: columns fade up 16px, 60ms apart.
   const group = { hidden: {}, show: { transition: { staggerChildren: 0.06 } } };
@@ -115,11 +118,11 @@ export function Footer() {
           </motion.div>
 
           <motion.div variants={item} className="order-2 md:col-span-3 lg:order-5 lg:col-span-1">
-            <h2 className="mb-3 font-sans text-[0.75rem] font-bold uppercase tracking-wider text-white">Contact us</h2>
+            {reachable && <h2 className="mb-3 font-sans text-[0.75rem] font-bold uppercase tracking-wider text-white">Contact us</h2>}
             <div className="space-y-2 lg:space-y-3">
-              <ContactRow kind="call" href={`tel:${placeholders.hotline}`} title="Call us" value={placeholders.hotline} sub="Sat–Thu, 9 AM – 10 PM" />
-              <ContactRow kind="whatsapp" external href={`https://wa.me/${digits(placeholders.whatsapp)}`} title="WhatsApp" value={placeholders.whatsapp} sub="Chat with support" />
-              <ContactRow kind="email" href={`mailto:${placeholders.supportEmail}`} title="Email" value={placeholders.supportEmail} sub="We reply within 24 hours" />
+              {info.hotline && <ContactRow kind="call" href={telHref(info.hotline)} title="Call us" value={info.hotline} sub="Sat–Thu, 9 AM – 10 PM" />}
+              {info.whatsapp && <ContactRow kind="whatsapp" external href={whatsappHref(info.whatsapp)} title="WhatsApp" value={info.whatsapp} sub="Chat with support" />}
+              {info.support_email && <ContactRow kind="email" href={`mailto:${info.support_email}`} title="Email" value={info.support_email} sub="We reply within 24 hours" />}
             </div>
           </motion.div>
 
@@ -143,7 +146,7 @@ export function Footer() {
           <motion.div variants={item} className={group3}>
             <div className={label}>{t.footer.registered}</div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex h-6 items-center rounded-full border border-white/20 px-2.5 text-[0.6875rem] font-semibold text-white/90">DBID: {placeholders.dbid}</span>
+              {info.dbid && <span className="inline-flex h-6 items-center rounded-full border border-white/20 px-2.5 text-[0.6875rem] font-semibold text-white/90">DBID: {info.dbid}</span>}
               <FooterLink href="/contact" className="text-[0.75rem] font-semibold">{t.footer.ccms}</FooterLink>
             </div>
           </motion.div>
@@ -169,10 +172,11 @@ export function Footer() {
 
 /** One-line footer for the product page: same legal links, plus the three social icons. */
 export function FooterCompact() {
+  const info = useSiteInfo();
   return (
     <footer className="mt-12 bg-[#121418] py-4 text-xs text-white/70">
       <div className="container-page flex flex-wrap items-center justify-between gap-4">
-        <span>© 2026 {site.name} · DBID: {placeholders.dbid}</span>
+        <span>© 2026 {site.name}{info.dbid && ` · DBID: ${info.dbid}`}</span>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
           <div className="flex gap-2 pt-5" aria-label="Follow us">
             {socials.map((s) => (

@@ -469,7 +469,9 @@ class OrdersService:
             )
         invoices = await self.invoices.numbers_for([order.id])
         live = [p for p in parcels if p.status != "cancelled"]
+        vat_rate_bps = await self.invoices.vat_rate(order.id)
         return OrderDetail(
+            invoice_vat_rate_bps=vat_rate_bps,
             number=order.number,
             status=order.status,
             status_label=ORDER_LABELS[order.status],

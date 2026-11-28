@@ -23,7 +23,7 @@ async def test_order_placed_texts_and_queues(
     assert sms_outbox == [
         (
             "+8801712345678",
-            "Freya: order FT-261126-4821 placed. Total Tk 1,250, cash on delivery. "
+            "Freya Trading: order FT-261126-4821 placed. Total Tk 1,250, cash on delivery. "
             f"Track: {get_settings().site_link('/track')}",
         )
     ]

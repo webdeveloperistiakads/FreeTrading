@@ -47,7 +47,8 @@ Do not run `next build` while `npm run dev` is running without `NEXT_DIST_DIR`: 
 ## Editing things
 
 - **Copy:** `messages/en.json` (UI), `content/pages.ts` (static pages), `mock/content.ts` (reviews, landing pages).
-- **Placeholders** (`[HOTLINE]`, `[DBID NUMBER]`, ...): `src/config/site.ts`. `FREE_DELIVERY_THRESHOLD` is `null` until the client confirms the amount.
+- **Company contacts** (hotline, emails, DBID, address): the backend's `COMPANY_*` settings, read from `GET /site-info`; page texts hold `{COMPANY_...}` tokens (`src/lib/company.ts`). Without an API those lines are hidden.
+- **Other placeholders**: `src/config/site.ts`. `FREE_DELIVERY_THRESHOLD` is `null` until the client confirms the amount.
 - **Products, sellers, categories:** `mock/products.ts`, `mock/sellers.json`, `mock/categories.json`.
 - **Prices:** always render with `<Money amount={...} />` so the ৳ uses the right font.
 - **Landing pages:** add an entry to `landingPages` in `mock/content.ts`.

@@ -12,6 +12,7 @@ from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from app.core import events
+from app.core.company import get_company
 from app.core.config import get_settings
 from app.core.pagination import CursorPage, decode_keyset, encode_keyset
 from app.core.private_files import (
@@ -185,7 +186,7 @@ class PharmacyService:
         await self._decided(row, staff, None)
         await self._tell(
             row,
-            f"Freya: your prescription is approved until {data.expires_on:%d %b %Y}. "
+            f"{get_company().name}: your prescription is approved until {data.expires_on:%d %b %Y}. "
             f"You can order your medicine now: {get_settings().site_link('/cart')}",
         )
         return await self._staff_detail(row)
@@ -198,7 +199,7 @@ class PharmacyService:
         await self._decided(row, staff, reason)
         await self._tell(
             row,
-            f"Freya: we could not approve your prescription: {reason[:120]} Send a new one: "
+            f"{get_company().name}: we could not approve your prescription: {reason[:120]} Send a new one: "
             f"{get_settings().site_link('/medicine#prescription')}",
         )
         return await self._staff_detail(row)

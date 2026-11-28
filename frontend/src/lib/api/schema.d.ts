@@ -2099,6 +2099,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/site-info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Company name, contacts and VAT */
+        get: operations["site_info_api_v1_site_info_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pages/{slug}": {
         parameters: {
             query?: never;
@@ -5286,6 +5303,8 @@ export interface components {
             payment: components["schemas"]["PaymentOut"] | null;
             /** Invoice Number */
             invoice_number: string | null;
+            /** Invoice Vat Rate Bps */
+            invoice_vat_rate_bps?: number | null;
             /** Can Cancel */
             can_cancel: boolean;
             /** Seller Orders */
@@ -7457,6 +7476,42 @@ export interface components {
              * @default true
              */
             remember_me: boolean;
+        };
+        /**
+         * SiteInfoOut
+         * @description Who runs the site. An empty text means: do not show that line.
+         */
+        SiteInfoOut: {
+            /** Name */
+            name: string;
+            /** Legal Name */
+            legal_name: string;
+            /** Address */
+            address: string;
+            /** Hotline */
+            hotline: string;
+            /** Whatsapp */
+            whatsapp: string;
+            /** Support Email */
+            support_email: string;
+            /** Seller Email */
+            seller_email: string;
+            /** Privacy Email */
+            privacy_email: string;
+            /** Dbid */
+            dbid: string;
+            /** Trade Licence */
+            trade_licence: string;
+            /** Tin */
+            tin: string;
+            /** Bin */
+            bin: string;
+            /** Vat Enabled */
+            vat_enabled: boolean;
+            /** Vat Rate Bps */
+            vat_rate_bps: number;
+            /** Website */
+            website: string;
         };
         /** SmsMessageOut */
         SmsMessageOut: {
@@ -21630,6 +21685,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HomeOut"];
+                };
+            };
+            /** @description Bad input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict (duplicate or wrong state) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Rate limited (see Retry-After) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unknown error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    site_info_api_v1_site_info_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteInfoOut"];
                 };
             };
             /** @description Bad input */

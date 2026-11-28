@@ -13,21 +13,13 @@ from zoneinfo import ZoneInfo
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from app.core.barcode import barcode_bars
+from app.core.company import CompanySettings, get_company, vat_included
 from app.core.config import get_settings
 from app.modules.invoices.schemas import InvoiceData
 from app.modules.invoices.words import amount_in_words
 
 TEMPLATES = Path(__file__).resolve().parents[2] / "templates" / "invoice"
 
-# Legal details printed on every invoice. PLACEHOLDERS, the same as the website's
-# frontend/src/config/company.ts: replace both with the real company details before launch.
-COMPANY = {
-    "legal_name": "Freya Trading Ltd.",
-    "address": "House 8, Road 11, Banani, Dhaka 1213, Bangladesh",
-    "trade_licence": "TRAD/DNCC/012345/2026",
-    "bin": "004567891-0101",
-    "phone": "09612-345678",
-}
 STATUS_LABELS = {"due": "Due on delivery", "paid": "Paid", "cancelled": "Cancelled"}
 
 _env = Environment(
@@ -73,7 +65,42 @@ def _fonts() -> dict[str, str]:
     }
 
 
-def invoice_html(number: str, issued_at_text: str | None, data: InvoiceData) -> str:
+def company_lines(company: CompanySettings, with_bin: bool) -> list[str]:
+    """The lines under the logo. A value that is not set takes its words with it."""
+    registration = [
+        f"{label} {value}"
+        for label, value in (
+            ("Trade licence", company.COMPANY_TRADE_LICENCE),
+            ("TIN", company.COMPANY_TIN),
+            ("BIN", company.COMPANY_BIN if with_bin else ""),
+            ("DBID", company.COMPANY_DBID),
+        )
+        if value
+    ]
+    contacts = [v for v in (company.COMPANY_SUPPORT_EMAIL, company.COMPANY_HOTLINE) if v]
+    lines = [
+        company.COMPANY_LEGAL_NAME,
+        company.COMPANY_ADDRESS,
+        " · ".join(registration),
+        " · ".join(contacts),
+    ]
+    return [line for line in lines if line]
+
+
+def invoice_html(
+    number: str,
+    issued_at_text: str | None,
+    data: InvoiceData,
+    vat_rate_bps: int | None = None,
+) -> str:
+    company = get_company()
+    vat = None
+    if vat_rate_bps is not None:
+        # shown only: the price already includes it, so no total changes
+        vat = {
+            "percent": f"{vat_rate_bps // 100}.{vat_rate_bps % 100:02d}".rstrip("0").rstrip("."),
+            "amount": money(vat_included(data.total_poisha, vat_rate_bps)),
+        }
     zone = ZoneInfo(get_settings().TIMEZONE)
     bars, width = barcode_bars(data.order_number)
     return _env.get_template("invoice.html").render(
@@ -81,10 +108,14 @@ def invoice_html(number: str, issued_at_text: str | None, data: InvoiceData) -> 
         issued=issued_at_text or data.placed_at.astimezone(zone).strftime("%d %b %Y"),
         d=data,
         company={
-            **COMPANY,
-            "email": get_settings().support_email,
+            "name": company.name,
+            "first_word": company.name.partition(" ")[0],
+            "other_words": company.name.partition(" ")[2],
+            "signed_by": company.COMPANY_LEGAL_NAME or company.name,
+            "lines": company_lines(company, with_bin=vat is not None),
             "website": get_settings().site_domain,
         },
+        vat=vat,
         status_label=STATUS_LABELS[data.status],
         phone=phone_text(data.customer_phone),
         words=amount_in_words(data.total_poisha),

@@ -23,6 +23,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from app.core.company import get_company
 from app.core.config import get_settings
 from app.core.idempotency import with_idempotency_key
 from app.core.money import format_tk
@@ -470,7 +471,7 @@ class LedgerService:
         await self.accounts.notify_shop(
             payout.seller_id,
             "seller_payout_paid",
-            f"Freya: your payout of {format_tk(payout.amount_poisha)} was sent to your "
+            f"{get_company().name}: your payout of {format_tk(payout.amount_poisha)} was sent to your "
             f"{payout.method} account ending {payout.account['account_number'][-4:]}. "
             f"Reference {reference}.",
         )
@@ -496,7 +497,7 @@ class LedgerService:
         await self.accounts.notify_shop(
             payout.seller_id,
             "seller_payout_failed",
-            f"Freya: your payout of {format_tk(payout.amount_poisha)} could not be sent: "
+            f"{get_company().name}: your payout of {format_tk(payout.amount_poisha)} could not be sent: "
             f"{reason[:100]}. The money is back in your balance.",
         )
         return out

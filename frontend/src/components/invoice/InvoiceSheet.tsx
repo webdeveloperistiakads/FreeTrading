@@ -1,5 +1,8 @@
+"use client";
+
 import { Logo } from "@/components/brand/Logo";
-import { company } from "@/config/company";
+import { useSiteInfo } from "@/components/site-info";
+import { invoiceCompanyLines, vatIncluded, vatPercent } from "@/lib/company";
 import { amountInWords } from "@/lib/invoice/amountInWords";
 import { code128 } from "@/lib/invoice/barcode";
 import { fmtNum, formatPhone, invoiceDateLabel, statusLabel, zoneLabel, type InvoiceDocument } from "@/lib/invoice/model";
@@ -34,6 +37,8 @@ const delay = (s: number) => ({ animationDelay: `${s}s` });
  * total up. The `.inv-reveal` / stamp / signature animations only run inside an `.inv-printer.go` wrapper.
  */
 export function InvoiceSheet({ invoice: inv, grandTotal }: { invoice: InvoiceDocument; grandTotal?: number }) {
+  const company = useSiteInfo();
+  const vat = inv.vatRateBps ?? null;
   const shown = grandTotal ?? inv.total;
   const phone = formatPhone(inv.customer.phone);
   const cancelled = inv.status === "cancelled";
@@ -47,10 +52,7 @@ export function InvoiceSheet({ invoice: inv, grandTotal }: { invoice: InvoiceDoc
               <Logo size="lg" tone="ink" />
             </div>
             <div className="inv-legal">
-              {company.legalName}<br />
-              {company.address}<br />
-              Trade licence {company.tradeLicence} · BIN {company.bin}<br />
-              {company.email} · {company.phone}
+              {invoiceCompanyLines(company, vat !== null).map((line) => <span key={line}>{line}<br /></span>)}
             </div>
           </div>
           <div className="inv-doc">
@@ -122,7 +124,7 @@ export function InvoiceSheet({ invoice: inv, grandTotal }: { invoice: InvoiceDoc
             {inv.discount > 0 && <div className="inv-row2">Discount<b style={{ color: "#16a34a" }}><Tk n={-inv.discount} /></b></div>}
             <div className="inv-row2">Delivery · {zoneLabel(inv.zone)}<b><Tk n={inv.delivery} /></b></div>
             <div className="inv-grand"><span>{inv.status === "paid" ? "Total paid" : "Total due"}</span><b data-grand><Tk n={shown} /></b></div>
-            <div className="inv-vat">All prices include VAT where applicable</div>
+            {vat !== null && <div className="inv-row2">Includes VAT ({vatPercent(vat)}%)<b><Tk n={vatIncluded(inv.total, vat)} /></b></div>}
           </div>
         </div>
 
@@ -137,8 +139,8 @@ export function InvoiceSheet({ invoice: inv, grandTotal }: { invoice: InvoiceDoc
             </ol>
           </div>
           <div className="inv-sign">
-            <div className={`inv-sig ${signatureFont.className}`}>Freya Trading</div>
-            <div className="inv-line">Authorised by {company.legalName}</div>
+            <div className={`inv-sig ${signatureFont.className}`}>{company.name}</div>
+            <div className="inv-line">Authorised by {company.legal_name || company.name}</div>
           </div>
         </div>
       </div>

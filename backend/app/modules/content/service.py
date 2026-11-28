@@ -9,6 +9,8 @@ from datetime import UTC, datetime
 from typing import Any
 
 from app.core.cache import remember
+from app.core.company import fill, get_company
+from app.core.config import get_settings
 from app.core.storage_urls import public_url
 from app.modules.catalog.service import CatalogService
 from app.modules.content.exceptions import PageNotFound
@@ -20,6 +22,7 @@ from app.modules.content.schemas import (
     HomeOut,
     HomeSectionOut,
     PageOut,
+    SiteInfoOut,
 )
 from app.modules.promotions.service import PromotionsService
 
@@ -57,11 +60,35 @@ class ContentService:
             page = await self.repo.get_page(slug)
             if page is None:
                 raise PageNotFound(slug)
+            # company details are put in when the page is read, never stored in it
             return PageOut(
-                slug=page.slug, title=page.title, body=page.body, updated_at=page.updated_at
+                slug=page.slug,
+                title=fill(page.title),
+                body=fill(page.body),
+                updated_at=page.updated_at,
             )
 
         return await remember(f"{CACHE_PREFIX}page:{slug}", CACHE_TTL, build, PageOut)
+
+    def site_info(self) -> SiteInfoOut:
+        company = get_company()
+        return SiteInfoOut(
+            name=company.name,
+            legal_name=company.COMPANY_LEGAL_NAME,
+            address=company.COMPANY_ADDRESS,
+            hotline=company.COMPANY_HOTLINE,
+            whatsapp=company.COMPANY_WHATSAPP,
+            support_email=company.COMPANY_SUPPORT_EMAIL,
+            seller_email=company.COMPANY_SELLER_EMAIL,
+            privacy_email=company.COMPANY_PRIVACY_EMAIL,
+            dbid=company.COMPANY_DBID,
+            trade_licence=company.COMPANY_TRADE_LICENCE,
+            tin=company.COMPANY_TIN,
+            bin=company.COMPANY_BIN if company.VAT_ENABLED else "",
+            vat_enabled=company.VAT_ENABLED,
+            vat_rate_bps=company.VAT_RATE_BPS,
+            website=get_settings().site_domain,
+        )
 
     async def current_flash_sale(self) -> FlashSaleCurrent | None:
         sale = await self.promotions.current_flash_sale()

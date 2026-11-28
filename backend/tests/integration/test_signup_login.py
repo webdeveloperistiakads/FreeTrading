@@ -34,7 +34,8 @@ async def test_sign_up_with_a_code_then_log_in_with_a_code_and_with_a_password(
     # 1. Ask for a signup code. The SMS has the exact agreed text and no link.
     code = await get_code(db_client, sms_outbox, "signup")
     assert (
-        sms_outbox[-1][1] == f"Your Freya code is {code}. It expires in 5 minutes. Never share it."
+        sms_outbox[-1][1]
+        == f"Your Freya Trading code is {code}. It expires in 5 minutes. Never share it."
     )
     assert "http" not in sms_outbox[-1][1]
 

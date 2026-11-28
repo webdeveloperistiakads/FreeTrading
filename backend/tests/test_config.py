@@ -1,6 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
+from app.core.company import CompanySettings
 from app.core.config import Settings
 from tests.factories.settings import GATEWAY
 
@@ -61,7 +62,7 @@ def test_env_example_loads_and_names_only_known_settings() -> None:
         for line in example.read_text(encoding="utf-8").splitlines()
         if line and not line.startswith("#")
     }
-    assert keys <= set(Settings.model_fields)
+    assert keys <= set(Settings.model_fields) | set(CompanySettings.model_fields)
     Settings(_env_file=example)
 
 
@@ -75,7 +76,8 @@ def test_the_production_example_names_known_settings_and_loads_once_filled() -> 
         if line and not line.startswith("#")
     }
     only_for_containers = {"API_IMAGE", "WORKER_IMAGE", "WEB_CONCURRENCY", "CELERY_CONCURRENCY"}
-    assert keys - only_for_containers <= set(Settings.model_fields)
+    known = set(Settings.model_fields) | set(CompanySettings.model_fields)
+    assert keys - only_for_containers <= known
     with pytest.raises(ValidationError):
         Settings(_env_file=example)  # the placeholder secret is refused
     for env in ("staging", "production"):
@@ -92,7 +94,6 @@ def test_site_url_is_the_one_place_for_the_domain() -> None:
     settings = Settings(SITE_URL="https://www.example.org/", EMAIL_FROM="")
     assert settings.SITE_URL == "https://www.example.org"
     assert settings.site_domain == "example.org"
-    assert settings.support_email == "support@example.org"
     assert settings.email_from == "no-reply@example.org"
     assert settings.site_link("/track") == "https://www.example.org/track"
     assert Settings(EMAIL_FROM="shop@example.org").email_from == "shop@example.org"

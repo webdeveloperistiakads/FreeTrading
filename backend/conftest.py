@@ -28,6 +28,7 @@ import app.core.idempotency  # noqa: F401  (registers the idempotency_keys table
 import app.modules
 from app.api.deps import get_db
 from app.core import events
+from app.core.company import CompanySettings, get_company
 from app.core.config import get_settings
 from app.core.database import Base
 from app.core.permissions import Role
@@ -97,6 +98,16 @@ def sms_outbox(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str]]:
         send_sms, "delay", lambda phone, text, template="other": outbox.append((phone, text))
     )
     return outbox
+
+
+@pytest.fixture(autouse=True)
+def company_defaults(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Company details start empty in every test, whatever the developer's .env says. A test sets
+    them with monkeypatch.setenv and get_company.cache_clear()."""
+    monkeypatch.setitem(CompanySettings.model_config, "env_file", None)
+    get_company.cache_clear()
+    yield
+    get_company.cache_clear()
 
 
 @pytest.fixture(autouse=True)

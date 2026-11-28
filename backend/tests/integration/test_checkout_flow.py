@@ -160,7 +160,7 @@ async def test_the_first_real_order(
         # the SMS the fake provider would send
         assert (
             "+8801712345678",
-            f"Freya: order {number} placed. Total Tk 1,900, cash on delivery. "
+            f"Freya Trading: order {number} placed. Total Tk 1,900, cash on delivery. "
             f"Track: {get_settings().site_link('/track')}",
         ) in sms_outbox
 

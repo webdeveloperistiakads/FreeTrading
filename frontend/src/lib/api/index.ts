@@ -14,6 +14,8 @@ import { photo } from "@/lib/photos";
 import { districts } from "@/mock/districts";
 import { ApiError, apiEnabled } from "./client";
 import { orFallback } from "./fallback";
+import { getSiteInfo } from "./site-info";
+import { fillCompany } from "@/lib/company";
 import { listOrders } from "./orders";
 import { fetchDistricts } from "./locations";
 import { fetchSellerPlans, fetchShopCards, fetchCategories, fetchFooterPage, fetchHome, fetchPopular, fetchProduct, fetchProducts, fetchProductsByIds, fetchSlugs, fetchSuggestions, isApiId } from "./catalog";
@@ -314,6 +316,12 @@ export async function getAllSlugs() {
 
 /** The text of one footer page from the backend, or the built-in text when the API is off or cannot be reached. */
 export async function getFooterPage<T>(slug: string, fallback: T): Promise<T> {
+  // company tokens are filled here too: the built-in text has them, and the backend's answer already is filled
+  const info = await getSiteInfo();
+  return fillCompany(await footerPageText(slug, fallback), info);
+}
+
+async function footerPageText<T>(slug: string, fallback: T): Promise<T> {
   if (!apiEnabled) return fallback;
   try {
     return (await fetchFooterPage<T>(slug)) ?? fallback;

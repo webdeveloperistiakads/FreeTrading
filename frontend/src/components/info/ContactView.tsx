@@ -8,7 +8,8 @@ import { Link } from "@/lib/view-transitions";
 import { ChoiceChips, FileDrop, FormActions, FormCard, FormGrid, FormSuccess, PhoneInput, SubmitButton, TextArea, TextInput, useFormKit, Button } from "@/components/forms";
 import { OfficeMap } from "@/components/contact/OfficeMap";
 import { contact as c } from "@/lib/content/footer-pages";
-import { digitsOf, isReal, siteInfo } from "@/lib/content/site";
+import { useSiteInfo } from "@/components/site-info";
+import { fillCompany, telHref, whatsappHref } from "@/lib/company";
 import { bdPhone, message, name, optionalOrderId } from "@/lib/validation";
 import { openChat } from "./client";
 import { openTicket, uploadTicketPhoto } from "@/lib/api/support";
@@ -19,18 +20,17 @@ const icons: Record<string, Icon> = { Package, Truck, Receipt, CreditCard, Store
 function Channels() {
   const card = "i-tile hov flex flex-col text-left";
   const [chat, hotline, wa, mail] = c.ways;
-  const tel = isReal(siteInfo.hotline) ? `tel:${siteInfo.hotline}` : "#";
-  const waHref = isReal(siteInfo.whatsapp) ? `https://wa.me/${digitsOf(siteInfo.whatsapp)}` : "#";
-  const mailHref = isReal(siteInfo.supportEmail) ? `mailto:${siteInfo.supportEmail}` : "#";
+  const info = useSiteInfo();
+  const say = (text: string) => fillCompany(text, info);
   const head = (icon: React.ReactNode, tone: string) => <span className={`i-ico ${tone}`}>{icon}</span>;
   return (
     <section className="grid gap-4">
       <h2 className="i-h2">{c.waysHeading}</h2>
       <div className="i-grid i-g4">
         <button type="button" className={card} onClick={openChat}>{head(<ChatCircleDots size="1.3125rem" aria-hidden="true" />, "")}<h3>{chat!.title}</h3><p>{chat!.text}</p></button>
-        <a className={card} href={tel}>{head(<Phone size="1.3125rem" aria-hidden="true" />, "blue")}<h3>{hotline!.title}</h3><p>{hotline!.text}</p></a>
-        <a className={card} href={waHref} target="_blank" rel="noopener noreferrer">{head(<WhatsappLogo size="1.3125rem" aria-hidden="true" />, "green")}<h3>{wa!.title}</h3><p>{wa!.text}</p></a>
-        <a className={card} href={mailHref}>{head(<EnvelopeSimple size="1.3125rem" aria-hidden="true" />, "neutral")}<h3>{mail!.title}</h3><p>{mail!.text}</p></a>
+        {info.hotline && <a className={card} href={telHref(info.hotline)}>{head(<Phone size="1.3125rem" aria-hidden="true" />, "blue")}<h3>{hotline!.title}</h3><p>{say(hotline!.text!)}</p></a>}
+        {info.whatsapp && <a className={card} href={whatsappHref(info.whatsapp)} target="_blank" rel="noopener noreferrer">{head(<WhatsappLogo size="1.3125rem" aria-hidden="true" />, "green")}<h3>{wa!.title}</h3><p>{say(wa!.text!)}</p></a>}
+        {info.support_email && <a className={card} href={`mailto:${info.support_email}`}>{head(<EnvelopeSimple size="1.3125rem" aria-hidden="true" />, "neutral")}<h3>{mail!.title}</h3><p>{say(mail!.text!)}</p></a>}
       </div>
     </section>
   );
@@ -136,7 +136,8 @@ function ContactForm() {
 
 function Office() {
   const o = c.office;
-  const [name, address, hours, note] = o.lines;
+  const [, , hours, note] = o.lines;
+  const info = useSiteInfo();
   const row = (Ico: Icon, label: string, value: string) => (
     <li className="flex items-start gap-3">
       <span className="i-ico !size-10 !rounded-[0.7rem]"><Ico size="1.15rem" aria-hidden="true" /></span>
@@ -146,15 +147,15 @@ function Office() {
   return (
     <section className="i-card grid content-start gap-4 !p-5 sm:!p-6">
       <h2 className="i-h2">{o.heading}</h2>
-      <b className="-mb-2 text-[1.05rem]">{name}</b>
+      <b className="-mb-2 text-[1.05rem]">{info.name}</b>
       <ul className="grid gap-3.5">
-        {row(MapPin, o.labels.address, address!)}
+        {info.address && row(MapPin, o.labels.address, info.address)}
         {row(Clock, o.labels.hours, hours!.replace("Opening hours: ", ""))}
-        {row(Phone, o.labels.phone, siteInfo.hotline)}
-        {row(EnvelopeSimple, o.labels.email, siteInfo.supportEmail)}
+        {info.hotline && row(Phone, o.labels.phone, info.hotline)}
+        {info.support_email && row(EnvelopeSimple, o.labels.email, info.support_email)}
       </ul>
       <p className="text-[0.82rem] text-muted">{note}</p>
-      <OfficeMap />
+      {info.address && <OfficeMap />}
     </section>
   );
 }

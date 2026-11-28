@@ -3466,15 +3466,15 @@
      },
      {
       "title": "Hotline",
-      "text": "+8801338-433223. Call during opening hours."
+      "text": "{COMPANY_HOTLINE}. Call during opening hours."
      },
      {
       "title": "WhatsApp",
-      "text": "[WHATSAPP NUMBER]. Message us any time; we reply in opening hours."
+      "text": "{COMPANY_WHATSAPP}. Message us any time; we reply in opening hours."
      },
      {
       "title": "Email",
-      "text": "webdeveloperistiakads@gmail.com. We reply within 24 hours."
+      "text": "{COMPANY_SUPPORT_EMAIL}. We reply within 24 hours."
      }
     ],
     "form": {
@@ -3513,7 +3513,7 @@
       }
      ],
      "order": "Order ID",
-     "orderPh": "FT-24A7K9",
+     "orderPh": "FT-261109-0042",
      "orderHint": "Find it in My orders or your SMS",
      "reply": "Preferred reply",
      "replies": [
@@ -3534,8 +3534,11 @@
      "messagePh": "Tell us what happened. Add the product name and date if you can.",
      "attach": "Attach a photo",
      "attachTitle": "Drop a photo here or browse",
-     "attachSub": "JPG, PNG or WEBP · up to 5 MB",
+     "attachSub": "JPG or PNG · up to 5 MB",
      "attachBrowse": "Browse",
+     "attachLogin": "Log in to add a photo.",
+     "email": "Email address",
+     "emailPh": "you@example.com",
      "privacy": "Your details are private. We never share your number.",
      "button": "Send message",
      "sending": "Sending…",
@@ -3544,11 +3547,12 @@
      "again": "Send another message",
      "toHelp": "Go to Help centre",
      "errors": {
+      "email": "Enter an email address for the reply",
       "name": "Please enter your name",
       "phone": "Enter an 11 digit number starting with 01",
       "topic": "Please choose a topic",
       "message": "Please write at least 20 characters",
-      "order": "Order IDs look like FT-24A7K9"
+      "order": "Order IDs look like FT-261109-0042"
      }
     },
     "office": {
@@ -3560,8 +3564,8 @@
       "email": "Email"
      },
      "lines": [
-      "Freya Trading",
-      "Road - 6/A, Sector - 04, Uttara, Dhaka - 1230, Bangladesh",
+      "{COMPANY_NAME}",
+      "{COMPANY_ADDRESS}",
       "Opening hours: Saturday to Thursday, 9 AM to 10 PM. Friday, 3 PM to 10 PM.",
       "Please contact us before visiting. We do not keep products at the office."
      ]
@@ -3702,8 +3706,8 @@
      "text": "Our team is here Saturday to Thursday 9 AM to 10 PM, and Friday 3 PM to 10 PM.",
      "buttons": [
       {
-       "label": "Call +8801338-433223",
-       "href": "tel:+8801338-433223",
+       "label": "Call {COMPANY_HOTLINE}",
+       "href": "tel:{COMPANY_HOTLINE}",
        "primary": false
       },
       {
@@ -4039,7 +4043,7 @@
       "title": "How long we keep it",
       "blocks": [
        {
-        "p": "We keep order records for 5 years for tax and legal reasons. Prescriptions are kept for 1 year. Other data is deleted when you delete your account."
+        "p": "We keep order records for 5 years for tax and legal reasons. Prescription files are deleted 2 years after the prescription expires. Other data is deleted when you delete your account."
        }
       ]
      },
@@ -4062,7 +4066,10 @@
       "title": "Contact",
       "blocks": [
        {
-        "p": "Questions about privacy? Email [PRIVACY EMAIL] or write to Freya Trading, Road - 6/A, Sector - 04, Uttara, Dhaka - 1230, Bangladesh. We reply within 7 days."
+        "p": "Questions about privacy? Email {COMPANY_PRIVACY_EMAIL}. We reply within 7 days."
+       },
+       {
+        "p": "You can also write to {COMPANY_NAME}, {COMPANY_ADDRESS}."
        }
       ]
      }
@@ -4731,7 +4738,13 @@
       "title": "Who we are",
       "blocks": [
        {
-        "p": "Freya Trading (\"we\", \"us\") runs the website {SITE_DOMAIN} and its apps. We are a registered e-commerce business in Bangladesh (DBID: [DBID NUMBER]). We are a marketplace: independent verified sellers list and sell their products, and we help with orders, delivery and support."
+        "p": "Freya Trading (\"we\", \"us\") runs the website {SITE_DOMAIN} and its apps."
+       },
+       {
+        "p": "We are a registered e-commerce business in Bangladesh (DBID: {COMPANY_DBID})."
+       },
+       {
+        "p": "We are a marketplace: independent verified sellers list and sell their products, and we help with orders, delivery and support."
        },
        {
         "p": "By using the website or placing an order, you agree to these terms."
@@ -4833,7 +4846,10 @@
         "p": "We may update these terms. The date at the top shows the latest version. If a change is important, we will tell you on the website or by SMS."
        },
        {
-        "p": "Questions? Contact us at webdeveloperistiakads@gmail.com or call +8801338-433223."
+        "p": "Questions? Email us at {COMPANY_SUPPORT_EMAIL}."
+       },
+       {
+        "p": "You can also call {COMPANY_HOTLINE}."
        }
       ]
      }

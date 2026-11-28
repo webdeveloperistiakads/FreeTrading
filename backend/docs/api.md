@@ -113,7 +113,8 @@ a product, its stock, its pictures or the flash sale change. Money is integer po
 | `GET /brands` | All brands with product counts. |
 | `GET /home` | Hero banners, strip banners, the running flash sale (with its products), category tiles and the home sections with products, in ONE answer. |
 | `GET /flash-sales/current` | The running sale (`ends_at`, `up_to_percent`, products with `flash.sold/left/max_per_order`). 404 `no_flash_sale`. |
-| `GET /pages/{slug}` | A footer page (`help`, `how-to-buy`, `seller/login` ...), the text as JSON blocks. 404 `page_not_found`. |
+| `GET /pages/{slug}` | A footer page (`help`, `how-to-buy`, `seller/login` ...), the text as JSON blocks. Company tokens such as `{COMPANY_HOTLINE}` are filled in; a line whose value is empty is left out. 404 `page_not_found`. |
+| `GET /site-info` | Public. Company name, contacts, registration numbers (empty = hide), `vat_enabled`, `vat_rate_bps`; `bin` only with VAT on. |
 | `GET /search` | `q` (typos and synonyms are handled), `category`, `brand`, `min_price`, `max_price`, `rating`, `in_stock`, `is_medicine`, `seller`, `return_days`, `sort` = `relevance` `popular` `newest` `price_asc` `price_desc` `rating`, `page`, `limit`. Answer `{ items, total, page, pages, query }`. 30 requests per 10 seconds per IP (429). |
 | `GET /search/suggest?q=` | Search as you type: at most 8 entries in total, products (image and price) first, then matching categories and brands. |
 
@@ -306,7 +307,7 @@ change of mind or size it is also never longer than the product's own return day
 
 ## All endpoints by module
 
-232 endpoints. `tests/security/test_route_auth.py` holds the short list of public ones; every
+233 endpoints. `tests/security/test_route_auth.py` holds the short list of public ones; every
 other one answers 401 to a visitor.
 
 ### admin (7)
@@ -391,9 +392,10 @@ other one answers 401 to a visitor.
 - `POST /api/v1/checkout/quote`
 - `POST /api/v1/checkout/place`
 
-### content (14)
+### content (15)
 
 - `GET /api/v1/home`
+- `GET /api/v1/site-info`
 - `GET /api/v1/pages/{slug:path}`
 - `GET /api/v1/flash-sales/current`
 - `GET /api/v1/admin/pages`

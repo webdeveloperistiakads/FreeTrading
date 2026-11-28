@@ -6,6 +6,7 @@ import { ArrowClockwise, Printer, DownloadSimple } from "@/components/ui/icons";
 import { InvoiceSheet } from "@/components/invoice/InvoiceSheet";
 import { downloadInvoicePdf } from "@/lib/invoice/download";
 import { useToast } from "@/components/ui/overlays";
+import { useSiteInfo } from "@/components/site-info";
 import type { InvoiceDocument } from "@/lib/invoice/model";
 import "./invoice.css";
 
@@ -18,6 +19,7 @@ import "./invoice.css";
 export function InvoiceActions({ invoice, size = "md", onDownload }: { invoice: InvoiceDocument; size?: "md" | "sm"; onDownload?: () => Promise<void> }) {
   const [printing, setPrinting] = useState(false);
   const [busy, setBusy] = useState(false);
+  const company = useSiteInfo();
 
   useEffect(() => {
     if (!printing) return;
@@ -40,7 +42,7 @@ export function InvoiceActions({ invoice, size = "md", onDownload }: { invoice: 
     setBusy(true);
     try {
       // A real order downloads the PDF the server made.
-      await (onDownload ? onDownload() : downloadInvoicePdf(invoice));
+      await (onDownload ? onDownload() : downloadInvoicePdf(invoice, company));
     } catch (e) {
       console.error(e);
       useToast.getState().push("Could not create the PDF. Please try again.", "error");

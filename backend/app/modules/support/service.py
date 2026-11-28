@@ -10,6 +10,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 from app.core import events
+from app.core.company import get_company
 from app.core.config import get_settings
 from app.core.pagination import CursorPage, decode_keyset, encode_keyset
 from app.core.permissions import Role
@@ -236,12 +237,24 @@ class SupportService:
         """Email when the person asked for it and gave an address, otherwise SMS."""
         site = get_settings()
         where = f" Reply here: {site.site_link('/account/support')}" if ticket.user_id else ""
+        company = get_company()
+        # the company's own contacts, each only when it is set
+        signature = "\n".join(
+            line
+            for line in (
+                company.name,
+                company.COMPANY_HOTLINE,
+                company.COMPANY_SUPPORT_EMAIL,
+                company.COMPANY_ADDRESS,
+            )
+            if line
+        )
         if ticket.reply_by == "email" and ticket.email:
             payload = {
                 "channel": "email",
                 "to": ticket.email,
-                "subject": f"Freya ticket {ticket.number}",
-                "text": f"{body}\n\nTicket {ticket.number}.{where}",
+                "subject": f"{company.name} ticket {ticket.number}",
+                "text": f"{body}\n\nTicket {ticket.number}.{where}\n\n{signature}",
             }
         else:
             short = body if len(body) <= SMS_PART else f"{body[: SMS_PART - 3]}..."
@@ -249,7 +262,7 @@ class SupportService:
                 "channel": "sms",
                 "to": ticket.phone,
                 "subject": "",
-                "text": f"Freya {ticket.number}: {short}{where}",
+                "text": f"{company.name} {ticket.number}: {short}{where}",
             }
         await events.publish(TICKET_ANSWERED, payload)
 
@@ -290,7 +303,7 @@ class SupportService:
         out = []
         for m in rows:
             if m.author_type == "staff":
-                author = "Freya support"
+                author = f"{get_company().name} support"
             else:
                 author = names.get(m.author_id, ticket.name) if m.author_id else ticket.name
             out.append(

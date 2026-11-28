@@ -18,7 +18,7 @@
 </style>
 </head>
 <body>
-  <div class="box top">Freya Trading <span>{{ courier }}</span></div>
+  <div class="box top">{{ company_name }} <span>{{ courier }}</span></div>
   <div class="box">
     <svg viewBox="0 0 {{ bar_width }} 1" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
       {% for x, w in bars %}<rect x="{{ x }}" y="0" width="{{ w }}" height="1" fill="#000"/>{% endfor %}

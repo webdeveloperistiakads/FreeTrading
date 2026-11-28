@@ -12,6 +12,26 @@ from pydantic import AwareDatetime, BaseModel, Field, StringConstraints
 from app.modules.catalog.schemas import CategoryOut, ProductCard
 
 
+class SiteInfoOut(BaseModel):
+    """Who runs the site. An empty text means: do not show that line."""
+
+    name: str
+    legal_name: str
+    address: str
+    hotline: str
+    whatsapp: str
+    support_email: str
+    seller_email: str
+    privacy_email: str
+    dbid: str
+    trade_licence: str
+    tin: str
+    bin: str  # empty unless VAT is on
+    vat_enabled: bool
+    vat_rate_bps: int
+    website: str
+
+
 class PageOut(BaseModel):
     slug: str
     title: str

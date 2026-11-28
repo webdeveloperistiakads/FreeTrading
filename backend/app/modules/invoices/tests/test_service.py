@@ -84,7 +84,7 @@ async def test_the_pdf_is_built_once_and_again_after_a_change(
     key = await orders.build_invoice(order_id)
     assert await orders.build_invoice(order_id) == key and len(fake_pdf) == 1
     html = fake_pdf[0]
-    assert "Steel kettle" in html and "Freya Trading Ltd." in html
+    assert "Steel kettle" in html and "Authorised by Freya Trading" in html
     assert "font-family: Signature" in html and "data:font/woff;base64," in html
     await build_invoices_service(db_session).update_totals(order_id, {"total_poisha": 1})
     assert await orders.build_invoice(order_id) != key and len(fake_pdf) == 2

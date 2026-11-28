@@ -14,26 +14,31 @@ import logging
 from typing import Any
 
 from app.core import events
+from app.core.company import get_company
 from app.core.config import get_settings
+from app.integrations.sms.parts import sms_parts
 from app.modules.orders.service import MONEY_MOVES, ORDER_CHANGED, ORDER_PLACED
 from app.workers.tasks.invoices import build_invoice_pdf
 from app.workers.tasks.sms import send_sms
 
 logger = logging.getLogger("freya.orders")
 
-ORDER_SMS = "Freya: order {number} placed. Total {total}, cash on delivery. Track: {track}"
+ORDER_SMS = "{company}: order {number} placed. Total {total}, cash on delivery. Track: {track}"
 
 
 async def text_customer(payload: dict[str, Any]) -> None:
-    send_sms.delay(
-        payload["phone"],
-        ORDER_SMS.format(
-            number=payload["number"],
-            total=payload["total_display"],
-            track=get_settings().site_link("/track"),
-        ),
-        "order_placed",
+    company = get_company()
+    text = ORDER_SMS.format(
+        company=company.name,
+        number=payload["number"],
+        total=payload["total_display"],
+        track=get_settings().site_link("/track"),
     )
+    if company.COMPANY_HOTLINE:
+        with_help = f"{text} Help: {company.COMPANY_HOTLINE}"
+        if sms_parts(with_help) == 1:  # never pay for a second part for it
+            text = with_help
+    send_sms.delay(payload["phone"], text, "order_placed")
 
 
 async def queue_invoice(payload: dict[str, Any]) -> None:
@@ -41,12 +46,12 @@ async def queue_invoice(payload: dict[str, Any]) -> None:
 
 
 STATUS_SMS = {
-    "confirmed": "Freya: your order {number} is confirmed by the shop. Track: {track}",
-    "handed_to_courier": "Freya: your order {number} is with {courier}, tracking code {code}. "
+    "confirmed": "{company}: your order {number} is confirmed by the shop. Track: {track}",
+    "handed_to_courier": "{company}: your order {number} is with {courier}, tracking code {code}. "
     "Track: {track}",
-    "out_for_delivery": "Freya: your order {number} is out for delivery. "
+    "out_for_delivery": "{company}: your order {number} is out for delivery. "
     "Please keep {amount} cash ready.",
-    "delivered": "Freya: your order {number} was delivered. Thank you for shopping with us.",
+    "delivered": "{company}: your order {number} was delivered. Thank you for shopping with us.",
 }
 
 
@@ -59,6 +64,7 @@ async def text_status(payload: dict[str, Any]) -> None:
         send_sms.delay(
             payload["phone"],
             text.format(
+                company=get_company().name,
                 number=parcel["number"],
                 courier=parcel["courier_name"] or "the courier"
                 if parcel["courier_name"]

@@ -1,5 +1,5 @@
 /**
- * Client-supplied placeholders. Keep every unconfirmed value here and never invent one.
+ * Client-supplied placeholders (company contacts are not here: they come from the backend, see lib/company.ts). Keep every unconfirmed value here and never invent one.
  * Replace the bracketed strings when the client confirms the real values.
  */
 import { SITE_DOMAIN, SITE_URL } from "./site-url";
@@ -8,13 +8,9 @@ export const placeholders = {
   campaignDates: "[CAMPAIGN DATES]",
   freeDeliveryAmount: "[AMOUNT]",
   planPrice: "[PLAN PRICE]",
-  hotline: "+8801338-433223",
-  whatsapp: "[WHATSAPP NUMBER]",
   facebookUrl: "[FACEBOOK URL]",
   instagramUrl: "[INSTAGRAM URL]",
   youtubeUrl: "[YOUTUBE URL]",
-  supportEmail: "webdeveloperistiakads@gmail.com",
-  dbid: "[DBID NUMBER]",
   warrantyTerms: "[WARRANTY TERMS]",
   riderPhone: "[RIDER PHONE]",
 } as const;

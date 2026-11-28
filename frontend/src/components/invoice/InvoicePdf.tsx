@@ -1,6 +1,6 @@
 /* Vector PDF of an invoice (A4, portrait). Loaded lazily by lib/invoice/download.ts, never in the page bundle. */
 import { Circle, Document, Ellipse, Font, Page, Path, Rect, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
-import { company } from "@/config/company";
+import { invoiceCompanyLines, vatIncluded, vatPercent, type SiteInfo } from "@/lib/company";
 import { amountInWords } from "@/lib/invoice/amountInWords";
 import { code128 } from "@/lib/invoice/barcode";
 import { fmtNum, formatPhone, invoiceDateLabel, statusLabel, zoneLabel, type InvoiceDocument } from "@/lib/invoice/model";
@@ -96,13 +96,15 @@ function PdfBarcode({ value, width = 120, height = 24 }: { value: string; width?
   );
 }
 
-export function InvoicePdf({ invoice: inv }: { invoice: InvoiceDocument }) {
+export function InvoicePdf({ invoice: inv, company }: { invoice: InvoiceDocument; company: SiteInfo }) {
+  const vat = inv.vatRateBps ?? null;
+  const [firstWord, ...otherWords] = company.name.split(" ");
   const phone = formatPhone(inv.customer.phone);
   const stampColor = inv.status === "paid" ? "#16A34A" : "#D97706";
   const statusColor = inv.status === "paid" ? "#15803D" : inv.status === "cancelled" ? MUTED : "#B45309";
   const col = { no: 22, qty: 30, unit: 62, disc: 58, amt: 68 };
   return (
-    <Document title={`Invoice ${inv.invoiceNo}`} author={company.legalName} subject={`Order ${inv.orderNo}`}>
+    <Document title={`Invoice ${inv.invoiceNo}`} author={company.legal_name || company.name} subject={`Order ${inv.orderNo}`}>
       <Page size="A4" style={s.page}>
         <View style={s.band}>
           <View style={{ width: "70%", backgroundColor: INK }} />
@@ -113,10 +115,10 @@ export function InvoicePdf({ invoice: inv }: { invoice: InvoiceDocument }) {
             <View>
               <View style={{ flexDirection: "row", alignItems: "center" }}>
                 <PdfLogoMark size={34} />
-                <Text style={s.name}><Text style={{ color: "#F86B1B" }}>Freya</Text> Trading</Text>
+                <Text style={s.name}><Text style={{ color: "#F86B1B" }}>{firstWord}</Text> {otherWords.join(" ")}</Text>
               </View>
               <Text style={s.legal}>
-                {company.legalName}{"\n"}{company.address}{"\n"}Trade licence {company.tradeLicence} · BIN {company.bin}{"\n"}{company.email} · {company.phone}
+                {invoiceCompanyLines(company, vat !== null).join("\n")}
               </Text>
             </View>
             <View>
@@ -190,7 +192,7 @@ export function InvoicePdf({ invoice: inv }: { invoice: InvoiceDocument }) {
                 <Text style={{ fontSize: 7.6, letterSpacing: 1.1, fontWeight: 800, color: INK }}>{inv.status === "paid" ? "TOTAL PAID" : "TOTAL DUE"}</Text>
                 <Tk n={inv.total} bold color={INK} size={18} />
               </View>
-              <Text style={{ fontSize: 7.2, color: "#9CA3AF", textAlign: "right", marginTop: 9 }}>All prices include VAT where applicable</Text>
+              {vat !== null && <View style={[s.kv, { marginTop: 9 }]}><Text>Includes VAT ({vatPercent(vat)}%)</Text><Tk n={vatIncluded(inv.total, vat)} color={INK} /></View>}
             </View>
           </View>
 
@@ -204,9 +206,9 @@ export function InvoicePdf({ invoice: inv }: { invoice: InvoiceDocument }) {
               </Text>
             </View>
             <View style={{ width: 160, alignItems: "center", justifyContent: "flex-end" }}>
-              <View style={{ height: 46, justifyContent: "center", marginBottom: 6 }}><Text style={{ fontFamily: "Signature", fontSize: 30, lineHeight: 1, color: "#1B2A4A", transform: "rotate(-4deg)" }}>Freya Trading</Text></View>
+              <View style={{ height: 46, justifyContent: "center", marginBottom: 6 }}><Text style={{ fontFamily: "Signature", fontSize: 30, lineHeight: 1, color: "#1B2A4A", transform: "rotate(-4deg)" }}>{company.name}</Text></View>
               <View style={{ borderTopWidth: 1, borderTopColor: INK, paddingTop: 4, width: "100%" }}>
-                <Text style={{ textAlign: "center", fontSize: 7.4, color: "#4B5563" }}>Authorised by {company.legalName}</Text>
+                <Text style={{ textAlign: "center", fontSize: 7.4, color: "#4B5563" }}>Authorised by {company.legal_name || company.name}</Text>
               </View>
             </View>
           </View>

@@ -14,6 +14,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from app.core import events
+from app.core.company import get_company
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.money import format_tk
@@ -556,10 +557,10 @@ class SellerAccountsService:
         words = {
             "active": "is approved. You can now publish products.",
             "rejected": f"was not approved. {reason or 'Check your documents and send them again.'}",
-            "suspended": "is suspended. Contact Freya support.",
+            "suspended": f"is suspended. Contact {get_company().name} support.",
         }
         await self.notify_shop(
-            shop.id, "shop_review", f"Freya: your shop {shop.name} {words[decision]}"
+            shop.id, "shop_review", f"{get_company().name}: your shop {shop.name} {words[decision]}"
         )
         await events.publish(SHOP_STATUS_CHANGED, {"seller_id": str(shop.id)})
 
@@ -584,7 +585,7 @@ class SellerAccountsService:
         await self.notify_shop(
             seller_id,
             "seller_new_order",
-            f"Freya: new order {number}, {format_tk(amount_poisha)} cash on delivery. "
+            f"{get_company().name}: new order {number}, {format_tk(amount_poisha)} cash on delivery. "
             f"Confirm it at {get_settings().site_link('/seller/orders')}",
         )
 

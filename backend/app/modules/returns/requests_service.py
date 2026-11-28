@@ -15,6 +15,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from app.core import events
+from app.core.company import get_company
 from app.core.config import get_settings
 from app.core.idempotency import with_idempotency_key
 from app.core.money import format_tk
@@ -217,7 +218,7 @@ class ReturnRequestsService:
         await self.accounts.notify_shop(
             request.seller_id,
             "seller_return_requested",
-            f"Freya: return {request.number} for order {first.seller_order_number}. Approve or "
+            f"{get_company().name}: return {request.number} for order {first.seller_order_number}. Approve or "
             f"reject it within {SELLER_HOURS} hours: "
             f"{get_settings().site_link('/seller/returns')}",
         )
@@ -446,7 +447,7 @@ class ReturnRequestsService:
         }
         return (
             parcel.recipient_phone,
-            f"Freya: your return {request.number} {words[request.status]}",
+            f"{get_company().name}: your return {request.number} {words[request.status]}",
         )
 
     async def _changed(self, request: ReturnRequest) -> None:

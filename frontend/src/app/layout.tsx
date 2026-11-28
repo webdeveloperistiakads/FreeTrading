@@ -11,6 +11,8 @@ import { OfflineGate } from "@/components/errors/OfflineGate";
 import { RouteProgress } from "@/components/ui/route-progress";
 import { NavMarkers } from "@/components/ui/nav-markers";
 import { site } from "@/config/site";
+import { SiteInfoProvider } from "@/components/site-info";
+import { getSiteInfo } from "@/lib/api/site-info";
 import "./globals.css";
 
 // One typeface for the whole site, exposed as --font-jakarta and set on <body> in globals.css.
@@ -48,7 +50,8 @@ export const metadata: Metadata = {
   openGraph: { siteName: site.name, type: "website", locale: "en_BD" },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const siteInfo = await getSiteInfo();
   return (
     <ViewTransitions>
     <html lang="en" data-theme="dark" className={`${jakarta.variable} ${taka.variable}`} suppressHydrationWarning>
@@ -60,13 +63,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <OfflineGate />
         <RouteProgress />
         <NavMarkers />
-        <ThemeProvider>
-          <AuthProvider>
-            {children}
-            <AuthGate />
-          </AuthProvider>
-          <Toaster />
-        </ThemeProvider>
+        <SiteInfoProvider value={siteInfo}>
+          <ThemeProvider>
+            <AuthProvider>
+              {children}
+              <AuthGate />
+            </AuthProvider>
+            <Toaster />
+          </ThemeProvider>
+        </SiteInfoProvider>
       </body>
     </html>
     </ViewTransitions>

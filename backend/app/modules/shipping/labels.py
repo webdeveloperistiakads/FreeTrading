@@ -8,6 +8,7 @@ from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
+from app.core.company import get_company
 from app.core.money import format_tk
 from app.modules.orders.schemas import ParcelForShipping
 from app.modules.sellers.schemas import PickupPoint
@@ -34,6 +35,7 @@ def label_html(
     bar_width: int,
 ) -> str:
     return _env.get_template("label.html").render(
+        company_name=get_company().name,
         courier=COURIER_LABELS.get(courier, courier),
         tracking=tracking,
         parcel=parcel,

@@ -39,6 +39,8 @@ export interface InvoiceDocument {
   total: number; // subtotal - discount + delivery
   estDelivery: string; // "24–26 Nov 2026"
   paymentMethod: "Cash on delivery";
+  /** VAT inside the total, when this invoice shows it (basis points). */
+  vatRateBps?: number | null;
   /** Prescription medicine in the order: the prescription was uploaded and is checked by a pharmacist. */
   prescription?: boolean;
 }

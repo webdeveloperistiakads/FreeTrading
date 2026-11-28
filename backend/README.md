@@ -40,6 +40,8 @@ uv sync
 uv run alembic upgrade head
 uv run python -m scripts.import_locations   # 8 divisions, 64 districts, all upazilas
 uv run python -m scripts.seed               # demo shops, 141 products, banners, flash sale, footer pages
+# only the footer pages, no demo data:  uv run python -m scripts.seed --pages-only
+# company details (invoice, footer, texts): the COMPANY_* settings in .env
 uv run uvicorn app.main:app --reload --port 8010   # same as: make run
 ```
 

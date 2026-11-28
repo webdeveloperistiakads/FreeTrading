@@ -51,7 +51,6 @@
   .grand td { border-top: 2px solid #15181d; padding-top: 10px; vertical-align: bottom; }
   .grand .l { font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; font-weight: 800; color: #15181d; }
   .grand .v { font-size: 23px; font-weight: 800; color: #15181d; text-align: right; white-space: nowrap; }
-  .vat { font-size: 9.5px; color: #9ca3af; text-align: right; }
   .terms { margin-top: 24px; border-top: 1px solid #eef0f2; page-break-inside: avoid; }
   .terms td { padding-top: 16px; }
   .terms ol { margin: 4px 0 0; padding-left: 15px; color: #4b5563; font-size: 10px; line-height: 1.7; }
@@ -84,14 +83,13 @@
                 <path d="M47 47 H66 L63 54 H58 V76 L50 72 V54 H47 Z" fill="#fff"/>
               </svg>
             </td>
-            <td class="word"><span>Freya</span> Trading</td>
+            <td class="word"><span>{{ company.first_word }}</span> {{ company.other_words }}</td>
           </tr>
         </table>
         <div class="legal">
-          {{ company.legal_name }}<br>
-          {{ company.address }}<br>
-          Trade licence {{ company.trade_licence }} · BIN {{ company.bin }}<br>
-          {{ company.email }} · {{ company.phone }}
+          {% for line in company.lines %}
+          {{ line }}<br>
+          {% endfor %}
         </div>
       </td>
       <td class="r">
@@ -114,7 +112,7 @@
     <tr>
       <td><span class="lab">Billed to</span><strong>{{ d.customer_name }}</strong><br>{{ phone }}<br>{{ d.address_line }}<br>{{ d.area }}, {{ d.district }}</td>
       <td><span class="lab">Ship to</span><strong>Same as billing</strong><br>Delivery area: {{ d.zone_label }}{% if d.note %}<br>Note: {{ d.note }}{% endif %}</td>
-      <td><span class="lab">Sold by</span><strong>{{ d.sellers[0] if d.sellers else "Freya Trading seller" }}{% if d.sellers|length > 1 %} + {{ d.sellers|length - 1 }} more{% endif %}</strong><br>{{ d.parcels }} parcel{{ "" if d.parcels == 1 else "s" }}</td>
+      <td><span class="lab">Sold by</span><strong>{{ d.sellers[0] if d.sellers else (company.name ~ " seller") }}{% if d.sellers|length > 1 %} + {{ d.sellers|length - 1 }} more{% endif %}</strong><br>{{ d.parcels }} parcel{{ "" if d.parcels == 1 else "s" }}</td>
     </tr>
   </table>
 
@@ -160,7 +158,11 @@
         <table class="grand">
           <tr><td class="l">{{ "Total paid" if d.status == "paid" else "Total due" }}</td><td class="v">{{ money(d.total_poisha) }}</td></tr>
         </table>
-        <div class="vat">All prices include VAT where applicable</div>
+        {% if vat %}
+        <table class="kv">
+          <tr><td>Includes VAT ({{ vat.percent }}%)</td><td class="v">{{ vat.amount }}</td></tr>
+        </table>
+        {% endif %}
       </td>
     </tr>
   </table>
@@ -176,8 +178,8 @@
         </ol>
       </td>
       <td style="width:190px; text-align:center; vertical-align:bottom">
-        <div class="sig">Freya Trading</div>
-        <div class="line">Authorised by {{ company.legal_name }}</div>
+        <div class="sig">{{ company.name }}</div>
+        <div class="line">Authorised by {{ company.signed_by }}</div>
       </td>
     </tr>
   </table>

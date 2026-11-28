@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteInfo } from "@/components/site-info";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Baby, CloudRain, Fire, FileText, Heartbeat, Info, Pill, ShieldCheck, Smiley, Thermometer, Drop, Truck, SquaresFour, Phone as PhoneIcon } from "@/components/ui/icons";
@@ -51,6 +52,7 @@ const sorts = [
 const types = ["All", "OTC", "Prescription (Rx)"] as const;
 
 export function MedicinePage() {
+  const { hotline } = useSiteInfo();
   const params = useSearchParams();
   const [q, setQ] = useState("");
   const [cond, setCond] = useState<Condition | "all">("all");
@@ -174,7 +176,7 @@ export function MedicinePage() {
         {[
           [ShieldCheck, "Licensed pharmacies", "Only DGDA-licensed partners sell medicine here."],
           [Pill, "100% genuine", "Sourced from the manufacturer or authorised distributor."],
-          [PhoneIcon, "Pharmacist support", "Questions about a medicine? Call 09612-345678."],
+          ...(hotline ? [[PhoneIcon, "Pharmacist support", `Questions about a medicine? Call ${hotline}.`]] : []),
           [Truck, "Cold-chain delivery", "Insulin and vaccines ship in insulated boxes."],
         ].map(([I, t, d]) => {
           const Icon = I as typeof Pill;

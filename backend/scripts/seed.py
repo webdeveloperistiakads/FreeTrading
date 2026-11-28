@@ -13,6 +13,7 @@ Phase: 3
 import asyncio
 import json
 import re
+import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -47,6 +48,28 @@ DOMAIN_MARK = "{SITE_DOMAIN}"
 def key_of(path: str | None) -> str | None:
     """/images/products/a.jpg -> images/products/a.jpg (the key under the storefront's public folder)."""
     return path.lstrip("/") if path else None
+
+
+async def load_pages(content: ContentService, pages: list[dict[str, Any]]) -> None:
+    """Write the footer pages. Company details stay as tokens: they are filled in when read."""
+    domain = get_settings().site_domain
+    for page in pages:
+        body = json.loads(json.dumps(page["body"]).replace(DOMAIN_MARK, domain))
+        await content.upsert_page(page["slug"], page["title"], body)
+
+
+async def run_pages(session: AsyncSession) -> int:
+    """Only the footer pages (--pages-only): safe on a real database that has no demo data.
+    It replaces edits made to these pages in the admin panel."""
+    data = json.loads(DATA.read_text(encoding="utf-8"))
+    content = ContentService(
+        ContentRepository(session),
+        build_catalog_service(session),
+        PromotionsService(PromotionsRepository(session)),
+    )
+    await load_pages(content, data["pages"])
+    await delete_prefix("content:")
+    return len(data["pages"])
 
 
 def description_html(about: list[str] | None) -> str:
@@ -298,10 +321,7 @@ async def run(session: AsyncSession, data: dict[str, Any] | None = None) -> dict
             },
         ]
     )
-    domain = get_settings().site_domain
-    for page in data["pages"]:
-        body = json.loads(json.dumps(page["body"]).replace(DOMAIN_MARK, domain))
-        await content.upsert_page(page["slug"], page["title"], body)
+    await load_pages(content, data["pages"])
 
     await delete_prefix("catalog:")
     await delete_prefix("content:")
@@ -315,11 +335,16 @@ async def run(session: AsyncSession, data: dict[str, Any] | None = None) -> dict
     }
 
 
-async def _main() -> None:
+async def _main(pages_only: bool = False) -> None:
     load_all_models()
     engine = create_async_engine(get_settings().DATABASE_URL, poolclass=NullPool)
     try:
         async with AsyncSession(engine, expire_on_commit=False) as session:
+            if pages_only:
+                count = await run_pages(session)
+                await session.commit()
+                print(f"Wrote {count} footer pages. Nothing else was touched.")
+                return
             summary = await run(session)
             await session.commit()
     finally:
@@ -332,7 +357,7 @@ async def _main() -> None:
 
 
 def main() -> None:
-    asyncio.run(_main())
+    asyncio.run(_main(pages_only="--pages-only" in sys.argv[1:]))
 
 
 if __name__ == "__main__":

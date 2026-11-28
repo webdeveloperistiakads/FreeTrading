@@ -42,11 +42,43 @@ The site cannot launch without the first one. Email and the courier sandbox test
 - [ ] Who is admin, support and pharmacist. Create them with `scripts.create_admin`.
 - [ ] Whether to sell medicine at launch: it needs your drug licence and a real pharmacist.
 
+## Company details (backend `.env`; the website reads them from the API)
+
+An empty value hides its line on the invoice, the footer, the footer pages, texts and emails.
+Restart the API and the worker after a change; the website follows within about a minute.
+
+| Setting | What to put | Filled |
+|---|---|---|
+| `COMPANY_NAME` | The name customers see (default `Freya Trading`). Keep it short: it starts every SMS | [ ] |
+| `COMPANY_LEGAL_NAME` | Registered name, printed on the invoice | [ ] |
+| `COMPANY_ADDRESS` | Office address (also shows the map on the contact page) | [ ] |
+| `COMPANY_HOTLINE` | Support phone | [ ] |
+| `COMPANY_WHATSAPP` | WhatsApp number | [ ] |
+| `COMPANY_SUPPORT_EMAIL` | Customer support email | [ ] |
+| `COMPANY_SELLER_EMAIL` | Seller support email | [ ] |
+| `COMPANY_PRIVACY_EMAIL` | Privacy questions email | [ ] |
+| `COMPANY_DBID` | Digital Business Identification number | [ ] |
+| `COMPANY_TRADE_LICENCE` | Trade licence number | [ ] |
+| `COMPANY_TIN` | Tax identification number | [ ] |
+| `COMPANY_BIN` | VAT registration number (optional; shown only with VAT on) | [ ] |
+| `VAT_ENABLED` | `true` only once your accountant says so | [ ] |
+| `VAT_RATE_BPS` | `1500` = 15 % | [ ] |
+
+Values that were written in the code before and are **no longer shown until you set them**: hotline
+`+8801338-433223`, a personal Gmail address as support email, and the office address
+`Road - 6/A, Sector - 04, Uttara, Dhaka - 1230, Bangladesh`. Check each before copying it. (The
+invoice also had a made-up legal name, address, licence, BIN and phone; do not reuse those.)
+
+- [ ] Ask the accountant: is VAT inside every price, including the delivery fee, as the invoice
+  computes it? Turning VAT on affects new invoices only; no order total changes.
+- [ ] Load the 14 footer pages on a new server: `uv run python -m scripts.seed --pages-only`
+  (writes only those pages, and replaces edits made to them in the admin panel). On a database
+  seeded earlier, run it once so old text is replaced.
+
 ## Check the words and the paper
 
-- [ ] Company legal name, address, phone, trade licence and tax numbers on the **invoice**.
-- [ ] Footer contact details and social links. The site still shows the text `[WHATSAPP NUMBER]` and
-  `[DBID NUMBER]` (`frontend/src/config/site.ts` and `frontend/src/lib/content/site.ts`).
+- [ ] Download one invoice and read the footer, contact and legal pages: every company line is
+  right. Set the social links (`frontend/src/config/site.ts`).
 - [ ] **Remove invented marketing claims** or replace them with true ones: "Shop from 12,000+ trusted
   sellers", the customer quotes ("Rafiq", "Nusrat") and example order, payout and rating figures on
   the sign up, log in and seller log in pages, and the example order card on the home page.
@@ -54,7 +86,7 @@ The site cannot launch without the first one. Email and the courier sandbox test
   "Was this helpful?" buttons, which store nothing.
 - [ ] A lawyer reads terms, privacy, refund, shipping and seller policy.
 - [ ] Remove the demo shops, products, banners and landing page (`/lp/...`) or replace them with real
-  ones. Do **not** run the seed script on production.
+  ones. Do **not** run the full seed script on production (`--pages-only` is safe).
 - [ ] The medicine page still describes sample medicines; replace the list or hide the page.
 
 ## Test on staging, over HTTPS

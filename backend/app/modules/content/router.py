@@ -9,7 +9,7 @@ from fastapi import APIRouter, Response
 
 from app.core.errors import AppError
 from app.modules.content.dependencies import ContentSvc
-from app.modules.content.schemas import FlashSaleCurrent, HomeOut, PageOut
+from app.modules.content.schemas import FlashSaleCurrent, HomeOut, PageOut, SiteInfoOut
 
 router = APIRouter()
 
@@ -26,6 +26,12 @@ def _public(response: Response) -> None:
 async def home(response: Response, service: ContentSvc) -> HomeOut:
     _public(response)
     return await service.home()
+
+
+@router.get("/site-info", response_model=SiteInfoOut, summary="Company name, contacts and VAT")
+async def site_info(response: Response, service: ContentSvc) -> SiteInfoOut:
+    _public(response)
+    return service.site_info()
 
 
 @router.get(

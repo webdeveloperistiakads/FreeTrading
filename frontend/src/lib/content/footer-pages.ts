@@ -3,7 +3,7 @@
  * Words in [SQUARE BRACKETS] are placeholders the owner fills in later. The backend replaces this file later.
  * Legal pages are a starting draft: a lawyer reviews them before launch.
  */
-import { isReal, siteInfo as s } from "./site";
+import { siteInfo as s } from "./site";
 
 export type Group = "Customer care" | "Freya Trading" | "Sell with us";
 
@@ -67,7 +67,7 @@ export const help = {
     { q: "How do I return an item?", a: "Open Returns & refunds, enter your order ID and choose the item. We pick it up for free. Most products have a 7-day return window, fashion has 14 days." },
     { q: "When will I get my refund?", a: "After the returned item passes our check: bKash or Nagad in 1 to 3 working days, bank transfer in 5 to 7 working days, Freya credit instantly." },
   ] as Faq[],
-  cta: { title: "Still need help?", text: `Our team is here ${s.openingHoursShort}.`, buttons: [{ label: `Call ${s.hotline}`, href: isReal(s.hotline) ? `tel:${s.hotline}` : "/contact", primary: false }, { label: "Start a chat", chat: true, primary: true }] } as Cta,
+  cta: { title: "Still need help?", text: `Our team is here ${s.openingHoursShort}.`, buttons: [{ label: "Call {COMPANY_HOTLINE}", href: "tel:{COMPANY_HOTLINE}", primary: false }, { label: "Start a chat", chat: true, primary: true }] } as Cta,
 };
 
 /* =====================================================================  2. HOW TO BUY */
@@ -157,9 +157,9 @@ export const contact = {
   waysHeading: "Ways to reach us",
   ways: [
     { title: "Live chat", text: "Fastest. Average reply in 3 minutes." },
-    { title: "Hotline", text: `${s.hotline}. Call during opening hours.` },
-    { title: "WhatsApp", text: `${s.whatsapp}. Message us any time; we reply in opening hours.` },
-    { title: "Email", text: `${s.supportEmail}. We reply within 24 hours.` },
+    { title: "Hotline", text: "{COMPANY_HOTLINE}. Call during opening hours." },
+    { title: "WhatsApp", text: "{COMPANY_WHATSAPP}. Message us any time; we reply in opening hours." },
+    { title: "Email", text: "{COMPANY_SUPPORT_EMAIL}. We reply within 24 hours." },
   ] as Card[],
   form: {
     heading: "Send us a message",
@@ -206,7 +206,7 @@ export const contact = {
   office: {
     heading: "Our office",
     labels: { address: "Address", hours: "Opening hours", phone: "Hotline", email: "Email" },
-    lines: [s.name, s.address, `Opening hours: ${s.openingHours}`, "Please contact us before visiting. We do not keep products at the office."],
+    lines: ["{COMPANY_NAME}", "{COMPANY_ADDRESS}", `Opening hours: ${s.openingHours}`, "Please contact us before visiting. We do not keep products at the office."],
   },
 };
 
@@ -267,7 +267,9 @@ export const terms: LegalDoc = {
   readMinutes: 6,
   sections: [
     { id: "who-we-are", title: "Who we are", blocks: [
-      { p: `Freya Trading ("we", "us") runs the website ${s.domain} and its apps. We are a registered e-commerce business in Bangladesh (DBID: ${s.dbid}). We are a marketplace: independent verified sellers list and sell their products, and we help with orders, delivery and support.` },
+      { p: `Freya Trading ("we", "us") runs the website ${s.domain} and its apps.` },
+      { p: "We are a registered e-commerce business in Bangladesh (DBID: {COMPANY_DBID})." },
+      { p: `We are a marketplace: independent verified sellers list and sell their products, and we help with orders, delivery and support.` },
       { p: "By using the website or placing an order, you agree to these terms." },
     ] },
     { id: "your-account", title: "Your account", blocks: [
@@ -300,7 +302,8 @@ export const terms: LegalDoc = {
     ] },
     { id: "changes", title: "Changes to these terms", blocks: [
       { p: "We may update these terms. The date at the top shows the latest version. If a change is important, we will tell you on the website or by SMS." },
-      { p: `Questions? Contact us at ${s.supportEmail} or call ${s.hotline}.` },
+      { p: "Questions? Email us at {COMPANY_SUPPORT_EMAIL}." },
+      { p: "You can also call {COMPANY_HOTLINE}." },
     ] },
   ],
 };
@@ -339,7 +342,8 @@ export const privacy: LegalDoc = {
       { list: ["See the data we hold about you", "Correct anything that is wrong", "Ask us to delete your account and data", "Stop marketing messages by replying STOP or changing your settings"] },
     ] },
     { id: "contact", title: "Contact", blocks: [
-      { p: `Questions about privacy? Email ${s.privacyEmail} or write to Freya Trading, ${s.address}. We reply within 7 days.` },
+      { p: "Questions about privacy? Email {COMPANY_PRIVACY_EMAIL}. We reply within 7 days." },
+      { p: "You can also write to {COMPANY_NAME}, {COMPANY_ADDRESS}." },
     ] },
   ],
 };

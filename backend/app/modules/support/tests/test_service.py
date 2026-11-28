@@ -9,6 +9,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.company import get_company
 from app.core.permissions import Role
 from app.integrations.storage import get_storage
 from app.modules.support.dependencies import build_support_service
@@ -84,7 +85,7 @@ async def test_reply_by_sms_and_the_conversation(
     assert "It arrives tomorrow." in sms_outbox[-1][1] and number in sms_outbox[-1][1]
     assert "/account/support" in sms_outbox[-1][1]
     mine = await service.thread(user, number)
-    assert [m.author_name for m in mine.messages] == ["Rahima", "Freya support"]
+    assert [m.author_name for m in mine.messages] == ["Rahima", "Freya Trading support"]
     again = await service.customer_reply(user, number, MessageIn(body="Thank you"))
     assert again.ticket.status == "open" and len(again.messages) == 3
     with pytest.raises(TicketNotFound):
@@ -122,6 +123,25 @@ async def test_reply_by_email_when_asked(
     (to, subject, body) = task_calls["email"][-1]
     assert to == "r@example.com" and number in str(subject) and "Checked." in str(body)
     assert sms_outbox == []
+
+
+async def test_an_email_ends_with_the_company_details_that_are_set(
+    db_session: AsyncSession,
+    task_calls: dict[str, list[tuple[object, ...]]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    register_event_handlers()
+    monkeypatch.setenv("COMPANY_NAME", "Example Shop")
+    monkeypatch.setenv("COMPANY_HOTLINE", "09600-000000")
+    get_company.cache_clear()
+    service = build_support_service(db_session)
+    number = (await service.open_ticket(None, form(email="r@example.com", reply_by="email"))).number
+    await service.staff_reply(number, "Checked.", await staff(db_session, "support"))
+    (_, subject, body) = task_calls["email"][-1]
+    assert subject == f"Example Shop ticket {number}"
+    # the support email and the address are empty, so they have no line
+    wanted = f"Ticket {number}.\n\nExample Shop\n09600-000000"
+    assert str(body).endswith(wanted)
 
 
 async def test_the_email_task_sends_safe_html(monkeypatch: pytest.MonkeyPatch) -> None:

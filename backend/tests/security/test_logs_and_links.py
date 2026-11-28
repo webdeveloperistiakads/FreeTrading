@@ -15,7 +15,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.core.logging import JsonFormatter
+from app.core.logging import JsonFormatter, configure_logging
 from app.core.storage_urls import (
     sign_local_download,
     sign_local_upload,
@@ -212,3 +212,18 @@ async def test_only_the_freya_site_may_read_answers_from_a_browser(
         f"{V}/auth/login", headers={"Origin": "https://evil.example", **ask}
     )
     assert "access-control-allow-origin" not in theirs.headers
+
+
+def test_celery_never_writes_its_debug_lines(monkeypatch: pytest.MonkeyPatch) -> None:
+    """With DEBUG on, Celery's pool would write the task arguments, login code included."""
+    root = logging.getLogger()
+    monkeypatch.setattr(root, "handlers", list(root.handlers))
+    level = root.level
+    try:
+        configure_logging(debug=True)
+        for name in ("celery.pool", "celery.worker.strategy", "kombu", "billiard"):
+            assert not logging.getLogger(name).isEnabledFor(logging.DEBUG), name
+            assert logging.getLogger(name).isEnabledFor(logging.INFO), name
+        assert logging.getLogger("freya.sms").isEnabledFor(logging.DEBUG)
+    finally:
+        root.setLevel(level)

@@ -14,6 +14,7 @@ from datetime import UTC, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from app.core.company import get_company
 from app.core.config import get_settings
 from app.integrations.pdf import get_pdf_renderer
 from app.integrations.storage import get_storage
@@ -25,6 +26,7 @@ from app.modules.invoices.schemas import InvoiceData
 
 PRIVATE_PREFIX = "private/invoices/"
 BUILD_ATTEMPTS = 3
+VAT_KEY = "vat_rate_bps"
 # Reads what the invoice prints, as the order is now.
 DataLoader = Callable[[], Awaitable[InvoiceData]]
 
@@ -44,11 +46,21 @@ class InvoicesService:
         """Issue the invoice of a new order. `totals` is the money snapshot (poisha)."""
         now = datetime.now(UTC)
         number = format_invoice_number(await self.repo.next_number(), now)
+        company = get_company()
+        if company.VAT_ENABLED:
+            # the tax rate of the day the invoice is issued; turning VAT on or off later never
+            # changes an invoice that already exists
+            totals = {**totals, VAT_KEY: company.VAT_RATE_BPS}
         await self.repo.add(Invoice(order_id=order_id, number=number, totals=totals, issued_at=now))
         return number
 
     async def numbers_for(self, order_ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
         return await self.repo.numbers_for(order_ids)
+
+    async def vat_rate(self, order_id: uuid.UUID) -> int | None:
+        """The VAT rate (basis points) of this order's invoice, or None when it shows no VAT."""
+        invoice = await self.repo.for_order(order_id)
+        return invoice.totals.get(VAT_KEY) if invoice else None
 
     async def update_totals(self, order_id: uuid.UUID, totals: dict[str, Any]) -> None:
         """The order changed (a parcel was cancelled or delivered): the old PDF is out of date.
@@ -56,7 +68,8 @@ class InvoicesService:
         invoice = await self.repo.for_order(order_id, lock=True)
         if invoice is None:
             return
-        invoice.totals = {**totals, "revision": invoice.totals.get("revision", 0) + 1}
+        kept = {k: v for k, v in invoice.totals.items() if k == VAT_KEY}
+        invoice.totals = {**totals, **kept, "revision": invoice.totals.get("revision", 0) + 1}
         invoice.pdf_key = None
         await self.repo.flush()
 
@@ -78,7 +91,12 @@ class InvoicesService:
             revision = invoice.totals.get("revision", 0)
             issued = invoice.issued_at.astimezone(ZoneInfo(get_settings().TIMEZONE))
             # read the order after the revision, so a later change is always noticed
-            html = invoice_html(number, issued.strftime("%d %b %Y"), await load())
+            html = invoice_html(
+                number,
+                issued.strftime("%d %b %Y"),
+                await load(),
+                invoice.totals.get(VAT_KEY),
+            )
             try:
                 pdf = await get_pdf_renderer().render(html)
             except Exception as exc:

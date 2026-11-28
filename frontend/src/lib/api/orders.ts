@@ -130,6 +130,7 @@ export function toInvoiceDocument(o: OrderDetail): InvoiceDocument {
     total: taka(o.total_poisha),
     estDelivery: due,
     paymentMethod: "Cash on delivery",
+    vatRateBps: o.invoice_vat_rate_bps,
     prescription: items.length > 0 && parcels.some((p) => p.items.some((i) => i.needs_prescription)),
   };
 }

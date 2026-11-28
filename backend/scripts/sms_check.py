@@ -14,13 +14,14 @@ import asyncio
 import sys
 import uuid
 
+from app.core.company import get_company
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.core.phone import mask_phone, normalize_phone
 from app.integrations.sms import get_sms_provider
 from app.integrations.sms.base import SmsError
 
-TEXT = "Freya test message. If you can read this, SMS sending works."
+TEXT = "{company} test message. If you can read this, SMS sending works."
 
 
 async def check(to: str, *, yes: bool, fallback: bool) -> tuple[int, str]:
@@ -39,7 +40,9 @@ async def check(to: str, *, yes: bool, fallback: bool) -> tuple[int, str]:
             "Add --yes to send it."
         )
     try:
-        message_id = await get_sms_provider(name).send(phone, TEXT, uuid.uuid4().hex)
+        message_id = await get_sms_provider(name).send(
+            phone, TEXT.format(company=get_company().name), uuid.uuid4().hex
+        )
     except SmsError as exc:
         return 1, f"NOT sent: {exc.reason}"
     return 0, (

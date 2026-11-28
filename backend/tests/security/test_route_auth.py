@@ -49,6 +49,7 @@ PUBLIC = {
     f"GET {V}/sellers/{{slug}}",
     f"GET {V}/seller-plans",
     f"GET {V}/home",
+    f"GET {V}/site-info",
     f"GET {V}/pages/{{slug:path}}",
     f"GET {V}/flash-sales/current",
     f"GET {V}/locations/divisions",

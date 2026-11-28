@@ -169,10 +169,6 @@ class Settings(BaseSettings):
         return urlsplit(self.SITE_URL).netloc.removeprefix("www.")
 
     @property
-    def support_email(self) -> str:
-        return f"support@{self.site_domain}"
-
-    @property
     def email_from(self) -> str:
         return self.EMAIL_FROM or f"no-reply@{self.site_domain}"
 
