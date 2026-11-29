@@ -114,7 +114,7 @@ function Sidebar({ product, seller }: { product: Product; seller: Seller }) {
           </Row>
           <Row icon={MoneyIcon} title="Cash on delivery">Pay the rider when it arrives</Row>
           <Row icon={ArrowCounterClockwise} title={fmt(t.product.returnN, { n: product.returnDays })}>Change of mind accepted if unused and sealed</Row>
-          <Row icon={ShieldCheck} title="Seller warranty">{placeholders.warrantyTerms}</Row>
+          {placeholders.warrantyTerms && <Row icon={ShieldCheck} title="Seller warranty">{placeholders.warrantyTerms}</Row>}
         </ul>
       </div>
       <div className="rounded-card border border-line bg-surface p-5">

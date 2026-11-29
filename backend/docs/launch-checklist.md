@@ -79,7 +79,9 @@ invoice also had a made-up legal name, address, licence, BIN and phone; do not r
 ## Check the words and the paper
 
 - [ ] Download one invoice and read the footer, contact and legal pages: every company line is
-  right. Set the social links (`frontend/src/config/site.ts`).
+  right. In `frontend/src/config/site.ts` set the social links (until then the three buttons go
+  nowhere) and, if you have them, campaign dates, free delivery amount, plan price and warranty
+  terms (an empty one hides its line). Remove the 11.11 sale banner if there is no such sale.
 - [ ] **Remove invented marketing claims** or replace them with true ones: "Shop from 12,000+ trusted
   sellers", the customer quotes ("Rafiq", "Nusrat") and example order, payout and rating figures on
   the sign up, log in and seller log in pages, the example order card on the home page, the About

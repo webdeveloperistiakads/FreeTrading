@@ -120,27 +120,29 @@ export default async function HomePage() {
 
       {/* e. Promo pair */}
       <Reveal>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className={placeholders.freeDeliveryAmount ? "grid gap-4 md:grid-cols-2" : "grid gap-4"}>
         <FloatCard seed="promo-1111" className="h-full" tilt={3}>
         <div className="relative flex h-full min-h-[13.125rem] flex-col justify-between gap-4 overflow-hidden rounded-hero bg-gradient-to-br from-slate-deep to-slate p-8 text-white shadow-[0_18px_40px_-20px_rgb(21_24_29/0.6)] lg:block">
           <div className="relative z-10 lg:max-w-[48%]">
             <div className="eyebrow text-brand">{t.promo.dateEyebrow}</div>
             <h2 className="mt-2 text-3xl">{t.promo.dateTitle}</h2>
-            <p className="mt-2 text-sm text-white/75">{placeholders.campaignDates} · {t.promo.dateCopy}</p>
+            <p className="mt-2 text-sm text-white/75">{placeholders.campaignDates && `${placeholders.campaignDates} · `}{t.promo.dateCopy}</p>
           </div>
           <div aria-hidden="true" className="pointer-events-none self-end font-display text-[4rem] font-extrabold leading-none text-brand lg:absolute lg:bottom-6 lg:right-6 lg:text-[4.5rem]">11.11</div>
         </div>
         </FloatCard>
-        <FloatCard seed="promo-free" className="h-full" tilt={3}>
-        <div className="flex h-full items-center justify-between gap-4 rounded-hero border border-line bg-gradient-to-br from-surface to-brand-soft p-8 shadow-[0_14px_34px_-20px_rgb(21_24_29/0.35)]">
-          <div>
-            <div className="eyebrow text-brand">{t.promo.freeEyebrow}</div>
-            <h2 className="mt-2 text-2xl">Free delivery on orders over <MoneyPlaceholder label={placeholders.freeDeliveryAmount} /></h2>
-            <p className="mt-2 text-sm text-muted">{t.promo.freeTitle}</p>
+        {placeholders.freeDeliveryAmount && (
+          <FloatCard seed="promo-free" className="h-full" tilt={3}>
+          <div className="flex h-full items-center justify-between gap-4 rounded-hero border border-line bg-gradient-to-br from-surface to-brand-soft p-8 shadow-[0_14px_34px_-20px_rgb(21_24_29/0.35)]">
+            <div>
+              <div className="eyebrow text-brand">{t.promo.freeEyebrow}</div>
+              <h2 className="mt-2 text-2xl">Free delivery on orders over <MoneyPlaceholder label={placeholders.freeDeliveryAmount} /></h2>
+              <p className="mt-2 text-sm text-muted">{t.promo.freeTitle}</p>
+            </div>
+            <span className="flex size-20 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-brand text-brand" aria-hidden="true"><Truck size="2.125rem" weight="duotone" /></span>
           </div>
-          <span className="flex size-20 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-brand text-brand" aria-hidden="true"><Truck size="2.125rem" weight="duotone" /></span>
-        </div>
-        </FloatCard>
+          </FloatCard>
+        )}
       </div>
       </Reveal>
 
@@ -157,7 +159,7 @@ export default async function HomePage() {
             <p className="mt-3 text-sm leading-relaxed text-white/80">{t.sellerBanner.copy}</p>
             <div className="mt-5 flex flex-wrap items-center gap-4">
               <ButtonLink href="/sell">{t.sellerBanner.cta}</ButtonLink>
-              <span className="text-sm text-white/70">Plans from {placeholders.planPrice}/month</span>
+              {placeholders.planPrice && <span className="text-sm text-white/70">Plans from {placeholders.planPrice}/month</span>}
             </div>
           </div>
           <ol className="grid gap-3 sm:grid-cols-2">

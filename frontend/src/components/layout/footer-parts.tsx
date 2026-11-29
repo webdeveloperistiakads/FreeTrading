@@ -26,11 +26,10 @@ export const ICONS = {
   email: <EnvelopeSimple weight="regular" aria-hidden="true" />,
 };
 
-const real = (v: string) => !v.startsWith("[");
 export const socials = [
-  { key: "facebook", href: real(placeholders.facebookUrl) ? placeholders.facebookUrl : "#" },
-  { key: "instagram", href: real(placeholders.instagramUrl) ? placeholders.instagramUrl : "#" },
-  { key: "youtube", href: real(placeholders.youtubeUrl) ? placeholders.youtubeUrl : "#" },
+  { key: "facebook", href: placeholders.facebookUrl || "#" },
+  { key: "instagram", href: placeholders.instagramUrl || "#" },
+  { key: "youtube", href: placeholders.youtubeUrl || "#" },
 ] as const;
 
 const NAMES = { facebook: "Facebook", instagram: "Instagram", youtube: "YouTube" } as const;

@@ -1,22 +1,21 @@
 /**
- * Client-supplied placeholders (company contacts are not here: they come from the backend, see lib/company.ts). Keep every unconfirmed value here and never invent one.
- * Replace the bracketed strings when the client confirms the real values.
+ * Values the client has not confirmed yet (company contacts are not here: they come from the backend, see
+ * lib/company.ts). Keep every unconfirmed value here and never invent one. An empty value hides its line.
  */
 import { SITE_DOMAIN, SITE_URL } from "./site-url";
 
 export const placeholders = {
-  campaignDates: "[CAMPAIGN DATES]",
-  freeDeliveryAmount: "[AMOUNT]",
-  planPrice: "[PLAN PRICE]",
-  facebookUrl: "[FACEBOOK URL]",
-  instagramUrl: "[INSTAGRAM URL]",
-  youtubeUrl: "[YOUTUBE URL]",
-  warrantyTerms: "[WARRANTY TERMS]",
-  riderPhone: "[RIDER PHONE]",
-} as const;
+  campaignDates: "",
+  freeDeliveryAmount: "",
+  planPrice: "",
+  facebookUrl: "",
+  instagramUrl: "",
+  youtubeUrl: "",
+  warrantyTerms: "",
+};
 
 /**
- * Numeric threshold for free-delivery vouchers (placeholder ৳[AMOUNT]).
+ * Numeric threshold for free-delivery vouchers.
  * null = not confirmed by the client yet, so the FREEDEL voucher has no minimum order in this preview.
  */
 export const FREE_DELIVERY_THRESHOLD: number | null = null;
