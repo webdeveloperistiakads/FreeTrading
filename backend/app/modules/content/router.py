@@ -31,7 +31,7 @@ async def home(response: Response, service: ContentSvc) -> HomeOut:
 @router.get("/site-info", response_model=SiteInfoOut, summary="Company name, contacts and VAT")
 async def site_info(response: Response, service: ContentSvc) -> SiteInfoOut:
     _public(response)
-    return service.site_info()
+    return await service.site_info()
 
 
 @router.get(

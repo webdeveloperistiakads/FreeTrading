@@ -27,6 +27,8 @@ export const emptySiteInfo = (website: string): SiteInfo => ({
   vat_enabled: false,
   vat_rate_bps: 1500,
   website,
+  delivery_inside_poisha: 6000,
+  delivery_outside_poisha: 12000,
 });
 
 const TOKENS = {

@@ -7512,6 +7512,10 @@ export interface components {
             vat_rate_bps: number;
             /** Website */
             website: string;
+            /** Delivery Inside Poisha */
+            delivery_inside_poisha: number;
+            /** Delivery Outside Poisha */
+            delivery_outside_poisha: number;
         };
         /** SmsMessageOut */
         SmsMessageOut: {

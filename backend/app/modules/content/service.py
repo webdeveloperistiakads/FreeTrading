@@ -25,6 +25,7 @@ from app.modules.content.schemas import (
     SiteInfoOut,
 )
 from app.modules.promotions.service import PromotionsService
+from app.modules.shipping.service import ShippingService
 
 CACHE_TTL = 60
 CACHE_PREFIX = "content:"
@@ -49,11 +50,16 @@ class ContentService:
     """The only file other modules may import from this module."""
 
     def __init__(
-        self, repo: ContentRepository, catalog: CatalogService, promotions: PromotionsService
+        self,
+        repo: ContentRepository,
+        catalog: CatalogService,
+        promotions: PromotionsService,
+        shipping: ShippingService,
     ) -> None:
         self.repo = repo
         self.catalog = catalog
         self.promotions = promotions
+        self.shipping = shipping
 
     async def get_page(self, slug: str) -> PageOut:
         async def build() -> PageOut:
@@ -70,8 +76,9 @@ class ContentService:
 
         return await remember(f"{CACHE_PREFIX}page:{slug}", CACHE_TTL, build, PageOut)
 
-    def site_info(self) -> SiteInfoOut:
+    async def site_info(self) -> SiteInfoOut:
         company = get_company()
+        inside, outside = await self.shipping.preview_fees()
         return SiteInfoOut(
             name=company.name,
             legal_name=company.COMPANY_LEGAL_NAME,
@@ -88,6 +95,8 @@ class ContentService:
             vat_enabled=company.VAT_ENABLED,
             vat_rate_bps=company.VAT_RATE_BPS,
             website=get_settings().site_domain,
+            delivery_inside_poisha=inside,
+            delivery_outside_poisha=outside,
         )
 
     async def current_flash_sale(self) -> FlashSaleCurrent | None:

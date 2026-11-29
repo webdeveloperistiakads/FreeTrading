@@ -14,6 +14,7 @@ from app.modules.content.admin_service import ContentAdminService
 from app.modules.content.repository import ContentRepository
 from app.modules.content.service import ContentService
 from app.modules.promotions.dependencies import build_promotions_service
+from app.modules.shipping.dependencies import build_shipping_service
 
 
 def get_content_service(session: DbSession) -> ContentService:
@@ -21,6 +22,7 @@ def get_content_service(session: DbSession) -> ContentService:
         ContentRepository(session),
         build_catalog_service(session),
         build_promotions_service(session),
+        build_shipping_service(session),
     )
 
 

@@ -30,6 +30,9 @@ class SiteInfoOut(BaseModel):
     vat_enabled: bool
     vat_rate_bps: int
     website: str
+    # what checkout charges; shown before an address is chosen
+    delivery_inside_poisha: int
+    delivery_outside_poisha: int
 
 
 class PageOut(BaseModel):

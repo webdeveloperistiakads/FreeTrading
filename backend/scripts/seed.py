@@ -66,6 +66,7 @@ async def run_pages(session: AsyncSession) -> int:
         ContentRepository(session),
         build_catalog_service(session),
         PromotionsService(PromotionsRepository(session)),
+        ShippingService(ShippingRepository(session)),
     )
     await load_pages(content, data["pages"])
     await delete_prefix("content:")
@@ -157,8 +158,9 @@ async def run(session: AsyncSession, data: dict[str, Any] | None = None) -> dict
     catalog = build_catalog_service(session)
     sellers = SellersService(SellersRepository(session))
     promotions = PromotionsService(PromotionsRepository(session))
-    content = ContentService(ContentRepository(session), catalog, promotions)
-    await ShippingService(ShippingRepository(session)).sync_default_zones()
+    shipping = ShippingService(ShippingRepository(session))
+    content = ContentService(ContentRepository(session), catalog, promotions, shipping)
+    await shipping.sync_default_zones()
 
     # shops
     seller_ids = {}

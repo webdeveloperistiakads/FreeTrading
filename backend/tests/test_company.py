@@ -168,6 +168,7 @@ def test_invoice_lines_follow_what_is_set() -> None:
 
 async def test_site_info(db_client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
     empty = (await db_client.get(f"{API}/site-info")).json()
+    assert (empty["delivery_inside_poisha"], empty["delivery_outside_poisha"]) == (6000, 12000)
     assert empty["name"] == "Freya Trading" and empty["vat_enabled"] is False
     assert empty["hotline"] == empty["dbid"] == empty["bin"] == ""
     use(monkeypatch, **VALUES)

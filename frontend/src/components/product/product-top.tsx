@@ -10,7 +10,7 @@ import { LocationPicker } from "@/components/ui/location-picker";
 import { useEffect, useMemo, useState } from "react";
 import { discountPercent, formatMoney, shopPercent } from "@/lib/format";
 import { DropdownSelect, type SelectOption } from "@/components/ui/dropdown";
-import { deliveryFee, etaLabel, maxQty, stockPercent } from "@/lib/pricing";
+import { deliveryFee, deliveryFees, etaLabel, maxQty, stockPercent } from "@/lib/pricing";
 import { fmt, t } from "@/lib/messages";
 import { placeholders, site } from "@/config/site";
 import { useCart, useLocation } from "@/lib/stores";
@@ -110,7 +110,7 @@ function Sidebar({ product, seller }: { product: Product; seller: Seller }) {
         <ul className="mt-5 space-y-4">
           <Row icon={Truck} title="Standard delivery">
             <MoneyText template="{fee}" money={{ fee: deliveryFee(district) }} /> · {district === "Dhaka" ? "Dhaka city" : district}, {etaLabel(district)}
-            <br /><span className="text-xs">Outside Dhaka: <Money amount={site.deliveryFee.outside} />, {site.eta.outside}</span>
+            <br /><span className="text-xs">Outside Dhaka: <Money amount={deliveryFees.outside} />, {site.eta.outside}</span>
           </Row>
           <Row icon={MoneyIcon} title="Cash on delivery">Pay the rider when it arrives</Row>
           <Row icon={ArrowCounterClockwise} title={fmt(t.product.returnN, { n: product.returnDays })}>Change of mind accepted if unused and sealed</Row>

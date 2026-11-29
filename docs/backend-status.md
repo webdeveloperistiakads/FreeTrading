@@ -37,9 +37,9 @@ proposals: none of them is planned in detail or started.
 | Values nobody has confirmed (social links, campaign dates, free delivery amount, plan price, warranty terms): empty, so their lines are hidden; the social buttons go nowhere | `src/config/site.ts` | Phase 10 |
 | Example order card on the home page | `src/components/home/hero-carousel.tsx` | Phase 10 |
 | Pharmacy claims such as "Same-day in Dhaka", "Checked by pharmacist · 2 min ago", "100% genuine" | `src/components/pharmacy/` | Phase 10 (check before selling medicine) |
-| Delivery fee shown before an address is chosen (cart, product page): a copy of the backend's two fees. Checkout uses the server's price | `src/lib/pricing.ts` | Phase 10 |
+| Delivery fees written inside help and footer texts. The fees shown on product, cart and area pickers come from the API | `src/lib/content/help.ts`, `footer-pages.ts` | Phase 10 |
 | "Was this article helpful?" and the newsletter box store nothing | `src/components/info/Helpful.tsx`, `src/components/layout/footer-parts.tsx` | Phase 12 |
-| "Continue with Google" only says "coming soon" (the API supports Google sign in) | `src/components/auth/AuthShell.tsx` | Phase 12 |
+| "Continue with Google" only says "coming soon". The API supports Google sign in, but the website needs a Google client id and Google's script, which cannot be tried without a Google account | `src/components/auth/AuthShell.tsx` | Phase 12 |
 | The assistant and "Start a chat": scripted replies (the products shown are real search results) | `src/lib/api/index.ts` (`askAssistant`) | Phase 12 |
 | Earnings calculator on `/sell`: plans, fees and commission come from the API; only the slider ranges are built in | `src/components/info/SellClient.tsx` | nothing needed |
 | Developer preview pages under `/dev/...`, not linked from the site | `src/app/dev/` | Phase 10 (remove) |

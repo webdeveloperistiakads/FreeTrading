@@ -99,6 +99,19 @@ class ShippingService:
                 raise
             return fallback[zone_key]
 
+    async def preview_fees(self) -> tuple[int, int]:
+        """(inside Dhaka, outside Dhaka) as the website shows them before an address is chosen.
+        The same numbers checkout charges."""
+        settings = get_settings()
+        fees = []
+        for key, fallback in (
+            (INSIDE_DHAKA, settings.INSIDE_DHAKA_FEE_POISHA),
+            (OUTSIDE_DHAKA, settings.OUTSIDE_DHAKA_FEE_POISHA),
+        ):
+            zone = await self.repo.get_zone(key)
+            fees.append(zone.fee_poisha if zone and zone.is_active else fallback)
+        return fees[0], fees[1]
+
     async def zone_key_for(self, inside_dhaka: bool) -> str:
         return INSIDE_DHAKA if inside_dhaka else OUTSIDE_DHAKA
 

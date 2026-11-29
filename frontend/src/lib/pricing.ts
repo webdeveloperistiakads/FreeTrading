@@ -4,13 +4,19 @@ import type { CartItem, Product, Voucher } from "@/types";
 
 export const isDhakaCity = (district: string) => district.trim().toLowerCase() === "dhaka";
 
-/** ৳60 inside Dhaka, ৳120 outside, once per order (the backend's rule). */
-export const deliveryFee = (district: string) => (isDhakaCity(district) ? site.deliveryFee.dhaka : site.deliveryFee.outside);
+/** One fee per order (the backend's rule), in taka. The numbers come from the server through setDeliveryFees;
+ * the ones in config/site.ts show until then, and on a site without an API. Checkout always uses the server's price. */
+export const deliveryFees: { dhaka: number; outside: number } = { ...site.deliveryFee };
+export function setDeliveryFees(insidePoisha: number, outsidePoisha: number) {
+  deliveryFees.dhaka = insidePoisha / 100;
+  deliveryFees.outside = outsidePoisha / 100;
+}
+export const deliveryFee = (district: string) => (isDhakaCity(district) ? deliveryFees.dhaka : deliveryFees.outside);
 
 /** The two delivery areas the shopper can choose between. */
 export type Zone = "inside" | "outside";
 export const zoneOfDistrict = (district: string): Zone => (isDhakaCity(district) ? "inside" : "outside");
-export const zoneFee = (zone: Zone) => (zone === "inside" ? site.deliveryFee.dhaka : site.deliveryFee.outside);
+export const zoneFee = (zone: Zone) => (zone === "inside" ? deliveryFees.dhaka : deliveryFees.outside);
 export const zoneName = (zone: Zone) => (zone === "inside" ? "Inside Dhaka" : "Outside Dhaka");
 /** [minDays, maxDays] per zone: 1–2 days inside Dhaka, 3–5 days outside. */
 export const zoneEtaDays = (zone: Zone): [number, number] => (zone === "inside" ? [1, 2] : [3, 5]);

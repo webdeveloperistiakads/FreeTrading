@@ -8,7 +8,7 @@ import { ArrowCounterClockwise, Check, Heart, Plus, SealCheck, ShoppingBagOpen, 
 import { discountPercent } from "@/lib/format";
 import { Money } from "@/components/ui/money";
 import { fmt, t } from "@/lib/messages";
-import { site } from "@/config/site";
+import { deliveryFees } from "@/lib/pricing";
 import { Photo } from "@/components/ui/photo";
 import { useWishlist } from "@/lib/stores";
 import { useToast } from "@/components/ui/overlays";
@@ -174,7 +174,7 @@ export function ProductCard({ product, seller, variant = "default" }: Props) {
         <div className="pc-meta">
           <span>
             <Truck size="0.875rem" aria-hidden="true" />
-            <Money amount={site.deliveryFee.dhaka} /> Dhaka
+            <Money amount={deliveryFees.dhaka} /> Dhaka
           </span>
           <span>
             <ArrowCounterClockwise size="0.875rem" aria-hidden="true" />
