@@ -15,6 +15,9 @@ Two named exceptions, both only for the transaction that asks:
 Migrations (alembic) connect as the owner and set no limits.
 """
 
+from typing import Any
+from uuid import uuid4
+
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -54,6 +57,24 @@ def server_settings(settings: Settings | None = None) -> dict[str, str]:
         "idle_in_transaction_session_timeout": str(s.DB_IDLE_IN_TRANSACTION_TIMEOUT_MS),
         "lock_timeout": str(s.DB_LOCK_TIMEOUT_MS),
     }
+
+
+def connect_args(settings: Settings | None = None) -> dict[str, Any]:
+    """The `connect_args` of every engine of the app.
+
+    DB_PREPARED_STATEMENT_CACHE_SIZE=0 is for a pooler in transaction mode (docs/db-pooling.md):
+    no prepared statement is kept, and each gets a name no other client of the same server
+    connection can have."""
+    s = settings or get_settings()
+    size = s.DB_PREPARED_STATEMENT_CACHE_SIZE
+    args: dict[str, Any] = {
+        "server_settings": server_settings(s),
+        "prepared_statement_cache_size": size,
+    }
+    if size == 0:
+        args["statement_cache_size"] = 0
+        args["prepared_statement_name_func"] = lambda: f"__freya_{uuid4().hex}__"
+    return args
 
 
 async def _for_this_transaction(session: AsyncSession, name: str, milliseconds: int) -> None:

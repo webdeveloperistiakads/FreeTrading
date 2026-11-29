@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.core.config import get_settings
-from app.core.db_limits import server_settings
+from app.core.db_limits import connect_args
 from app.db_models import load_all_models
 
 
@@ -22,7 +22,7 @@ async def task_session() -> AsyncIterator[AsyncSession]:
         get_settings().DATABASE_URL,
         poolclass=NullPool,
         hide_parameters=True,
-        connect_args={"server_settings": server_settings()},
+        connect_args=connect_args(),
     )
     try:
         # one connection for the whole task: a job that commits many times (the payout run) must

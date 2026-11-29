@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     DATABASE_READ_URL: str = ""
     DB_POOL_SIZE: int = 10
     DB_MAX_OVERFLOW: int = 20
+    # 0 behind a pooler in transaction mode (docs/db-pooling.md)
+    DB_PREPARED_STATEMENT_CACHE_SIZE: int = Field(default=100, ge=0)
     # Safety limits of every connection of the API and the workers (core/db_limits.py).
     DB_STATEMENT_TIMEOUT_MS: int = Field(default=30_000, ge=1000)
     DB_IDLE_IN_TRANSACTION_TIMEOUT_MS: int = Field(default=15_000, ge=1000)

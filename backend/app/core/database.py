@@ -21,7 +21,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from app.core import events
 from app.core.config import get_settings
-from app.core.db_limits import server_settings
+from app.core.db_limits import connect_args
 
 NAMING_CONVENTION = {
     "ix": "ix_%(column_0_label)s",
@@ -56,7 +56,7 @@ def _make_engine(url: str) -> AsyncEngine:
         max_overflow=s.DB_MAX_OVERFLOW,
         pool_pre_ping=True,
         hide_parameters=True,  # error messages and logs never show the values of a query
-        connect_args={"server_settings": server_settings(s)},
+        connect_args=connect_args(s),
     )
 
 
