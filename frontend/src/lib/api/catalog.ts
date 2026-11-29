@@ -23,12 +23,15 @@ export const isApiId = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-
 const seen = new Map<string, Product>();
 export const rememberedProduct = (id: string) => seen.get(id);
 
+/** What the server names an uploaded picture. Those live in its storage, never in public/images. */
+const UPLOADED_PICTURE = /^\/images\/[0-9a-f]{32}-\d{2,4}\.webp$/;
+
 /** The site's own picture files (/images/...) are served by the site itself; anything else stays a full URL. */
 export function toPath(url: string | null | undefined): string | undefined {
   if (!url) return undefined;
   try {
     const u = new URL(url);
-    return u.pathname.startsWith("/images/") ? u.pathname : url;
+    return u.pathname.startsWith("/images/") && !UPLOADED_PICTURE.test(u.pathname) ? u.pathname : url;
   } catch {
     return url;
   }

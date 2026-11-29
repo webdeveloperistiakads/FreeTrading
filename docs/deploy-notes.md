@@ -40,6 +40,7 @@ Placeholders to confirm: `DEFAULT_COMMISSION_BPS`, `MIN_PAYOUT_POISHA`, `RETURN_
 | --- | --- |
 | `NEXT_PUBLIC_API_URL` | Needed **at build time**, with the API running: the build stops if the API cannot be reached. Without it the build uses the built-in demo data. |
 | `SERVER_RENDER_KEY` | The backend's value. Server only: never prefix it with `NEXT_PUBLIC_`. |
+| `CDN_BASE_URL` | The backend's value, set **at build time**. Without it uploaded pictures do not show. |
 | `NEXT_PUBLIC_ADMIN_PATH` | Your own private name for the staff panel (default `staff-desk`). |
 | `SITE_URL` | The same public address as the backend. |
 | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_DSN` | Optional error reporting (browser, website server). |

@@ -45,6 +45,12 @@ describe("real catalog", () => {
     expect(p.images).toEqual(["/images/products/electric-kettle-1.jpg", "https://cdn.example.com/x.webp"]); // the site's own files become paths
   });
 
+  it("keeps the full address of an uploaded picture, which lives on the picture server", async () => {
+    const uploaded = "https://cdn.example.com/images/0123456789abcdef0123456789abcdef-800.webp";
+    const { lib } = await setup(() => json({ items: [card({ image_url: uploaded, image_urls: [uploaded] })], total: 1, page: 1, pages: 1, query: "" }));
+    expect((await lib.getProducts()).items[0]!.images).toEqual([uploaded]);
+  });
+
   it("a normal product shows compare-at as the old price", async () => {
     const { lib } = await setup(() => json({ items: [card({ compare_at_price_poisha: 215000 })], total: 1, page: 1, pages: 1, query: "" }));
     const p = (await lib.getProducts()).items[0]!;
