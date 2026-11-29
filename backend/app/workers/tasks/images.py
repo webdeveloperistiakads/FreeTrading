@@ -7,6 +7,7 @@ import asyncio
 import logging
 import uuid
 
+from app.core.db_limits import outside_wait
 from app.event_handlers import register_all
 from app.modules.catalog.dependencies import build_catalog_service
 from app.modules.catalog.exceptions import InvalidImage
@@ -21,6 +22,7 @@ async def run_process(
 ) -> bool:
     register_all()
     async with task_session() as session:
+        await outside_wait(session)  # the picture is read, resized and stored
         service = build_catalog_service(session)
         try:
             return await service.process_uploaded_image(

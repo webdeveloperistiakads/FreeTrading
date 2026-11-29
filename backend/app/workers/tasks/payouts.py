@@ -9,6 +9,7 @@ import asyncio
 import uuid
 
 from app.core import events
+from app.core.db_limits import long_job
 from app.event_handlers import register_all
 from app.workers.celery_app import celery_app
 from app.workers.db import task_session
@@ -43,8 +44,10 @@ async def run_daily_money() -> dict[str, int]:
 
     register_all()
     async with task_session() as session:
+        await long_job(session, "ledger.daily")
         caught_up = await build_ledger_service(session).reconcile()
     async with task_session() as session:
+        await long_job(session, "ledger.daily")
         renewed = await build_ledger_service(session).renew_subscriptions()
     return {"entries": caught_up, "renewed": renewed}
 

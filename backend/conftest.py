@@ -11,6 +11,10 @@ from dataclasses import dataclass
 from types import SimpleNamespace
 
 import asyncpg
+
+# before the app is imported: tests never read from a replica set in the developer's .env
+os.environ["DATABASE_READ_URL"] = ""
+
 import fakeredis
 import httpx
 import pytest
@@ -53,8 +57,10 @@ def _test_url() -> str:
     explicit = os.environ.get("TEST_DATABASE_URL")
     if explicit:
         return explicit
+    settings = get_settings()
     return (
-        make_url(get_settings().DATABASE_URL)
+        # the owner role (it may create tables) when there is one
+        make_url(settings.DATABASE_MIGRATE_URL or settings.DATABASE_URL)
         .set(database=TEST_DB_NAME)
         .render_as_string(hide_password=False)
     )

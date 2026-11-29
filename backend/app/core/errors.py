@@ -10,8 +10,10 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from sqlalchemy.exc import DBAPIError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.core.db_limits import BUSY_SQLSTATES
 from app.core.logging import request_id_var
 
 logger = logging.getLogger("freya.errors")
@@ -143,6 +145,22 @@ async def validation_error_handler(request: Request, exc: Exception) -> JSONResp
     )
 
 
+async def database_error_handler(request: Request, exc: Exception) -> JSONResponse:
+    """A query stopped by one of the database limits, or a deadlock: the client may try again."""
+    assert isinstance(exc, DBAPIError)  # noqa: S101
+    state = getattr(exc.orig, "sqlstate", None)
+    if state not in BUSY_SQLSTATES:
+        return await unhandled_error_handler(request, exc)
+    logger.warning("database busy", extra={"sqlstate": state})
+    return error_response(
+        request,
+        503,
+        "database_busy",
+        "We are very busy just now. Please try again in a moment.",
+        headers={"Retry-After": "2"},
+    )
+
+
 async def unhandled_error_handler(request: Request, exc: Exception) -> JSONResponse:
     logger.exception("unhandled error", exc_info=exc)
     return error_response(request, 500, "internal_error", "Something went wrong on our side.")
@@ -152,4 +170,5 @@ def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(AppError, app_error_handler)
     app.add_exception_handler(StarletteHTTPException, http_error_handler)
     app.add_exception_handler(RequestValidationError, validation_error_handler)
+    app.add_exception_handler(DBAPIError, database_error_handler)
     app.add_exception_handler(Exception, unhandled_error_handler)

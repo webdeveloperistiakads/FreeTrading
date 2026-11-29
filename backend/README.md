@@ -90,6 +90,11 @@ renewals), the shop numbers and the payment jobs. Payouts and cash order refunds
 mark each with the bKash or bank reference. `RETURN_WINDOW_DAYS`, `MIN_PAYOUT_POISHA` and `DEFAULT_COMMISSION_BPS`
 are placeholders until the owner confirms them.
 
+## Database
+
+The local database, the roles (`freya_owner` for migrations, `freya_app` for the API and workers,
+`freya_readonly` for reports) and the connection limits: [../docs/db-setup.md](../docs/db-setup.md).
+
 ## Staging and production
 
 On one computer, `docker-compose.staging.yml` runs the whole stack built like production:

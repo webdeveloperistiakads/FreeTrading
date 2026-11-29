@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING
 from app.core import events
 from app.core.barcode import barcode_bars
 from app.core.config import get_settings
+from app.core.db_limits import outside_wait
 from app.core.money import format_tk
 from app.integrations.couriers import CourierError, get_courier
 from app.integrations.couriers.base import Booking, CourierUpdate, Place, ShipmentRequest
@@ -311,6 +312,7 @@ class ShipmentsService:
         if row is None or row.status not in ("booking", "booked", "booking_failed"):
             return False
         if row.status == "booked" and row.courier != "manual":
+            await outside_wait(self.repo.session)
             try:
                 await get_courier(row.courier).cancel(
                     row.consignment_id or "", row.tracking_code or ""
@@ -335,6 +337,7 @@ class ShipmentsService:
         ):
             raise LabelUnavailable
         storage = get_storage()
+        await outside_wait(self.repo.session)  # the courier, the PDF engine and storage
         if not row.label_key or await storage.size(row.label_key) is None:
             row.label_key = await self._make_label(row, parcel.number)
             await self.repo.flush()

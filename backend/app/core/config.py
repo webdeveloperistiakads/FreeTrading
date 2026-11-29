@@ -34,7 +34,16 @@ class Settings(BaseSettings):
     DATABASE_READ_URL: str = ""
     DB_POOL_SIZE: int = 10
     DB_MAX_OVERFLOW: int = 20
-    DB_STATEMENT_TIMEOUT_MS: int = 10_000
+    # Safety limits of every connection of the API and the workers (core/db_limits.py).
+    DB_STATEMENT_TIMEOUT_MS: int = Field(default=30_000, ge=1000)
+    DB_IDLE_IN_TRANSACTION_TIMEOUT_MS: int = Field(default=15_000, ge=1000)
+    DB_LOCK_TIMEOUT_MS: int = Field(default=5_000, ge=100)
+    # only the jobs named in db_limits.LONG_JOBS
+    DB_JOB_STATEMENT_TIMEOUT_MS: int = Field(default=300_000, ge=1000)
+    # only a transaction that is waiting for an outside service
+    DB_OUTSIDE_WAIT_TIMEOUT_MS: int = Field(default=120_000, ge=1000)
+    # The owner role, used by migrations only. Empty: DATABASE_URL (one role for everything).
+    DATABASE_MIGRATE_URL: str = ""
     REDIS_URL: str = "redis://localhost:6379/0"
     CELERY_BROKER_URL: str = "redis://localhost:6379/1"
     CELERY_RESULT_BACKEND: str = "redis://localhost:6379/2"

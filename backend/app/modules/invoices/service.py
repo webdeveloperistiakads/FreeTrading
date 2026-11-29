@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 
 from app.core.company import get_company
 from app.core.config import get_settings
+from app.core.db_limits import outside_wait
 from app.integrations.pdf import get_pdf_renderer
 from app.integrations.storage import get_storage
 from app.modules.invoices.exceptions import InvoiceNotFound, InvoiceUnavailable
@@ -97,6 +98,7 @@ class InvoicesService:
                 await load(),
                 invoice.totals.get(VAT_KEY),
             )
+            await outside_wait(self.repo.session)
             try:
                 pdf = await get_pdf_renderer().render(html)
             except Exception as exc:

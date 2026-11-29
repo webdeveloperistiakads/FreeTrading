@@ -28,6 +28,7 @@ from zoneinfo import ZoneInfo
 
 from app.core.company import get_company
 from app.core.config import get_settings
+from app.core.db_limits import long_job
 from app.core.idempotency import with_idempotency_key
 from app.core.money import format_tk
 from app.core.pagination import CursorPage, decode_keyset, encode_keyset
@@ -406,6 +407,7 @@ class LedgerService:
     ) -> PayoutRunOut:
         """Make a pending payout for every open shop that is owed at least the minimum and has a
         verified account. Running it again the same day creates nothing."""
+        await long_job(self.repo.session, "payouts.run")
         settings = get_settings()
         today = run_date or datetime.now(ZoneInfo(settings.TIMEZONE)).date()
         await self.reconcile()

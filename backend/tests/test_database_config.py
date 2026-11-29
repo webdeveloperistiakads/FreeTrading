@@ -12,7 +12,7 @@ def test_pool_settings_come_from_env() -> None:
     assert engine.pool._pre_ping is True  # type: ignore[attr-defined]
 
 
-async def test_statement_timeout_is_10_seconds(db_engine: AsyncEngine) -> None:
+async def test_statement_timeout_is_30_seconds(db_engine: AsyncEngine) -> None:
     from app.core.database import _make_engine
 
     probe = _make_engine(str(db_engine.url.render_as_string(hide_password=False)))
@@ -21,7 +21,7 @@ async def test_statement_timeout_is_10_seconds(db_engine: AsyncEngine) -> None:
             value = (await conn.execute(text("SHOW statement_timeout"))).scalar_one()
     finally:
         await probe.dispose()
-    assert value == "10s"
+    assert value == "30s"
 
 
 async def test_session_works(db_session: AsyncSession) -> None:

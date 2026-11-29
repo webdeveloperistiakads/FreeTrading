@@ -15,6 +15,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 from app.core.config import get_settings
+from app.core.db_limits import long_job, outside_wait
 from app.core.money import format_tk
 from app.core.pagination import CursorPage, decode_keyset, encode_keyset
 from app.integrations.payments import available_methods, get_payment_provider
@@ -95,6 +96,7 @@ class OnlinePaymentsService:
         """Tell the provider about an attempt. Returns where the customer goes to pay."""
         provider = get_payment_provider(row.method)
         site = get_settings().FRONTEND_URL.rstrip("/")
+        await outside_wait(self.repo.session)
         try:
             created = await provider.create_payment(
                 PaymentOrder(order.number, row.id.hex, order.phone),
@@ -292,6 +294,8 @@ class OnlinePaymentsService:
     async def reconcile(self, staff: Staff | None = None) -> ReconcileOut:
         """Compare our books with the provider's and list every difference. `staff`: an admin
         pressed the button (audited); without it this is the daily job."""
+        await long_job(self.repo.session, "payments.reconcile")
+        await outside_wait(self.repo.session)
         since = datetime.now(UTC) - timedelta(days=RECONCILE_DAYS)
         checked = unreachable = new = 0
         rows = await self.repo.started_since(since, RECONCILE_LIMIT)

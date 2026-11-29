@@ -25,6 +25,7 @@ Index of the project documentation. The website and the API are built (backend P
 
 ## Running and launching
 
+- [db-setup.md](db-setup.md): the local database, its three roles and the connection limits.
 - [hosting-guide.md](hosting-guide.md): the owner's step by step guide to setting up the server.
 - [backend-status.md](backend-status.md): what is built, what is still a stand-in, what was never tested.
 - [../backend/docs/api.md](../backend/docs/api.md) and [modules.md](../backend/docs/modules.md): endpoints and modules.

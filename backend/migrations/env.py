@@ -49,7 +49,8 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 target_metadata = Base.metadata
-DATABASE_URL = get_settings().DATABASE_URL
+# the owner role when one is set (it may create and change tables), else the only role there is
+DATABASE_URL = get_settings().DATABASE_MIGRATE_URL or get_settings().DATABASE_URL
 
 
 def run_migrations_offline() -> None:

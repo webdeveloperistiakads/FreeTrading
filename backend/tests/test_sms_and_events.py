@@ -2,12 +2,10 @@
 
 import asyncio
 from datetime import UTC, datetime, timedelta
-from types import SimpleNamespace
 
 import httpx
-import pytest
 from sqlalchemy import select, text
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core import events
 from app.core.errors import AppError
@@ -68,14 +66,8 @@ async def test_a_failed_request_never_sends_the_sms(
 
 
 async def test_cleanup_sessions_task_deletes_old_rows(
-    db_engine: AsyncEngine,
     app_db: async_sessionmaker[AsyncSession],
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(
-        "app.workers.tasks.maintenance.get_settings",
-        lambda: SimpleNamespace(DATABASE_URL=db_engine.url.render_as_string(hide_password=False)),
-    )
     async with app_db() as session:
         user = await create_user(session)
         now = datetime.now(UTC)

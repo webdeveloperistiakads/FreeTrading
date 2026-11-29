@@ -8,6 +8,7 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.db_limits import long_job, outside_wait
 from app.event_handlers import register_all
 from app.integrations.search import get_search_index
 from app.modules.catalog.dependencies import build_catalog_service
@@ -23,12 +24,15 @@ def _service(session: AsyncSession) -> SearchService:
 async def run_update(product_id: str) -> str:
     register_all()
     async with task_session() as session:
+        await outside_wait(session)
         return await _service(session).index_product(uuid.UUID(product_id))
 
 
 async def run_reindex() -> int:
     register_all()
     async with task_session() as session:
+        await long_job(session, "search.reindex")
+        await outside_wait(session)  # each batch is sent to the search engine
         return await _service(session).reindex_all()
 
 

@@ -11,6 +11,7 @@ import logging
 import uuid
 from datetime import UTC, datetime
 
+from app.core.db_limits import outside_wait
 from app.core.money import format_tk
 from app.integrations.payments import get_payment_provider
 from app.integrations.payments.base import PaymentError
@@ -142,6 +143,7 @@ class PaymentsService:
         """Refund through the provider. `row` is locked by the caller. Returns their reference."""
         if row.provider_payment_id is None or amount_poisha > self.refundable(row):
             raise RefundTooMuch
+        await outside_wait(self.repo.session)
         try:
             result = await get_payment_provider(row.method).refund(
                 row.provider_payment_id, amount_poisha, reference=reference

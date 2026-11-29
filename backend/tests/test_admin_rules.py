@@ -493,7 +493,7 @@ async def test_report_figures(db_session: AsyncSession) -> None:
     await delivered(db_session, world, qty=2)
     cancelled = await placed(db_session, world)
     await advance(db_session, cancelled, "cancelled")
-    reports = get_reports_service(db_session)
+    reports = await get_reports_service(db_session)
     summary = await reports.summary(None, None)
     assert summary.orders == 2 and summary.parcels == 2
     assert summary.gmv_poisha == 206_000  # the delivered order with its Tk 60 fee

@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.core.config import get_settings
+from app.core.db_limits import server_settings
 from app.db_models import load_all_models
 
 
@@ -18,7 +19,10 @@ async def task_session() -> AsyncIterator[AsyncSession]:
     """Commits when the block ends normally, rolls back on an error."""
     load_all_models()
     engine = create_async_engine(
-        get_settings().DATABASE_URL, poolclass=NullPool, hide_parameters=True
+        get_settings().DATABASE_URL,
+        poolclass=NullPool,
+        hide_parameters=True,
+        connect_args={"server_settings": server_settings()},
     )
     try:
         async with AsyncSession(engine, expire_on_commit=False) as session:

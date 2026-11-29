@@ -5,6 +5,7 @@ Phase: 6
 
 import asyncio
 
+from app.core.db_limits import long_job
 from app.event_handlers import register_all
 from app.workers.celery_app import celery_app
 from app.workers.db import task_session
@@ -16,6 +17,7 @@ async def run_refresh() -> int:
 
     register_all()
     async with task_session() as session:
+        await long_job(session, "sellers.refresh_stats")
         refunded = await build_returns_service(session).refunded_parcel_ids()
         return await build_orders_service(session).refresh_shop_stats(refunded)
 
