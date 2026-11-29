@@ -31,7 +31,7 @@ class Prescription(IdTimestampMixin, Base):
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("users.id"), nullable=False
     )
     # In the PRIVATE bucket. Further pages of the same prescription are in extra_keys.
     file_key: Mapped[str] = mapped_column(String(255), nullable=False)

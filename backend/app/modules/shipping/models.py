@@ -22,6 +22,7 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base, IdTimestampMixin
+from app.integrations.couriers.base import COURIER_STATUSES
 
 COURIERS = ("pathao", "steadfast", "redx", "manual")
 # booking: asked for · sending: the task is talking to the courier · booked: waiting for pickup
@@ -98,6 +99,9 @@ class Shipment(IdTimestampMixin, Base):
 
 class ShipmentEvent(IdTimestampMixin, Base):
     __tablename__ = "shipment_events"
+    __table_args__ = (
+        CheckConstraint(_one_of("status", (*COURIER_STATUSES, "other")), name="status"),
+    )
 
     shipment_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),

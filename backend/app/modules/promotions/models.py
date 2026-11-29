@@ -42,7 +42,6 @@ class FlashSaleItem(IdTimestampMixin, Base):
         UUID(as_uuid=True),
         ForeignKey("flash_sales.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
     variant_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("product_variants.id"), nullable=False, index=True

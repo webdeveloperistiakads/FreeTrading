@@ -27,7 +27,7 @@ class District(IdTimestampMixin, Base):
     )
 
     division_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("divisions.id"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("divisions.id"), nullable=False
     )
     name_en: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
     name_bn: Mapped[str] = mapped_column(String(80), nullable=False)
@@ -43,7 +43,7 @@ class Upazila(IdTimestampMixin, Base):
     __table_args__ = (UniqueConstraint("district_id", "name_en", name="uq_upazilas_district_name"),)
 
     district_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("districts.id"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("districts.id"), nullable=False
     )
     name_en: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
     name_bn: Mapped[str] = mapped_column(String(80), nullable=False)
@@ -60,7 +60,7 @@ class Area(IdTimestampMixin, Base):
     __table_args__ = (UniqueConstraint("upazila_id", "slug", name="uq_areas_upazila_slug"),)
 
     upazila_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("upazilas.id"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("upazilas.id"), nullable=False
     )
     name: Mapped[str] = mapped_column(String(80), nullable=False)
     slug: Mapped[str] = mapped_column(String(100), nullable=False)

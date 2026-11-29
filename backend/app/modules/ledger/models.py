@@ -53,7 +53,7 @@ class LedgerEntry(IdTimestampMixin, Base):
     )
 
     seller_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("sellers.id"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("sellers.id"), nullable=False
     )
     seller_order_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("seller_orders.id"), index=True
@@ -108,7 +108,7 @@ class Payout(IdTimestampMixin, Base):
     )
 
     seller_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("sellers.id"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("sellers.id"), nullable=False
     )
     amount_poisha: Mapped[int] = mapped_column(BigInteger, nullable=False)
     method: Mapped[str] = mapped_column(String(8), nullable=False)

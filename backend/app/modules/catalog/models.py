@@ -81,9 +81,7 @@ class Product(IdTimestampMixin, Base):
     description: Mapped[str] = mapped_column(
         Text, nullable=False, server_default=""
     )  # sanitised HTML
-    status: Mapped[str] = mapped_column(
-        String(20), nullable=False, server_default="draft", index=True
-    )
+    status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="draft")
     rejection_reason: Mapped[str | None] = mapped_column(Text)
     is_medicine: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=false(), index=True

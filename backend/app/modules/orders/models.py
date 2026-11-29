@@ -54,7 +54,7 @@ class Order(IdTimestampMixin, Base):
 
     number: Mapped[str] = mapped_column(String(24), nullable=False, unique=True)
     user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("users.id"), nullable=False
     )
     status: Mapped[str] = mapped_column(
         String(24), nullable=False, server_default="pending", index=True
@@ -99,7 +99,7 @@ class SellerOrder(IdTimestampMixin, Base):
         UUID(as_uuid=True), ForeignKey("orders.id", ondelete="CASCADE"), nullable=False, index=True
     )
     seller_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("sellers.id"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("sellers.id"), nullable=False
     )
     number: Mapped[str] = mapped_column(String(28), nullable=False, unique=True)
     status: Mapped[str] = mapped_column(
@@ -160,7 +160,11 @@ class OrderItem(IdTimestampMixin, Base):
 
 class OrderStatusEvent(IdTimestampMixin, Base):
     __tablename__ = "order_status_events"
-    __table_args__ = (CheckConstraint(_one_of("actor_type", ACTOR_TYPES), name="actor_type"),)
+    __table_args__ = (
+        CheckConstraint(_one_of("actor_type", ACTOR_TYPES), name="actor_type"),
+        CheckConstraint(_one_of("from_status", SELLER_ORDER_STATUSES), name="from_status"),
+        CheckConstraint(_one_of("to_status", SELLER_ORDER_STATUSES), name="to_status"),
+    )
 
     seller_order_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),

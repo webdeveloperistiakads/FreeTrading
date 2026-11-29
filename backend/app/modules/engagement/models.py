@@ -33,7 +33,7 @@ class WishlistItem(IdTimestampMixin, Base):
     __tablename__ = "wishlist_items"
     __table_args__ = (UniqueConstraint("user_id", "product_id"),)
 
-    user_id: Mapped[uuid.UUID] = _fk("users.id", index=True)
+    user_id: Mapped[uuid.UUID] = _fk("users.id")
     product_id: Mapped[uuid.UUID] = _fk("products.id", index=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.clock_timestamp(), nullable=False
@@ -52,7 +52,7 @@ class Review(IdTimestampMixin, Base):
     )
 
     product_id: Mapped[uuid.UUID] = _fk("products.id")
-    seller_id: Mapped[uuid.UUID] = _fk("sellers.id", index=True)
+    seller_id: Mapped[uuid.UUID] = _fk("sellers.id")
     user_id: Mapped[uuid.UUID] = _fk("users.id", index=True)
     order_item_id: Mapped[uuid.UUID] = _fk("order_items.id")
     rating: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -87,7 +87,6 @@ class ReviewVote(IdTimestampMixin, Base):
         UUID(as_uuid=True),
         ForeignKey("reviews.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
     user_id: Mapped[uuid.UUID] = _fk("users.id", index=True)
 
@@ -100,7 +99,7 @@ class Question(IdTimestampMixin, Base):
     )
 
     product_id: Mapped[uuid.UUID] = _fk("products.id")
-    seller_id: Mapped[uuid.UUID] = _fk("sellers.id", index=True)
+    seller_id: Mapped[uuid.UUID] = _fk("sellers.id")
     user_id: Mapped[uuid.UUID] = _fk("users.id", index=True)
     body: Mapped[str] = mapped_column(String(500), nullable=False)
     answer: Mapped[str | None] = mapped_column(String(1000))

@@ -45,7 +45,7 @@ class CartItem(IdTimestampMixin, Base):
         DateTime(timezone=True), server_default=func.clock_timestamp(), nullable=False
     )
     cart_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("carts.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("carts.id", ondelete="CASCADE"), nullable=False
     )
     variant_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("product_variants.id"), nullable=False, index=True

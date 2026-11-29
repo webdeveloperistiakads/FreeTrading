@@ -22,7 +22,7 @@ class WebhookInbox(IdTimestampMixin, Base):
         CheckConstraint("status IN ('received', 'processed', 'failed')", name="status_valid"),
     )
 
-    provider: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    provider: Mapped[str] = mapped_column(String(32), nullable=False)
     event_id: Mapped[str] = mapped_column(String(128), nullable=False)
     headers: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     body: Mapped[str] = mapped_column(Text, nullable=False)

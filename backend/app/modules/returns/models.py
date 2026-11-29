@@ -106,10 +106,10 @@ class ReturnRequest(IdTimestampMixin, Base):
         UUID(as_uuid=True), ForeignKey("seller_orders.id"), nullable=False, index=True
     )
     seller_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("sellers.id"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("sellers.id"), nullable=False
     )
     user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("users.id"), nullable=False
     )
     status: Mapped[str] = mapped_column(
         String(16), nullable=False, server_default="requested", index=True
