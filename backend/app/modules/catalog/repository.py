@@ -13,7 +13,8 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import ColumnElement, Select, func, select, tuple_, update
+from sqlalchemy import ColumnElement, Select, any_, func, literal, select, tuple_, update
+from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.catalog.models import (
@@ -567,6 +568,8 @@ class CatalogRepository:
         query = (
             select(ProductVariant.id, Product.category_id)
             .join(Product, Product.id == ProductVariant.product_id)
-            .where(ProductVariant.id.in_(ids))
+            # one array, not one argument per id: a long report passes more ids than the
+            # 32,767 arguments a statement may have
+            .where(ProductVariant.id == any_(literal(ids, ARRAY(UUID(as_uuid=True)))))
         )
         return {v: c for v, c in (await self.session.execute(query)).all()}

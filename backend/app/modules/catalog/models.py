@@ -65,6 +65,8 @@ class Product(IdTimestampMixin, Base):
             "status IN ('draft', 'pending_review', 'active', 'rejected', 'archived')", name="status"
         ),
         Index("ix_products_public_list", "status", "deleted_at", "category_id"),
+        # newest first, for the home page and lists by date
+        Index("ix_products_status_created", "status", "created_at", "id"),
     )
 
     seller_id: Mapped[uuid.UUID] = mapped_column(

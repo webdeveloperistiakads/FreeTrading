@@ -60,6 +60,7 @@ class Payment(IdTimestampMixin, Base):
         CheckConstraint("amount_poisha >= 0", name="amount_not_negative"),
         CheckConstraint("refunded_poisha >= 0", name="refunded_not_negative"),
         UniqueConstraint("provider_payment_id", name="uq_payments_provider_payment_id"),
+        Index("ix_payments_status_created", "status", "created_at", "id"),
     )
 
     order_id: Mapped[uuid.UUID] = mapped_column(
@@ -67,9 +68,7 @@ class Payment(IdTimestampMixin, Base):
     )
     method: Mapped[str] = mapped_column(String(8), nullable=False)
     amount_poisha: Mapped[int] = mapped_column(BigInteger, nullable=False)
-    status: Mapped[str] = mapped_column(
-        String(10), nullable=False, server_default="pending", index=True
-    )
+    status: Mapped[str] = mapped_column(String(10), nullable=False, server_default="pending")
     # The provider's transaction id, printed on the invoice.
     provider_ref: Mapped[str | None] = mapped_column(String(128))
     collected_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

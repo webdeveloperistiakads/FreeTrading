@@ -14,6 +14,7 @@ from sqlalchemy import (
     Index,
     String,
     Text,
+    cast,
     false,
     func,
     text,
@@ -27,6 +28,19 @@ from app.core.database import Base, IdTimestampMixin
 class User(IdTimestampMixin, Base):
     __tablename__ = "users"
     __table_args__ = (
+        # the admin search by part of a name or of a phone (the e-mail index is below)
+        Index(
+            "ix_users_name_trgm",
+            "name",
+            postgresql_using="gin",
+            postgresql_ops={"name": "gin_trgm_ops"},
+        ),
+        Index(
+            "ix_users_phone_trgm",
+            "phone",
+            postgresql_using="gin",
+            postgresql_ops={"phone": "gin_trgm_ops"},
+        ),
         CheckConstraint("theme_pref IN ('light', 'dark', 'system')", name="theme_pref"),
         CheckConstraint("status IN ('active', 'blocked')", name="status"),
     )
@@ -57,6 +71,15 @@ class User(IdTimestampMixin, Base):
     @property
     def role_names(self) -> list[str]:
         return [r.role for r in self.roles]
+
+
+# citext has no trigram operators: the index and the search both use the address as text
+Index(
+    "ix_users_email_trgm",
+    cast(User.email, Text).label("email_text"),
+    postgresql_using="gin",
+    postgresql_ops={"email_text": "gin_trgm_ops"},
+)
 
 
 class UserRole(Base):

@@ -6,7 +6,7 @@ Phase: 2
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import delete, or_, select, tuple_, update
+from sqlalchemy import Text, cast, delete, or_, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -135,7 +135,8 @@ class UsersRepository:
         wanted = []
         if text:
             like = f"%{text}%"
-            wanted += [User.name.ilike(like), User.email.ilike(like)]
+            # as text: that is what the trigram index is on (ILIKE ignores case anyway)
+            wanted += [User.name.ilike(like), cast(User.email, Text).ilike(like)]
         if phone:
             wanted.append(User.phone.like(f"%{phone}%"))
         if wanted:

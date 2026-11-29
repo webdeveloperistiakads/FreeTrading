@@ -8,7 +8,7 @@ Customer reads always filter by user_id inside the query.
 import uuid
 from datetime import datetime
 
-from sqlalchemy import ColumnElement, func, or_, select, tuple_
+from sqlalchemy import ColumnElement, func, or_, select, tuple_, union
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -269,14 +269,17 @@ class OrdersRepository:
         query = select(Order)
         if status:
             query = query.where(Order.status == status)
+        # One SELECT per thing searched, so each uses its own trigram index; an OR across the
+        # two tables would read every order.
         wanted = []
         if number:
-            parcel = select(SellerOrder.order_id).where(SellerOrder.number.ilike(f"%{number}%"))
-            wanted.append(or_(Order.number.ilike(f"%{number}%"), Order.id.in_(parcel)))
+            like = f"%{number}%"
+            wanted.append(select(Order.id).where(Order.number.ilike(like)))
+            wanted.append(select(SellerOrder.order_id).where(SellerOrder.number.ilike(like)))
         if phone:
-            wanted.append(Order.ship_phone.like(f"%{phone}%"))
+            wanted.append(select(Order.id).where(Order.ship_phone.like(f"%{phone}%")))
         if wanted:
-            query = query.where(or_(*wanted))
+            query = query.where(Order.id.in_(union(*wanted)))
         if after:
             query = query.where(tuple_(Order.placed_at, Order.id) < tuple_(*after))
         query = query.order_by(Order.placed_at.desc(), Order.id.desc()).limit(limit)

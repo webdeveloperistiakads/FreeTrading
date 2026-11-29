@@ -2,7 +2,7 @@
 
     uv run python -m scripts.loadtest.prepare --shoppers 600 --out loadtest.json
 
-Only ever on a throwaway database: it refuses one whose name does not contain "load", and any
+Only ever on a throwaway database: it refuses a name without "load" or "scale", and any
 ENV but development. Run it again before every flash sale test (it puts the 50 items back).
 
 Phase: 8
@@ -24,6 +24,7 @@ from app.core.permissions import Role
 from app.db_models import load_all_models
 from app.modules.users.dependencies import build_users_service
 from app.modules.users.schemas import AddressIn
+from scripts.with_database import is_throwaway
 
 PASSWORD = "load-test-password-1"  # noqa: S105 (a throwaway database)  # nosec B105
 FLASH_ITEMS = 50
@@ -33,9 +34,9 @@ STOCK = 100_000
 def check_safe() -> str:
     settings = get_settings()
     name = make_url(settings.DATABASE_URL).database or ""
-    if settings.ENV != "development" or "load" not in name:
+    if settings.ENV != "development" or not is_throwaway(name):
         raise SystemExit(
-            f"Refusing: use a development database with 'load' in its name, not {name}"
+            f"Refusing: use a development database with 'load' or 'scale' in its name, not {name}"
         )
     return settings.DATABASE_URL
 

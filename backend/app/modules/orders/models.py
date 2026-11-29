@@ -45,6 +45,19 @@ class Order(IdTimestampMixin, Base):
         CheckConstraint(_one_of("payment_status", PAYMENT_STATUSES), name="payment_status"),
         CheckConstraint("total_poisha >= 0", name="total_not_negative"),
         Index("ix_orders_user_placed", "user_id", "placed_at", "id"),
+        # the admin search by part of a number or of a phone
+        Index(
+            "ix_orders_number_trgm",
+            "number",
+            postgresql_using="gin",
+            postgresql_ops={"number": "gin_trgm_ops"},
+        ),
+        Index(
+            "ix_orders_ship_phone_trgm",
+            "ship_phone",
+            postgresql_using="gin",
+            postgresql_ops={"ship_phone": "gin_trgm_ops"},
+        ),
         Index(
             "ix_orders_unpaid_pay_by",
             "pay_by",
@@ -92,6 +105,12 @@ class SellerOrder(IdTimestampMixin, Base):
     __table_args__ = (
         CheckConstraint(_one_of("status", SELLER_ORDER_STATUSES), name="status"),
         Index("ix_seller_orders_seller_status", "seller_id", "status"),
+        Index(
+            "ix_seller_orders_number_trgm",
+            "number",
+            postgresql_using="gin",
+            postgresql_ops={"number": "gin_trgm_ops"},
+        ),
         Index("ix_seller_orders_cash_collected_at", "cash_collected_at"),
     )
 

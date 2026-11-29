@@ -25,6 +25,9 @@ DATA: dict[str, Any] = json.loads(
     Path(os.environ.get("LOADTEST_DATA", "loadtest.json")).read_text(encoding="utf-8")
 )
 V = "/api/v1"
+# without a search server the development index holds every product in the API's memory and
+# searches it in Python: on a large catalogue that measures the stand-in, not the database
+SEARCH = os.environ.get("LOADTEST_SKIP_SEARCH", "") != "1"
 # shoppers from the end of the list: the flash sale test uses the first ones
 NEXT = itertools.count(len(DATA["shoppers"]) - 1, -1)
 BROWSE = ("home", "categories", "product", "search", "suggest", "listing", "reviews")
@@ -67,6 +70,8 @@ class Shopper(HttpUser):
 
     @task(4)
     def search(self) -> None:
+        if not SEARCH:
+            return
         word = random.choice(DATA["search_words"])  # noqa: S311  # nosec B311
         self.client.get(f"{V}/search/suggest", params={"q": word[:4]}, name="suggest")
         self.client.get(f"{V}/search", params={"q": word}, name="search")
