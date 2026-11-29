@@ -62,6 +62,9 @@ class Product(IdTimestampMixin, Base):
     __tablename__ = "products"
     __table_args__ = (
         CheckConstraint(
+            "min_price_poisha >= 0 AND compare_at_price_poisha >= 0", name="prices_not_negative"
+        ),
+        CheckConstraint(
             "status IN ('draft', 'pending_review', 'active', 'rejected', 'archived')", name="status"
         ),
         Index("ix_products_public_list", "status", "deleted_at", "category_id"),
@@ -110,6 +113,10 @@ class Product(IdTimestampMixin, Base):
 class ProductVariant(IdTimestampMixin, Base):
     __tablename__ = "product_variants"
     __table_args__ = (
+        CheckConstraint("reserved <= stock", name="reserved_within_stock"),
+        CheckConstraint("price_poisha >= 0", name="price_not_negative"),
+        CheckConstraint("compare_at_price_poisha >= 0", name="compare_price_not_negative"),
+        CheckConstraint("weight_grams >= 0", name="weight_not_negative"),
         CheckConstraint("stock >= 0", name="stock_not_negative"),
         CheckConstraint("reserved >= 0", name="reserved_not_negative"),
     )

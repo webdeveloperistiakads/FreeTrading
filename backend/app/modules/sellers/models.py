@@ -42,7 +42,10 @@ def _one_of(column: str, values: tuple[str, ...]) -> str:
 
 class Seller(IdTimestampMixin, Base):
     __tablename__ = "sellers"
-    __table_args__ = (CheckConstraint(_one_of("status", SELLER_STATUSES), name="status"),)
+    __table_args__ = (
+        CheckConstraint("commission_bps >= 0 AND commission_bps <= 10000", name="commission_rate"),
+        CheckConstraint(_one_of("status", SELLER_STATUSES), name="status"),
+    )
 
     # "shop_name" in the API
     name: Mapped[str] = mapped_column(String(120), nullable=False)

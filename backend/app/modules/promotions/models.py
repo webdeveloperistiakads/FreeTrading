@@ -35,6 +35,9 @@ class FlashSale(IdTimestampMixin, Base):
 class FlashSaleItem(IdTimestampMixin, Base):
     __tablename__ = "flash_sale_items"
     __table_args__ = (
+        CheckConstraint("sale_price_poisha >= 0", name="sale_price_not_negative"),
+        CheckConstraint("sold >= 0 AND sold <= stock_limit", name="sold_within_limit"),
+        CheckConstraint("per_user_limit >= 1", name="per_user_limit_positive"),
         UniqueConstraint("flash_sale_id", "variant_id", name="uq_flash_sale_items_sale_variant"),
     )
 
@@ -54,7 +57,13 @@ class FlashSaleItem(IdTimestampMixin, Base):
 
 class Coupon(IdTimestampMixin, Base):
     __tablename__ = "coupons"
-    __table_args__ = (CheckConstraint("type IN ('percent', 'fixed')", name="type"),)
+    __table_args__ = (
+        CheckConstraint(
+            "value > 0 AND min_order_poisha >= 0 AND max_discount_poisha > 0",
+            name="amounts_not_negative",
+        ),
+        CheckConstraint("type IN ('percent', 'fixed')", name="type"),
+    )
 
     code: Mapped[str] = mapped_column(String(40), nullable=False, unique=True)  # always UPPERCASE
     type: Mapped[str] = mapped_column(String(10), nullable=False)
@@ -74,6 +83,7 @@ class Coupon(IdTimestampMixin, Base):
 
 class CouponRedemption(IdTimestampMixin, Base):
     __tablename__ = "coupon_redemptions"
+    __table_args__ = (CheckConstraint("discount_poisha >= 0", name="discount_not_negative"),)
 
     coupon_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("coupons.id"), nullable=False, index=True

@@ -19,6 +19,7 @@ import pytest
 import pytest_asyncio
 from sqlalchemy.engine import make_url
 
+from app.modules.ledger.models import FORBID_FUNCTION, FORBID_TRIGGER
 from conftest import _test_url
 from scripts.db_roles import Roles, create_roles, grant_rights, scram_verifier
 from scripts.env_file import read_values, set_values
@@ -136,6 +137,37 @@ async def test_the_app_can_only_add_to_the_ledger(world: World) -> None:
             assert await refused(app, sql), sql
     finally:
         await app.close()
+
+
+async def test_the_ledger_trigger_holds_even_when_the_right_was_given_by_mistake(
+    world: World,
+) -> None:
+    owner = await world.connect(ROLES.owner)
+    try:
+        await owner.execute(FORBID_FUNCTION)
+        await owner.execute(
+            "DROP TRIGGER IF EXISTS ledger_entries_are_final ON seller_ledger_entries"
+        )
+        await owner.execute(FORBID_TRIGGER)
+        await owner.execute("INSERT INTO seller_ledger_entries (amount) VALUES (7)")
+        await owner.execute(f"GRANT UPDATE, DELETE ON seller_ledger_entries TO {ROLES.app}")
+        app = await world.connect(ROLES.app)
+        try:
+            for conn in (app, owner):
+                for sql in (
+                    "UPDATE seller_ledger_entries SET amount = 8",
+                    "DELETE FROM seller_ledger_entries",
+                ):
+                    with pytest.raises(asyncpg.RaiseError, match="never changed or removed"):
+                        await conn.execute(sql)
+        finally:
+            await app.close()
+        assert (
+            await owner.fetchval("SELECT count(*) FROM seller_ledger_entries WHERE amount = 8") == 0
+        )
+    finally:
+        await owner.execute(f"REVOKE UPDATE, DELETE ON seller_ledger_entries FROM {ROLES.app}")
+        await owner.close()
 
 
 async def test_readonly_only_reads(world: World) -> None:

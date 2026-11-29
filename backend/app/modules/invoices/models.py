@@ -23,7 +23,7 @@ class Invoice(IdTimestampMixin, Base):
 
     order_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("orders.id", ondelete="CASCADE"),
+        ForeignKey("orders.id", ondelete="RESTRICT"),
         nullable=False,
         unique=True,
         index=True,

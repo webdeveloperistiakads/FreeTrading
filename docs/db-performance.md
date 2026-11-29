@@ -166,6 +166,7 @@ together take about 5 seconds. With the data present:
 | 0011 phase 7 | 2.4 | new tables and indexes |
 | 0012 list indexes | 1.2 | indexes (not concurrent: blocks writes meanwhile) |
 | 0014 online payments | 0.6 | constraints and columns |
+| 0018 integrity guards | 1.6 | new constraints, validated without blocking writes |
 | 0016 audit fixes | 0.5 | concurrent index drops, checked constraints |
 | all others | under 0.5 | |
 

@@ -28,6 +28,7 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base, IdTimestampMixin
+from app.core.limits import MAX_ITEM_QTY
 from app.modules.orders.state_machine import ACTOR_TYPES, ORDER_STATUSES, SELLER_ORDER_STATUSES
 
 PAYMENT_STATUSES = ("unpaid", "paid", "refunded")
@@ -40,6 +41,10 @@ def _one_of(column: str, values: tuple[str, ...]) -> str:
 class Order(IdTimestampMixin, Base):
     __tablename__ = "orders"
     __table_args__ = (
+        CheckConstraint(
+            "subtotal_poisha >= 0 AND delivery_fee_poisha >= 0 AND discount_poisha >= 0",
+            name="amounts_not_negative",
+        ),
         CheckConstraint(_one_of("status", ORDER_STATUSES), name="status"),
         CheckConstraint("payment_method IN ('cod', 'bkash', 'nagad')", name="payment_method"),
         CheckConstraint(_one_of("payment_status", PAYMENT_STATUSES), name="payment_status"),
@@ -103,6 +108,11 @@ class Order(IdTimestampMixin, Base):
 class SellerOrder(IdTimestampMixin, Base):
     __tablename__ = "seller_orders"
     __table_args__ = (
+        CheckConstraint(
+            "subtotal_poisha >= 0 AND delivery_fee_poisha >= 0 AND discount_poisha >= 0 AND commission_poisha >= 0 AND cash_collected_poisha >= 0",
+            name="amounts_not_negative",
+        ),
+        CheckConstraint("commission_bps >= 0 AND commission_bps <= 10000", name="commission_rate"),
         CheckConstraint(_one_of("status", SELLER_ORDER_STATUSES), name="status"),
         Index("ix_seller_orders_seller_status", "seller_id", "status"),
         Index(
@@ -115,7 +125,7 @@ class SellerOrder(IdTimestampMixin, Base):
     )
 
     order_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("orders.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("orders.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     seller_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("sellers.id"), nullable=False
@@ -142,11 +152,18 @@ class SellerOrder(IdTimestampMixin, Base):
 
 class OrderItem(IdTimestampMixin, Base):
     __tablename__ = "order_items"
-    __table_args__ = (CheckConstraint("qty >= 1", name="qty_positive"),)
+    __table_args__ = (
+        CheckConstraint(f"qty <= {MAX_ITEM_QTY}", name="qty_max"),
+        CheckConstraint(
+            "unit_price_poisha >= 0 AND list_price_poisha >= 0 AND line_total_poisha >= 0",
+            name="amounts_not_negative",
+        ),
+        CheckConstraint("qty >= 1", name="qty_positive"),
+    )
 
     seller_order_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("seller_orders.id", ondelete="CASCADE"),
+        ForeignKey("seller_orders.id", ondelete="RESTRICT"),
         nullable=False,
         index=True,
     )
@@ -187,7 +204,7 @@ class OrderStatusEvent(IdTimestampMixin, Base):
 
     seller_order_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("seller_orders.id", ondelete="CASCADE"),
+        ForeignKey("seller_orders.id", ondelete="RESTRICT"),
         nullable=False,
         index=True,
     )

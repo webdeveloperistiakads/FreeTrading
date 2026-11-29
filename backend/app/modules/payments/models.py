@@ -64,7 +64,7 @@ class Payment(IdTimestampMixin, Base):
     )
 
     order_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("orders.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True), ForeignKey("orders.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     method: Mapped[str] = mapped_column(String(8), nullable=False)
     amount_poisha: Mapped[int] = mapped_column(BigInteger, nullable=False)
@@ -95,10 +95,10 @@ class PaymentProblem(IdTimestampMixin, Base):
     kind: Mapped[str] = mapped_column(String(20), nullable=False)
     ref: Mapped[str] = mapped_column(String(160), nullable=False)
     order_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("orders.id", ondelete="CASCADE"), index=True
+        UUID(as_uuid=True), ForeignKey("orders.id", ondelete="RESTRICT"), index=True
     )
     payment_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("payments.id", ondelete="CASCADE"), index=True
+        UUID(as_uuid=True), ForeignKey("payments.id", ondelete="RESTRICT"), index=True
     )
     method: Mapped[str | None] = mapped_column(String(8))
     provider_payment_id: Mapped[str | None] = mapped_column(String(128))

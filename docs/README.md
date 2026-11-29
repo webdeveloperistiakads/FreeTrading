@@ -27,6 +27,7 @@ Index of the project documentation. The website and the API are built (backend P
 
 - [db-setup.md](db-setup.md): the local database, its three roles and the connection limits.
 - [db-audit.md](db-audit.md): the schema check (`scripts/db_audit.py`) and its findings.
+- [db-integrity.md](db-integrity.md): what the database enforces, ON DELETE rules, concurrency test.
 - [db-performance.md](db-performance.md): query times on a large database, load tests and risks.
 - [hosting-guide.md](hosting-guide.md): the owner's step by step guide to setting up the server.
 - [backend-status.md](backend-status.md): what is built, what is still a stand-in, what was never tested.

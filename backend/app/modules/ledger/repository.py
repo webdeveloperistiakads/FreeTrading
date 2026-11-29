@@ -9,8 +9,17 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Row, case, func, select, text, tuple_
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import (
+    Row,
+    any_,
+    case,
+    func,
+    literal,
+    select,
+    text,
+    tuple_,
+)
+from sqlalchemy.dialects.postgresql import ARRAY, UUID, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.ledger.models import LedgerEntry, Payout
@@ -98,7 +107,11 @@ class LedgerRepository:
         if not seller_order_ids:
             return set()
         query = select(LedgerEntry.seller_order_id).where(
-            LedgerEntry.type == "sale", LedgerEntry.seller_order_id.in_(seller_order_ids)
+            LedgerEntry.type == "sale",
+            # one array, not one argument per id: months of deliveries are more than the 32,767
+            # arguments a statement may have
+            LedgerEntry.seller_order_id
+            == any_(literal(seller_order_ids, ARRAY(UUID(as_uuid=True)))),
         )
         return {i for i in (await self.session.execute(query)).scalars() if i is not None}
 

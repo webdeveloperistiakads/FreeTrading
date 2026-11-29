@@ -22,6 +22,7 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base, IdTimestampMixin
+from app.core.limits import MAX_ITEM_QTY
 
 REFUND_METHODS = ("cash", "bkash", "nagad", "bank")
 REFUND_STATUSES = ("pending", "processed", "cancelled")
@@ -34,6 +35,7 @@ def _one_of(column: str, values: tuple[str, ...]) -> str:
 class Refund(IdTimestampMixin, Base):
     __tablename__ = "refunds"
     __table_args__ = (
+        CheckConstraint(f"qty <= {MAX_ITEM_QTY}", name="qty_max"),
         CheckConstraint(_one_of("method", REFUND_METHODS), name="method"),
         CheckConstraint(_one_of("status", REFUND_STATUSES), name="status"),
         CheckConstraint("amount_poisha > 0", name="amount_positive"),
@@ -139,11 +141,14 @@ class ReturnRequest(IdTimestampMixin, Base):
 
 class ReturnItem(IdTimestampMixin, Base):
     __tablename__ = "return_items"
-    __table_args__ = (CheckConstraint("qty > 0", name="qty_positive"),)
+    __table_args__ = (
+        CheckConstraint(f"qty <= {MAX_ITEM_QTY}", name="qty_max"),
+        CheckConstraint("qty > 0", name="qty_positive"),
+    )
 
     return_request_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("return_requests.id", ondelete="CASCADE"),
+        ForeignKey("return_requests.id", ondelete="RESTRICT"),
         nullable=False,
         index=True,
     )

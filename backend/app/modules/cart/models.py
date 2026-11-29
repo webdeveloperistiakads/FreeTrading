@@ -19,8 +19,9 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base, IdTimestampMixin
+from app.core.limits import MAX_ITEM_QTY
 
-MAX_QTY = 10
+MAX_QTY = MAX_ITEM_QTY
 
 
 class Cart(IdTimestampMixin, Base):
@@ -36,6 +37,7 @@ class Cart(IdTimestampMixin, Base):
 class CartItem(IdTimestampMixin, Base):
     __tablename__ = "cart_items"
     __table_args__ = (
+        CheckConstraint("price_at_add_poisha >= 0", name="price_not_negative"),
         CheckConstraint(f"qty >= 1 AND qty <= {MAX_QTY}", name="qty_range"),
         UniqueConstraint("cart_id", "variant_id", name="uq_cart_items_cart_variant"),
     )

@@ -63,13 +63,14 @@ class DeliveryZone(IdTimestampMixin, Base):
 class Shipment(IdTimestampMixin, Base):
     __tablename__ = "shipments"
     __table_args__ = (
+        CheckConstraint("cod_amount_poisha >= 0", name="cod_not_negative"),
         CheckConstraint(_one_of("courier", COURIERS), name="courier"),
         CheckConstraint(_one_of("status", SHIPMENT_STATUSES), name="status"),
     )
 
     seller_order_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("seller_orders.id", ondelete="CASCADE"),
+        ForeignKey("seller_orders.id", ondelete="RESTRICT"),
         nullable=False,
         unique=True,
         index=True,
@@ -105,7 +106,7 @@ class ShipmentEvent(IdTimestampMixin, Base):
 
     shipment_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("shipments.id", ondelete="CASCADE"),
+        ForeignKey("shipments.id", ondelete="RESTRICT"),
         nullable=False,
         index=True,
     )
