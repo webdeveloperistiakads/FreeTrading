@@ -81,7 +81,12 @@ invoice also had a made-up legal name, address, licence, BIN and phone; do not r
   right. Set the social links (`frontend/src/config/site.ts`).
 - [ ] **Remove invented marketing claims** or replace them with true ones: "Shop from 12,000+ trusted
   sellers", the customer quotes ("Rafiq", "Nusrat") and example order, payout and rating figures on
-  the sign up, log in and seller log in pages, and the example order card on the home page.
+  the sign up, log in and seller log in pages, the example order card on the home page, the About
+  page numbers ("2,400+ verified sellers", "98%", "4.8★") and its journey years, the Help page
+  article counts and reply times, and the pharmacy claims ("Same-day in Dhaka"). Footer pages are
+  edited in Admin > Marketing; the other texts need a developer. Full list:
+  [backend-status.md](../../docs/backend-status.md).
+- [ ] Replace the temporary photos in `frontend/public/images` with your own.
 - [ ] Hide "Continue with Google" unless Google sign in is set up, and the newsletter box and
   "Was this helpful?" buttons, which store nothing.
 - [ ] A lawyer reads terms, privacy, refund, shipping and seller policy.

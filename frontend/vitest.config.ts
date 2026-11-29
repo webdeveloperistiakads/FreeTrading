@@ -11,6 +11,7 @@ export default defineConfig({
       { find: "@", replacement: path.resolve(__dirname, "src") },
     ],
   },
-  esbuild: { jsx: "automatic" },
+  // tsconfig keeps JSX for Next to compile; the tests compile it here.
+  oxc: { jsx: { runtime: "automatic" } },
   test: { include: ["tests/**/*.test.{ts,tsx}"] },
 });

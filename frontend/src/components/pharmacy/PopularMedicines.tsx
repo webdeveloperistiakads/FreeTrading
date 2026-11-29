@@ -1,13 +1,15 @@
+"use client";
+
 import { ViewAllButton } from "@/components/ui/ViewAllButton";
 import { MedicineCard } from "@/components/pharmacy/MedicineCard";
-import { medicineProducts, medicines } from "@/mock/medicines";
+import { medicines } from "@/mock/medicines";
+import { salesRank, useMedicineProducts } from "@/lib/use-medicine-products";
 import "./pharmacy.css";
 
-const sales = new Map(medicineProducts.map((p) => [p.slug, p.reviewCount]));
-
-/** "Popular in Medicine": the five best-selling medicines and a link to the whole shelf. */
+/** "Popular in Medicine": the five best-selling medicines (the server's order) and a link to the shelf. */
 export function PopularMedicines() {
-  const top = [...medicines].sort((a, b) => (sales.get(b.slug) ?? 0) - (sales.get(a.slug) ?? 0)).slice(0, 5);
+  const rank = salesRank(useMedicineProducts());
+  const top = [...medicines].sort((a, b) => rank(a.slug) - rank(b.slug)).slice(0, 5);
   return (
     <section aria-labelledby="popular-medicine" className="space-y-4">
       <div className="flex items-end justify-between">

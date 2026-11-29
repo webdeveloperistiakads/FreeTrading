@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { useForm, type DefaultValues, type FieldValues, type Path } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import type { ZodType, ZodTypeDef } from "zod";
+import type { ZodType } from "zod";
 import type { FormStatus } from "./SubmitButton";
 
 function focusFirstError() {
@@ -18,7 +18,7 @@ function focusFirstError() {
  * react-hook-form wired for the kit: validate on blur then on change, zod schema, a submit status for the button
  * (idle, loading, success) and focus on the first invalid field. Phase 1 simulates a 1.2 s request.
  */
-export function useFormKit<T extends FieldValues>(schema: ZodType<T, ZodTypeDef, unknown>, opts: { defaultValues: DefaultValues<T>; onSubmit?: (v: T) => Promise<void> | void; delay?: number }) {
+export function useFormKit<T extends FieldValues>(schema: ZodType<T, T>, opts: { defaultValues: DefaultValues<T>; onSubmit?: (v: T) => Promise<void> | void; delay?: number }) {
   const form = useForm<T>({ resolver: zodResolver(schema), mode: "onTouched", defaultValues: opts.defaultValues });
   const [status, setStatus] = useState<FormStatus>("idle");
   const [done, setDone] = useState(false);

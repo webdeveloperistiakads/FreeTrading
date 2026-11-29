@@ -5,6 +5,17 @@ import { apiEnabled } from "@/lib/api/client";
 import { fetchMedicines } from "@/lib/api/catalog";
 import type { Product } from "@/types";
 
+/** Where a medicine stands in the server's best-seller order. Unknown or not loaded yet: at the end,
+ * so the list keeps its own order and no sales figure is ever made up. */
+export function salesRank(products: Map<string, Product> | null): (slug: string) => number {
+  const order = new Map([...(products?.keys() ?? [])].map((slug, i) => [slug, i]));
+  return (slug) => order.get(slug) ?? order.size;
+}
+
+/** The price the shop charges; the built-in one until it has loaded. */
+export const priceOf = (products: Map<string, Product> | null, medicine: { slug: string; price: number }) =>
+  products?.get(medicine.slug)?.price ?? medicine.price;
+
 let cache: Promise<Map<string, Product>> | null = null;
 
 function load(): Promise<Map<string, Product>> {
