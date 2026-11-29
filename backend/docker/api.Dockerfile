@@ -8,7 +8,13 @@ RUN uv sync --frozen --no-dev --no-install-project
 
 FROM python:3.12-slim
 ENV PATH="/opt/venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
-RUN useradd --create-home --uid 10001 app
+# WeasyPrint system libraries: the API makes courier labels, and an invoice that is downloaded
+# before the worker has built it. The same list as in worker.Dockerfile.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+       libpango-1.0-0 libpangoft2-1.0-0 libcairo2 libgdk-pixbuf-2.0-0 shared-mime-info fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 10001 app
 COPY --from=builder /opt/venv /opt/venv
 WORKDIR /app
 COPY app ./app

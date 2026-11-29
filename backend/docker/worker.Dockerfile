@@ -8,7 +8,7 @@ RUN uv sync --frozen --no-dev --no-install-project
 
 FROM python:3.12-slim
 ENV PATH="/opt/venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
-# WeasyPrint system libraries (invoice PDFs) are needed in the worker only.
+# WeasyPrint system libraries (invoice PDFs). api.Dockerfile installs the same list.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
        libpango-1.0-0 libpangoft2-1.0-0 libcairo2 libgdk-pixbuf-2.0-0 shared-mime-info fonts-dejavu-core \
