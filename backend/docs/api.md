@@ -140,7 +140,7 @@ opens the log in pop-up), an expired login `401 token_expired`, another role `40
 | `POST /cart/items {variant_id, qty}` | Adds or increases (1 to 10). `404 product_not_found`, `409 inactive`, `409 out_of_stock`, `400 quantity_limit`. |
 | `PATCH /cart/items/{id} {qty}` / `DELETE /cart/items/{id}` / `DELETE /cart` | Change, remove, empty. `404 cart_item_not_found`. |
 | `POST /checkout/quote {address_id or address, coupon_code?, item_ids?}` | `address` is `{district_id, upazila_id?, area}` or `{delivery_zone}` (estimate). Returns lines per shop, delivery fee, discount, total, `problems[]`, `can_place`. `400 cart_empty`. |
-| `POST /checkout/place {address_id, coupon_code?, note?, expected_total_poisha, item_ids?}` | **Idempotency-Key required.** `201` with the order number. `409 total_changed` (details.quote), `409 out_of_stock / inactive / needs_prescription / sold_out / flash_limit / coupon_invalid` (details.problems, details.quote). |
+| `POST /checkout/place {address_id, coupon_code?, note?, expected_total_poisha, item_ids?, payment_method?}` | **Idempotency-Key required.** `payment_method` `cod` (default), `bkash` or `nagad`; online ones need the switch on, else `404 payment_method_unavailable`, and answer with `redirect_url`. `201` with the order number. `409 total_changed` (details.quote), `409 out_of_stock / inactive / needs_prescription / sold_out / flash_limit / coupon_invalid` (details.problems, details.quote). |
 | `GET /orders` | Newest first, cursor pagination. |
 | `GET /orders/{number}` | Items, seller orders, timeline, courier and tracking code once shipped. `404 order_not_found`. |
 | `POST /orders/{number}/cancel {reason, seller_order_number?}` | One parcel or all of them, only before the courier has them. `409 not_cancellable`. |
@@ -194,6 +194,24 @@ sides) and the search limits do not count it. Browsers never get the key.
 
 `GET /sellers?cursor&limit` and `GET /sellers/{slug}`: name, rating and the numbers on a product
 page, for open shops only (`404 shop_not_found`). No phone or email.
+
+## Online payments (Phase 10)
+
+Off unless `ONLINE_PAYMENTS_ENABLED`; every endpoint in the first table then answers
+`404 payment_method_unavailable`. How it works: [payments.md](payments.md). `GET /site-info` lists
+`online_payment_methods` (empty while off).
+
+| Endpoint | What it does / errors |
+| --- | --- |
+| `POST /payments/{number}/return` | Own order. Asks the company what happened: `state` `paid, waiting, review, closed`. `409 payment_not_possible` for a cash order. |
+| `POST /payments/{number}/retry` | A new attempt while the stock is held: `redirect_url`. `409 payment_not_possible`, `502 payment_start_failed`. |
+| `POST /webhooks/payments/{bkash or nagad}` | A callback. Only the payment id is used; processing asks the company. Unknown payment: `200`, not kept. |
+| `GET, POST /webhooks/fake-pay/{id}` | The pretend company's page. Never in production. |
+
+Admins only (also while off): `GET /admin/payments`, `GET /admin/payment-problems`,
+`POST /admin/payment-problems/{id}/reviewed {note}`, `POST .../refund`,
+`POST /admin/payments/reconcile`. `POST /admin/refunds/{id}/process` needs `reference` only for cash
+orders (`422 reference_needed`); for a paid order it sends the money (`502 payment_refund_failed`).
 
 ## Courier webhooks
 
@@ -307,7 +325,7 @@ change of mind or size it is also never longer than the product's own return day
 
 ## All endpoints by module
 
-233 endpoints. `tests/security/test_route_auth.py` holds the short list of public ones; every
+241 endpoints. `tests/security/test_route_auth.py` holds the short list of public ones; every
 other one answers 401 to a visitor.
 
 ### admin (7)
@@ -472,6 +490,17 @@ other one answers 401 to a visitor.
 - `GET /api/v1/admin/orders/{number}`
 - `POST /api/v1/admin/orders/{number}/cancel`
 - `POST /api/v1/admin/seller-orders/{number}/status`
+
+### payments (8)
+
+- `POST /api/v1/payments/{number}/return`
+- `POST /api/v1/payments/{number}/retry`
+- `POST /api/v1/webhooks/payments/{method}`
+- `GET /api/v1/admin/payments`
+- `POST /api/v1/admin/payments/reconcile`
+- `GET /api/v1/admin/payment-problems`
+- `POST /api/v1/admin/payment-problems/{problem_id}/reviewed`
+- `POST /api/v1/admin/payment-problems/{problem_id}/refund`
 
 ### pharmacy (8)
 

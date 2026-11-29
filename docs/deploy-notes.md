@@ -27,6 +27,7 @@ value. Nothing here has been deployed yet (see `backend-status.md`).
 | `SMS_PROVIDER=http`, `SMS_*` | Your SMS company's settings ([sms-setup.md](../backend/docs/sms-setup.md)). Never tried with a real gateway. |
 | `EMAIL_PROVIDER=fake`, `EMAIL_FROM` | The real email provider is not written yet. |
 | `COMPANY_*`, `VAT_ENABLED`, `VAT_RATE_BPS` | Company details and the VAT line on invoices. |
+| `ONLINE_PAYMENTS_ENABLED=false` | Leave off. Turning it on needs `PAYMENT_PROVIDER=live` and the `BKASH_*` / `NAGAD_*` settings ([payments.md](../backend/docs/payments.md)). |
 | `COURIERS_MODE=live` | Production refuses `fake`. Fill the Pathao, Steadfast and RedX settings and webhook secrets. The real calls were never tested. |
 | `PDF_RENDERER` | `weasyprint` in the Docker image. |
 | `SENTRY_DSN` | Optional error reporting. |

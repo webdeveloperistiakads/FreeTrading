@@ -581,11 +581,14 @@ class SellerAccountsService:
             template=template, text=text, seller_id=seller_id, user_id=shop.owner_user_id
         )
 
-    async def notify_new_order(self, seller_id: uuid.UUID, number: str, amount_poisha: int) -> None:
+    async def notify_new_order(
+        self, seller_id: uuid.UUID, number: str, amount_poisha: int, *, paid_online: bool = False
+    ) -> None:
+        how = "paid online" if paid_online else "cash on delivery"
         await self.notify_shop(
             seller_id,
             "seller_new_order",
-            f"{get_company().name}: new order {number}, {format_tk(amount_poisha)} cash on delivery. "
+            f"{get_company().name}: new order {number}, {format_tk(amount_poisha)} {how}. "
             f"Confirm it at {get_settings().site_link('/seller/orders')}",
         )
 

@@ -5,8 +5,11 @@ Phase: 4
 quote()  prices the cart (or the ticked lines) for one address and lists what is wrong with it.
 place()  does the same again under row locks, in one transaction, and turns it into an order.
          The same Idempotency-Key never makes a second order.
+         An online order is saved first and only then announced to the payment company, so no
+         stock row stays locked while we wait for it. Shops hear of it when it is paid.
 """
 
+import logging
 import uuid
 from dataclasses import dataclass
 
@@ -35,6 +38,7 @@ from app.modules.checkout.schemas import (
 from app.modules.locations.service import LocationsService
 from app.modules.orders.schemas import NewOrder, NewOrderItem, ShippingSnapshot
 from app.modules.orders.service import ORDER_PLACED, OrdersService
+from app.modules.payments.online_service import OnlinePaymentsService, require_online
 from app.modules.pharmacy.service import PharmacyService
 from app.modules.promotions.exceptions import CouponInvalid
 from app.modules.promotions.schemas import CouponQuote, FlashOffer
@@ -43,6 +47,8 @@ from app.modules.sellers.service import SellerAccountsService, SellersService
 from app.modules.shipping.service import ShippingService
 from app.modules.users.schemas import AddressOut
 from app.modules.users.service import UsersService
+
+logger = logging.getLogger("freya.checkout")
 
 
 @dataclass
@@ -72,6 +78,7 @@ class CheckoutService:
         pharmacy: PharmacyService,
         orders: OrdersService,
         shop_accounts: SellerAccountsService,
+        online: OnlinePaymentsService,
     ) -> None:
         # Only for the idempotency record, which lives in the same transaction as the order.
         self.session = session
@@ -85,6 +92,7 @@ class CheckoutService:
         self.pharmacy = pharmacy
         self.orders = orders
         self.shop_accounts = shop_accounts
+        self.online = online
 
     @staticmethod
     def _selected(lines: list[CartLineRef], item_ids: list[uuid.UUID] | None) -> list[CartLineRef]:
@@ -268,6 +276,10 @@ class CheckoutService:
 
     # ------------------------------------------------------------------ placing
     async def place(self, user_id: uuid.UUID, data: PlaceIn, key: str) -> PlaceOut:
+        online = data.payment_method != "cod"
+        if online:
+            require_online(data.payment_method)
+
         async def action() -> tuple[int, dict[str, object]]:
             result = await self._place(user_id, data)
             return 201, result.model_dump(mode="json")
@@ -279,7 +291,19 @@ class CheckoutService:
             request_payload=data.model_dump(mode="json"),
             action=action,
         )
-        return PlaceOut.model_validate(body)
+        placed = PlaceOut.model_validate(body)
+        if online:
+            await self._start_payment(user_id, placed)
+        return placed
+
+    async def _start_payment(self, user_id: uuid.UUID, placed: PlaceOut) -> None:
+        # the order is kept whatever the payment company answers: it can be paid again
+        await self.session.commit()
+        try:
+            placed.redirect_url = await self.online.ensure_started(user_id, placed.order_number)
+        except Exception:
+            logger.warning("could not start the payment of a new order", exc_info=True)
+            await self.session.rollback()
 
     async def _snapshot(self, address: AddressOut) -> ShippingSnapshot:
         division, district, upazila = await self.locations.place_names(
@@ -362,34 +386,37 @@ class CheckoutService:
                 coupon_id=priced.coupon.coupon_id if priced.coupon else None,
                 discount_by_seller=priced.coupon.by_seller if priced.coupon else {},
                 note=data.note or None,
+                payment_method=data.payment_method,
             )
         )
         if priced.coupon:
             await self.promotions.redeem_coupon(priced.coupon, user_id, order_id)
         await self.cart.remove_lines(user_id, [line.item_id for line in lines])
 
-        for number, seller_id, amount in zip(
-            placed.seller_order_numbers,
-            placed.seller_ids,
-            placed.seller_order_amounts,
-            strict=True,
-        ):
-            await self.shop_accounts.notify_new_order(seller_id, number, amount)
         total_display = format_tk(placed.total_poisha)
-        await events.publish(
-            ORDER_PLACED,
-            {
-                "order_id": str(placed.id),
-                "number": placed.number,
-                "phone": address.phone,
-                "total_display": total_display,
-                "seller_order_numbers": placed.seller_order_numbers,
-            },
-        )
+        if data.payment_method == "cod":
+            for number, seller_id, amount in zip(
+                placed.seller_order_numbers,
+                placed.seller_ids,
+                placed.seller_order_amounts,
+                strict=True,
+            ):
+                await self.shop_accounts.notify_new_order(seller_id, number, amount)
+            await events.publish(
+                ORDER_PLACED,
+                {
+                    "order_id": str(placed.id),
+                    "number": placed.number,
+                    "phone": address.phone,
+                    "total_display": total_display,
+                    "seller_order_numbers": placed.seller_order_numbers,
+                },
+            )
         return PlaceOut(
             order_number=placed.number,
             status=placed.status,
             total_poisha=placed.total_poisha,
             total_display=total_display,
             seller_order_numbers=placed.seller_order_numbers,
+            payment_method=data.payment_method,
         )

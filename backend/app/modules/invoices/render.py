@@ -101,6 +101,10 @@ def invoice_html(
             "percent": f"{vat_rate_bps // 100}.{vat_rate_bps % 100:02d}".rstrip("0").rstrip("."),
             "amount": money(vat_included(data.total_poisha, vat_rate_bps)),
         }
+    online = data.method != "cod"
+    status_label = STATUS_LABELS[data.status]
+    if online and data.status != "cancelled":
+        status_label = "Paid online" if data.status == "paid" else "Awaiting payment"
     zone = ZoneInfo(get_settings().TIMEZONE)
     bars, width = barcode_bars(data.order_number)
     return _env.get_template("invoice.html").render(
@@ -116,7 +120,8 @@ def invoice_html(
             "website": get_settings().site_domain,
         },
         vat=vat,
-        status_label=STATUS_LABELS[data.status],
+        status_label=status_label,
+        online=online,
         phone=phone_text(data.customer_phone),
         words=amount_in_words(data.total_poisha),
         money=money,

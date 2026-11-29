@@ -61,6 +61,11 @@ Only `transform` and `opacity` are animated, and `prefers-reduced-motion` turns 
 
 Photos in `public/images` are temporary open-licence images from Openverse (credits in `public/images/CREDITS.md`). `scripts/download-images.mjs` fetches them and `scripts/curate-images.mjs` removes the ones judged wrong and writes `mock/photo-manifest.json`. A product without a photo shows a grey box with its name. Before production, delete `public/images` (except what you keep), clear `mock/photo-manifest.json` to `[]`, and add real photos.
 
+## Online payments
+
+The checkout offers bKash and Nagad only when `GET /site-info` lists them (the backend's switch, off by default);
+`/order/payment/[number]` is a 404 otherwise. See `backend/docs/payments.md`.
+
 ## The data layer
 
 Components call only the functions in `src/lib/api/`. With an API, a failed call shows an empty state and never demo data. The assistant's replies are scripted (`askAssistant`).

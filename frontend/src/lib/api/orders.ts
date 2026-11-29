@@ -57,6 +57,7 @@ export function toOrderRow(o: OrderSummary): Order {
     image: toPath(o.first_item_image_url),
     invoiceNo: o.invoice_number ?? undefined,
     parcelCount: o.parcel_count,
+    awaitingPayment: o.awaiting_payment,
   };
 }
 
@@ -85,6 +86,10 @@ export async function downloadServerInvoice(number: string): Promise<void> {
 export const fetchTracking = (orderNumber: string, phone: string) =>
   send(() => api.POST("/api/v1/track", { body: { order_number: orderNumber.trim(), phone: phone.trim() } }));
 
+export const isOnline = (o: OrderDetail) => Boolean(o.payment && o.payment.method !== "cod");
+/** The money is in: collected by the rider, or paid online (a later refund does not change that). */
+export const isPaid = (o: OrderDetail) => o.payment?.status === "collected" || (isOnline(o) && !o.awaiting_payment && (o.payment?.status === "paid" || o.payment?.status === "refunded"));
+
 /** The on-screen invoice, from the order the server holds (cancelled parcels left out). */
 export function toInvoiceDocument(o: OrderDetail): InvoiceDocument {
   const live = o.seller_orders.filter((p) => p.status !== "cancelled");
@@ -111,7 +116,9 @@ export function toInvoiceDocument(o: OrderDetail): InvoiceDocument {
     issuedAt: o.placed_at,
     orderNo: o.number,
     orderIds: [o.number],
-    status: o.status === "cancelled" ? "cancelled" : o.payment?.status === "collected" ? "paid" : "due",
+    status: o.status === "cancelled" ? "cancelled" : isPaid(o) ? "paid" : "due",
+    online: isOnline(o),
+    paymentReference: isOnline(o) && isPaid(o) ? o.payment?.reference : null,
     customer: { name: o.address.name, phone: o.address.phone, address: o.address.line, area: o.address.area, district: o.address.district },
     zone: o.delivery_zone === "inside_dhaka" ? "inside" : "outside",
     seller: {
@@ -129,7 +136,7 @@ export function toInvoiceDocument(o: OrderDetail): InvoiceDocument {
     delivery: taka(o.delivery_fee_poisha),
     total: taka(o.total_poisha),
     estDelivery: due,
-    paymentMethod: "Cash on delivery",
+    paymentMethod: o.payment?.method === "bkash" ? "bKash" : o.payment?.method === "nagad" ? "Nagad" : "Cash on delivery",
     vatRateBps: o.invoice_vat_rate_bps,
     prescription: items.length > 0 && parcels.some((p) => p.items.some((i) => i.needs_prescription)),
   };

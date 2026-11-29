@@ -33,6 +33,7 @@ celery_app = Celery(
         "app.workers.tasks.images",
         "app.workers.tasks.invoices",
         "app.workers.tasks.maintenance",
+        "app.workers.tasks.payments",
         "app.workers.tasks.payouts",
         "app.workers.tasks.returns",
         "app.workers.tasks.pharmacy",

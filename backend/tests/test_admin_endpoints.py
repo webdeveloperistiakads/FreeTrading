@@ -30,6 +30,7 @@ from conftest import LoggedIn
 from tests.factories import DEFAULT_PASSWORD, create_category, create_user
 from tests.factories.checkout import idempotency
 from tests.factories.money import delivered, parcel_id, placed, priced, verified_account
+from tests.factories.payments import online_order, pay, payment_id, switch_on
 from tests.factories.phase7 import received_parcel
 from tests.factories.seller import make_world, one, set_shop
 
@@ -461,6 +462,16 @@ async def test_every_endpoint_works_for_an_admin(
     await call("POST", f"{base}/assign", {"assignee_id": people[0]["id"]})
     await call("POST", f"{base}/reply", {"body": "It is on the way."})
     await call("POST", f"{base}/status", {"status": "resolved"})
+    # online payments: two wrong amounts make two problems
+    switch_on(monkeypatch)
+    for _ in range(2):
+        bought = await online_order(db_session, world.buyer)
+        assert await pay(db_session, payment_id(bought), amount=100) == "review"
+    assert len((await call("GET", "/payments"))["items"]) >= 2
+    problems = (await call("GET", "/payment-problems?status=open"))["items"]
+    assert (await call("POST", "/payments/reconcile"))["checked"] == 2
+    await call("POST", f"/payment-problems/{problems[0]['id']}/refund")
+    await call("POST", f"/payment-problems/{problems[1]['id']}/reviewed", {"note": "Looked"})
     # reading
     logs = await call("GET", "/audit-logs?limit=100")
     assert all(row["actor_user_id"] or row["actor_role"] for row in logs["items"])

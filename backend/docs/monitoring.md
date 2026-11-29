@@ -27,6 +27,8 @@ breadcrumbs, and phone numbers are masked. Performance traces are off.
 | Failed SMS | More than **5 %** failed in **15 minutes** | `GET /api/v1/admin/sms-messages/summary` (`alert: true`, needs an admin login), or the worker log: `sms failed` against `sms sent` | Runbook: SMS is down |
 | Webhook backlog | More than **100** messages waiting | Every 5 minutes: `select count(*) from webhooks_inbox where status = 'received';` | Is the worker running? |
 | Failed webhooks | Any new row with `status = 'failed'` | Same table, column `error` | Fix the cause |
+| Payment problems (online payments on) | Any open problem | Admin > Payment problems | Refund or review it the same day |
+| Payment jobs | `could not expire an unpaid order`, or `payments.expire_holds` not run for 10 minutes | Worker log / Sentry | Restart worker and beat |
 | Payout job failure | Task `payouts.run_weekly` or `ledger.daily` raises, or no run by 11:00 on payout day | Worker log / Sentry | Runbook: weekly payout |
 | Beat stopped | No timed task for 45 minutes (`couriers.poll` runs every 30, shop stats every 10) | Worker log | Restart `beat` (only one) |
 | Task queue | `LLEN celery` above 500 for 10 minutes | Redis | Add worker concurrency, look for a stuck task |

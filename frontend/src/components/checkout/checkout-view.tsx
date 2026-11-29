@@ -14,6 +14,8 @@ import { BD_PHONE, splitParcels, zoneName, type Zone } from "@/lib/pricing";
 import { cartSettled, lineKey, useCart, useDeliveryZone, useLocation } from "@/lib/stores";
 import { useCartLines } from "@/lib/use-cart-lines";
 import { useQuote } from "@/lib/use-quote";
+import { useSiteInfo } from "@/components/site-info";
+import { METHOD_NAMES, paymentPage, type OnlineMethod } from "@/lib/api/payments";
 import { Money } from "@/components/ui/money";
 import { LogoLoader } from "@/components/ui/logo-loader";
 import { AreaCombobox, DistrictCombobox } from "@/components/ui/location-fields";
@@ -65,6 +67,12 @@ export function CheckoutView() {
   const [checking, setChecking] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [placed, setPlaced] = useState(false);
+  // online methods exist only when the server says so; otherwise this page is cash on delivery only
+  const online = useSiteInfo().online_payment_methods;
+  const [chosen, setMethod] = useState<"cod" | OnlineMethod>("cod");
+  const method = chosen !== "cod" && online.includes(chosen) ? chosen : "cod";
+  const payWords = method === "cod" ? "Pay on delivery" : `Pay by ${METHOD_NAMES[method]}`;
+  const placeWords = method === "cod" ? "Place order" : "Place order and pay";
   const key = useRef("");
   const inFlight = useRef(false);
 
@@ -182,13 +190,19 @@ export function CheckoutView() {
     await cartSettled();
     const addressId = await addressIdFor(v, district);
     const order = await placeCheckoutOrder(
-      { address_id: addressId, coupon_code: quote.coupon?.applied ? quote.coupon.code : null, expected_total_poisha: quote.total_poisha, item_ids: itemIds },
+      { address_id: addressId, coupon_code: quote.coupon?.applied ? quote.coupon.code : null, expected_total_poisha: quote.total_poisha, item_ids: itemIds, payment_method: method },
       key.current,
     );
     setPlaced(true); // keeps the page from flashing "cart is empty" while it navigates
     setVoucher(null);
     void useCart.getState().load();
-    router.replace(`/order/success/${encodeURIComponent(order.order_number)}`); // replace: Back must not return to the filled checkout
+    if (method === "cod") {
+      router.replace(`/order/success/${encodeURIComponent(order.order_number)}`); // replace: Back must not return to the filled checkout
+    } else if (order.redirect_url) {
+      window.location.replace(order.redirect_url); // the payment company's page
+    } else {
+      router.replace(paymentPage(order.order_number)); // the order is saved: "Pay again" is there
+    }
   };
 
   const submit = handleSubmit(async (v) => {
@@ -240,12 +254,12 @@ export function CheckoutView() {
         {quote && quote.discount_poisha > 0 && <div className="flex justify-between text-success"><dt>Voucher {quote.coupon?.code}</dt><dd>−<Money amount={taka(quote.discount_poisha)} /></dd></div>}
       </dl>
       <div className="border-t border-line pt-4">
-        <div className="eyebrow text-muted">Pay on delivery</div>
+        <div className="eyebrow text-muted">{payWords}</div>
         <AnimatedMoney amount={total} className="text-[2.125rem] font-extrabold" />
       </div>
       {quoteError && <p role="alert" className="text-[0.8125rem] font-medium text-danger">{quoteError}</p>}
-      <Button type="submit" form="checkout-form" size="lg" className="hidden w-full lg:inline-flex" disabled={placing || !quote || blocking.length > 0} aria-busy={placing}>{placing ? <><LogoLoader size="sm" tone="current" />Placing order…</> : "Place order"}</Button>
-      <p className="text-[0.8125rem] text-muted">We confirm cash-on-delivery orders with an SMS code or a call before they ship.</p>
+      <Button type="submit" form="checkout-form" size="lg" className="hidden w-full lg:inline-flex" disabled={placing || !quote || blocking.length > 0} aria-busy={placing}>{placing ? <><LogoLoader size="sm" tone="current" />Placing order…</> : placeWords}</Button>
+      <p className="text-[0.8125rem] text-muted">{method === "cod" ? "We confirm cash-on-delivery orders with an SMS code or a call before they ship." : "Your order is confirmed as soon as the payment is."}</p>
       <ul className="space-y-3 rounded-card bg-page p-4 text-[0.8125rem]">
         <li className="flex items-center gap-3"><FeatureIcon icon={SealCheck} size="1.375rem" className="size-9 rounded-lg" /> {parcels.length > 1 ? "All sellers are" : "The seller is"} KYC-verified</li>
         <li className="flex items-center gap-3"><FeatureIcon icon={ArrowCounterClockwise} size="1.375rem" className="size-9 rounded-lg" /> Refunds paid within 10 days of an approved return</li>
@@ -313,8 +327,13 @@ export function CheckoutView() {
         <section className="rounded-card border border-line bg-surface p-5">
           <h2 className="mb-4 text-[1.25rem]">Payment</h2>
           <div role="radiogroup" aria-label="Payment method" className="grid gap-3 sm:grid-cols-2">
-            <div className="sm:col-span-2"><RadioCard selected title="Cash on delivery" description="Pay each rider when your parcel arrives. No advance payment." /></div>
-            {["bKash", "Nagad", "Card"].map((m) => <RadioCard key={m} disabled title={m} badge="Coming later" />)}
+            <div className="sm:col-span-2"><RadioCard selected={method === "cod"} onSelect={() => setMethod("cod")} title="Cash on delivery" description="Pay each rider when your parcel arrives. No advance payment." /></div>
+            {(["bkash", "nagad"] as const).map((m) =>
+              online.includes(m)
+                ? <RadioCard key={m} selected={method === m} onSelect={() => setMethod(m)} title={METHOD_NAMES[m]} description="Pay now on their page. We hold your items for a short time." />
+                : <RadioCard key={m} disabled title={METHOD_NAMES[m]} badge="Coming later" />,
+            )}
+            <RadioCard disabled title="Card" badge="Coming later" />
           </div>
         </section>
       </div>
@@ -323,8 +342,8 @@ export function CheckoutView() {
 
       {/* Mobile sticky bar */}
       <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t border-line bg-surface p-3 shadow-float lg:hidden">
-        <div><div className="text-[0.6875rem] text-muted">Pay on delivery</div><Money amount={total} className="text-xl font-extrabold" /></div>
-        <Button type="submit" size="lg" disabled={placing || !quote || blocking.length > 0} aria-busy={placing} className="min-w-[8.125rem] gap-2">{placing ? <><LogoLoader size="sm" tone="current" />Placing order…</> : "Place order"}</Button>
+        <div><div className="text-[0.6875rem] text-muted">{payWords}</div><Money amount={total} className="text-xl font-extrabold" /></div>
+        <Button type="submit" size="lg" disabled={placing || !quote || blocking.length > 0} aria-busy={placing} className="min-w-[8.125rem] gap-2">{placing ? <><LogoLoader size="sm" tone="current" />Placing order…</> : placeWords}</Button>
       </div>
     </form>
   );

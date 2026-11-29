@@ -5,7 +5,7 @@ import { useSiteInfo } from "@/components/site-info";
 import { invoiceCompanyLines, vatIncluded, vatPercent } from "@/lib/company";
 import { amountInWords } from "@/lib/invoice/amountInWords";
 import { code128 } from "@/lib/invoice/barcode";
-import { fmtNum, formatPhone, invoiceDateLabel, statusLabel, zoneLabel, type InvoiceDocument } from "@/lib/invoice/model";
+import { fmtNum, formatPhone, invoiceDateLabel, paymentWords, zoneLabel, type InvoiceDocument } from "@/lib/invoice/model";
 import { signatureFont } from "@/components/invoice/signature-font";
 import "./invoice.css";
 
@@ -65,7 +65,7 @@ export function InvoiceSheet({ invoice: inv, grandTotal }: { invoice: InvoiceDoc
           <div><span className="inv-lab">Invoice no.</span><b>{inv.invoiceNo}</b></div>
           <div><span className="inv-lab">Invoice date</span><b>{invoiceDateLabel(inv.issuedAt)}</b></div>
           <div><span className="inv-lab">Order no.</span><b>{inv.orderNo}</b></div>
-          <div><span className="inv-lab">Payment status</span><span className={`inv-status inv-status-${inv.status}`}>{statusLabel[inv.status]}</span></div>
+          <div><span className="inv-lab">Payment status</span><span className={`inv-status inv-status-${inv.status}`}>{paymentWords(inv).status}</span></div>
         </div>
 
         <div className="inv-parties inv-reveal" style={delay(1.3)}>
@@ -114,7 +114,8 @@ export function InvoiceSheet({ invoice: inv, grandTotal }: { invoice: InvoiceDoc
             <div className="inv-pay">
               <span className="inv-lab">Payment</span>
               <div className="inv-row2">Method<b>{inv.paymentMethod}</b></div>
-              <div className="inv-row2">{inv.status === "paid" ? "Paid by customer" : "Collect from customer"}<b><Tk n={inv.total} /></b></div>
+              <div className="inv-row2">{paymentWords(inv).amountLine}<b><Tk n={inv.total} /></b></div>
+              {inv.paymentReference && <div className="inv-row2">Reference<b>{inv.paymentReference}</b></div>}
               <div className="inv-row2">Est. delivery<b>{inv.estDelivery}</b></div>
             </div>
             <div className="inv-words">Amount in words: <b>{amountInWords(inv.total)}</b></div>
@@ -132,7 +133,7 @@ export function InvoiceSheet({ invoice: inv, grandTotal }: { invoice: InvoiceDoc
           <div>
             <span className="inv-lab">Terms &amp; notes</span>
             <ol>
-              <li>Please pay the rider the exact amount above. Riders never ask for extra money.</li>
+              <li>{paymentWords(inv).term}</li>
               <li>Returns accepted within 7 days of delivery in original condition. Refunds within 10 days of approval.</li>
               <li>Keep this invoice for warranty and return requests.</li>
               {inv.prescription && <li>Prescription: uploaded, and checked by a pharmacist before shipping.</li>}
@@ -149,6 +150,8 @@ export function InvoiceSheet({ invoice: inv, grandTotal }: { invoice: InvoiceDoc
         <div className={`inv-stamp${inv.status === "paid" ? " inv-stamp-paid" : ""}`} aria-hidden="true">
           {inv.status === "paid" ? (
             <>PAID<small>THANK YOU</small></>
+          ) : inv.online ? (
+            <>AWAITING<br />PAYMENT<small><span className="taka">৳</span>{fmtNum(inv.total).replace(/\.00$/, "")}</small></>
           ) : (
             <>DUE ON<br />DELIVERY<small>COD · <span className="taka">৳</span>{fmtNum(inv.total).replace(/\.00$/, "")}</small></>
           )}

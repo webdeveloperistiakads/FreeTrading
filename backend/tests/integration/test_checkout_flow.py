@@ -150,6 +150,8 @@ async def test_the_first_real_order(
             "amount_poisha": 190_000,
             "amount_display": "Tk 1,900",
             "collected_at": None,
+            "reference": None,
+            "paid_at": None,
         }
         assert re.fullmatch(r"FT-INV-\d{4}-\d{6}", order["invoice_number"])
         assert (await http.get("/api/v1/cart")).json()["item_count"] == 0

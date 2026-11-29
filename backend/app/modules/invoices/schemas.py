@@ -45,3 +45,6 @@ class InvoiceData:
     placed_at: datetime
     estimated_delivery: str
     note: str | None = None
+    method: str = "cod"
+    method_label: str = "Cash on delivery"
+    payment_reference: str | None = None  # the payment company's transaction id

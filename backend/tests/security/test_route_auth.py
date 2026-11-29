@@ -63,6 +63,11 @@ PUBLIC = {
     f"POST {V}/webhooks/pathao",
     f"POST {V}/webhooks/steadfast",
     f"POST {V}/webhooks/redx",
+    # a hint only (processing asks the payment company); 404 while online payments are off
+    f"POST {V}/webhooks/payments/{{method}}",
+    # the pretend payment company's page: 404 unless it is switched on, never in production
+    f"GET {V}/webhooks/fake-pay/{{payment_id}}",
+    f"POST {V}/webhooks/fake-pay/{{payment_id}}",
     f"PUT {V}/uploads/dev-put/{{key:path}}",
     f"GET {V}/uploads/dev-get/{{key:path}}",
     f"GET {V}/uploads/dev-media/{{name}}",

@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Link } from "@/lib/view-transitions";
 import {
   ArrowCounterClockwise, ChartBar, ChatText, ClipboardText, Coins, Files, FolderSimple, Gauge, Headset, Images, ListMagnifyingGlass, Package, Prescription, Receipt,
-  SealCheck, SignOut, Star, Storefront, Tag, Ticket, Users,
+  SealCheck, SignOut, Star, Storefront, Tag, Ticket, Users, CreditCard, WarningCircle,
 } from "@phosphor-icons/react";
 import { LogoMark } from "@/components/brand/Logo";
 import { ThemeSwitch } from "@/components/theme/ThemeSwitch";
@@ -23,7 +23,7 @@ export const useStaff = () => useContext(StaffContext);
 type Item = { page: string; label: string; icon: typeof Gauge; support?: boolean; pharmacist?: boolean };
 export const NAV: { group: string; items: Item[] }[] = [
   { group: "Overview", items: [{ page: "", label: "Dashboard", icon: Gauge }, { page: "reports", label: "Reports", icon: ChartBar }] },
-  { group: "Sales", items: [{ page: "orders", label: "Orders", icon: Package, support: true }, { page: "refunds", label: "Refunds", icon: Receipt, support: true }, { page: "users", label: "Users", icon: Users, support: true }] },
+  { group: "Sales", items: [{ page: "orders", label: "Orders", icon: Package, support: true }, { page: "refunds", label: "Refunds", icon: Receipt, support: true }, { page: "payments", label: "Online payments", icon: CreditCard }, { page: "payment-problems", label: "Payment problems", icon: WarningCircle }, { page: "users", label: "Users", icon: Users, support: true }] },
   { group: "Care", items: [{ page: "prescriptions", label: "Prescriptions", icon: Prescription, pharmacist: true }, { page: "returns", label: "Returns", icon: ArrowCounterClockwise }, { page: "reviews", label: "Reviews", icon: Star, support: true }, { page: "tickets", label: "Support tickets", icon: Headset, support: true }] },
   { group: "Catalogue", items: [{ page: "products", label: "Products", icon: Tag }, { page: "categories", label: "Categories and brands", icon: FolderSimple }] },
   { group: "Sellers", items: [{ page: "sellers", label: "Sellers", icon: Storefront }, { page: "plans", label: "Plans", icon: SealCheck }, { page: "payouts", label: "Payouts", icon: Coins }] },

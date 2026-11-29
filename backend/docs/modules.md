@@ -42,7 +42,9 @@ through `OrdersService.follow_courier`. The courier APIs are behind `app/integra
 
 ## payments
 
-Payments and refunds (COD now, bKash and Nagad later).
+Payment records and online payments. `service.py` keeps the records and sends money back;
+`online_service.py` decides what a payment means for its order (it uses the orders module). Tables:
+`payments`, `payment_problems`. Rules: [payments.md](payments.md).
 
 ## returns
 
@@ -100,7 +102,8 @@ rules in `admin_service.py` (or `service.py`).
 ## webhooks
 
 Courier webhooks: the secret is checked, the raw body is stored once in `webhooks_inbox`, `200` is
-returned at once and the `couriers.process_webhook` task applies it. SMS and payment webhooks come later.
+returned at once and the `couriers.process_webhook` task applies it (payment callbacks too: it asks the
+payment company). SMS webhooks come later.
 
 ## locations
 

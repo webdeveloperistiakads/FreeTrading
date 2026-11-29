@@ -105,7 +105,7 @@ export function LandingOrderForm({ product, extra, extraTitle }: { product: Prod
       throw new Error("The total has changed. Check it below, then press Confirm order again.");
     }
     const order = await placeCheckoutOrder(
-      { address_id: await addressIdFor(v, district), expected_total_poisha: quote.total_poisha, item_ids: itemIds },
+      { address_id: await addressIdFor(v, district), payment_method: "cod", expected_total_poisha: quote.total_poisha, item_ids: itemIds },
       key.current,
     );
     router.push(`/order/success/${encodeURIComponent(order.order_number)}`);

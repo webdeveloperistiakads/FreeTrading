@@ -2,7 +2,8 @@
 
 Phase: 6
 
-Refunds of cash on delivery orders are paid by hand and recorded here:
+Refunds of cash on delivery orders are paid by hand and recorded here. A refund of an order paid
+online is sent by the payment company when the admin processes it. Either way:
     pending    an admin decided to refund an item that was delivered and came back
     processed  the money was sent (with its reference): the shop's ledger is charged
     cancelled  it will not be paid
@@ -22,9 +23,11 @@ from app.modules.admin.schemas import Staff
 from app.modules.admin.service import AdminService
 from app.modules.ledger.service import LedgerService
 from app.modules.orders.service import OrdersService
+from app.modules.payments.service import PaymentsService
 from app.modules.returns.exceptions import (
     NotDelivered,
     NotReturned,
+    ReferenceNeeded,
     RefundClosed,
     RefundNotFound,
     RefundOfReturn,
@@ -47,11 +50,13 @@ class ReturnsService:
         orders: OrdersService,
         ledger: LedgerService,
         admin: AdminService,
+        payments: PaymentsService,
     ) -> None:
         self.repo = repo
         self.orders = orders
         self.ledger = ledger
         self.admin = admin
+        self.payments = payments
 
     async def refund_for_return(
         self,
@@ -82,7 +87,7 @@ class ReturnsService:
             order_item_id=item.order_item_id,
             qty=qty,
             amount_poisha=amount,
-            method=method,
+            method=await self._method(item.order_id, method),
             status="pending",
             reason=reason[:300],
             created_by=actor.user_id,
@@ -92,6 +97,11 @@ class ReturnsService:
         await self._audit(actor, "refund.create", row, None)
         await self._charge(row, actor.user_id)
         return amount
+
+    async def _method(self, order_id: uuid.UUID, wanted: str) -> str:
+        """An order paid online is always refunded to where the money came from."""
+        paid = await self.payments.get(order_id)
+        return paid.method if paid is not None and paid.method != "cod" else wanted
 
     async def _charge(self, row: Refund, user_id: uuid.UUID) -> None:
         """The one way a refund reaches the shop's ledger (written once per refund)."""
@@ -145,7 +155,7 @@ class ReturnsService:
             order_item_id=item.order_item_id,
             qty=data.qty,
             amount_poisha=data.amount_poisha,
-            method=data.method,
+            method=await self._method(item.order_id, data.method),
             status="pending",
             reason=data.reason,
             created_by=staff.user_id,
@@ -154,8 +164,17 @@ class ReturnsService:
         await self._audit(staff, "refund.create", row, None)
         return (await self._outs([row]))[0]
 
-    async def process(self, refund_id: uuid.UUID, reference: str, staff: Staff) -> RefundOut:
+    async def process(self, refund_id: uuid.UUID, reference: str | None, staff: Staff) -> RefundOut:
         row = await self._pending(refund_id)
+        label = (await self.orders.item_labels([row.order_item_id]))[row.order_item_id]
+        if label.paid_online:
+            # nothing is recorded unless the payment company sent the money; the refund id lets
+            # it recognise a repeat
+            reference = await self.payments.refund_order(
+                row.order_id, row.amount_poisha, f"refund{row.id.hex}"
+            )
+        elif reference is None:
+            raise ReferenceNeeded
         row.status, row.reference = "processed", reference
         row.processed_by, row.processed_at = staff.user_id, datetime.now(UTC)
         await self.repo.flush()
@@ -241,6 +260,7 @@ class ReturnsService:
                     reference=r.reference,
                     created_at=r.created_at,
                     processed_at=r.processed_at,
+                    paid_online=label.paid_online,
                 )
             )
         return out

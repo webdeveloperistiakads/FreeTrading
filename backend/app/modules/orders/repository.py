@@ -8,11 +8,16 @@ Customer reads always filter by user_id inside the query.
 import uuid
 from datetime import datetime
 
-from sqlalchemy import func, or_, select, tuple_
+from sqlalchemy import ColumnElement, func, or_, select, tuple_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.orders.models import Order, OrderItem, OrderStatusEvent, SellerOrder
+
+
+def _paid_or_cash() -> ColumnElement[bool]:
+    """Shops and sales figures never see an online order before its money arrived."""
+    return or_(Order.payment_method == "cod", Order.payment_status != "unpaid")
 
 
 class OrdersRepository:
@@ -122,6 +127,26 @@ class OrdersRepository:
         return int((await self.session.execute(query)).scalar_one())
 
     # ------------------------------------------------------------------ one shop's parcels
+    async def unpaid_overdue(self, now: datetime, limit: int) -> list[uuid.UUID]:
+        query = (
+            select(Order.id)
+            .where(
+                Order.pay_by.is_not(None),
+                Order.pay_by <= now,
+                Order.payment_status == "unpaid",
+                Order.status != "cancelled",
+            )
+            .order_by(Order.pay_by)
+            .limit(limit)
+        )
+        return list((await self.session.execute(query)).scalars())
+
+    async def order_numbers(self, ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
+        if not ids:
+            return {}
+        query = select(Order.id, Order.number).where(Order.id.in_(ids))
+        return {i: n for i, n in (await self.session.execute(query)).all()}
+
     async def seller_page(
         self,
         seller_id: uuid.UUID,
@@ -133,7 +158,7 @@ class OrdersRepository:
         query = (
             select(SellerOrder, Order)
             .join(Order, Order.id == SellerOrder.order_id)
-            .where(SellerOrder.seller_id == seller_id)
+            .where(SellerOrder.seller_id == seller_id, _paid_or_cash())
         )
         if status:
             query = query.where(SellerOrder.status == status)
@@ -149,7 +174,11 @@ class OrdersRepository:
             await self.session.execute(
                 select(SellerOrder, Order)
                 .join(Order, Order.id == SellerOrder.order_id)
-                .where(SellerOrder.seller_id == seller_id, SellerOrder.number == number)
+                .where(
+                    SellerOrder.seller_id == seller_id,
+                    SellerOrder.number == number,
+                    _paid_or_cash(),
+                )
                 .execution_options(populate_existing=True)
             )
         ).first()
@@ -179,14 +208,22 @@ class OrdersRepository:
                 SellerOrder.seller_id == seller_id,
                 SellerOrder.status != "cancelled",
                 Order.placed_at >= since,
+                _paid_or_cash(),
             )
         )
         count, total = (await self.session.execute(query)).one()
         return int(count), int(total)
 
     async def seller_count(self, seller_id: uuid.UUID, status: str) -> int:
-        query = select(func.count()).where(
-            SellerOrder.seller_id == seller_id, SellerOrder.status == status
+        query = (
+            select(func.count())
+            .select_from(SellerOrder)
+            .join(Order, Order.id == SellerOrder.order_id)
+            .where(
+                SellerOrder.seller_id == seller_id,
+                SellerOrder.status == status,
+                _paid_or_cash(),
+            )
         )
         return int((await self.session.execute(query)).scalar_one())
 
@@ -257,7 +294,7 @@ class OrdersRepository:
     async def report(
         self, since: datetime, until: datetime
     ) -> tuple[int, int, dict[str, int], dict[uuid.UUID, int], dict[uuid.UUID, int]]:
-        placed = (Order.placed_at >= since, Order.placed_at < until)
+        placed = (Order.placed_at >= since, Order.placed_at < until, _paid_or_cash())
         count = (await self.session.execute(select(func.count()).where(*placed))).scalar_one()
         gmv = (
             await self.session.execute(
@@ -316,7 +353,7 @@ class OrdersRepository:
             )
             .join(Order, Order.id == SellerOrder.order_id)
             .outerjoin(handed, handed.c.parcel == SellerOrder.id)
-            .where(Order.placed_at >= since, SellerOrder.status != "cancelled")
+            .where(Order.placed_at >= since, SellerOrder.status != "cancelled", _paid_or_cash())
         )
         return [tuple(row) for row in (await self.session.execute(query)).all()]
 

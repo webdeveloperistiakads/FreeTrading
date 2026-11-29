@@ -172,6 +172,14 @@ Signs: the "failed SMS" alert, no login codes arriving.
 3. Meanwhile customers with a password can still log in, and staff can confirm orders by phone.
 4. Failed texts are retried three times; after that they are not sent again by themselves.
 
+## A payment company is down
+
+Only with online payments on. Signs: `payment start failed` or `payment check failed` in the logs,
+customers stuck on "Waiting for your payment". Cash on delivery keeps working. If it lasts, set
+`ONLINE_PAYMENTS_ENABLED=false` and restart. Afterwards open Admin > Payment problems and press
+**Compare now**: money that arrived for cancelled orders is listed there. Turning the switch off also
+refuses the company's callbacks; the comparison finds those payments.
+
 ## A courier is down
 
 Signs: bookings show "failed" in the Seller Center, no tracking news.

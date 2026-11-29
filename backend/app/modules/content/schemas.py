@@ -33,6 +33,8 @@ class SiteInfoOut(BaseModel):
     # what checkout charges; shown before an address is chosen
     delivery_inside_poisha: int
     delivery_outside_poisha: int
+    # empty while online payments are switched off: cash on delivery only
+    online_payment_methods: list[Literal["bkash", "nagad"]] = []
 
 
 class PageOut(BaseModel):

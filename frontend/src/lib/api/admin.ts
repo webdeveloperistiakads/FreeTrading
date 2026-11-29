@@ -100,7 +100,8 @@ export const listRefunds = (status?: Refund["status"], cursor?: string) =>
   send(() => api.GET("/api/v1/admin/refunds", { params: { query: { status, cursor, limit: 20 } } }));
 export const createRefund = (body: RefundInput) => send(() => api.POST("/api/v1/admin/refunds", { params: { header: key() }, body }));
 const refund = (id: string) => ({ params: { path: { refund_id: id } } });
-export const processRefund = (id: string, reference: string) => send(() => api.POST("/api/v1/admin/refunds/{refund_id}/process", { ...refund(id), body: { reference } }));
+/** Without a reference for an order paid online: the payment company sends the money. */
+export const processRefund = (id: string, reference: string | null) => send(() => api.POST("/api/v1/admin/refunds/{refund_id}/process", { ...refund(id), body: { reference } }));
 export const cancelRefund = (id: string, reason: string) => send(() => api.POST("/api/v1/admin/refunds/{refund_id}/cancel", { ...refund(id), body: { reason } }));
 export const listPayouts = (status?: Payout["status"], cursor?: string) =>
   send(() => api.GET("/api/v1/admin/payouts", { params: { query: { status, cursor, limit: 20 } } }));
@@ -165,3 +166,17 @@ export async function downloadCsv(name: "orders" | "ledger", from?: string, to?:
 export const listSms = (status?: SmsStatus, cursor?: string) =>
   send(() => api.GET("/api/v1/admin/sms-messages", { params: { query: { status, cursor, limit: 20 } } }));
 export const smsSummary = () => send(() => api.GET("/api/v1/admin/sms-messages/summary"));
+
+/* online payments */
+export type PaymentRow = S["AdminPaymentOut"];
+export type PaymentProblem = S["ProblemOut"];
+export type ProblemStatus = PaymentProblem["status"];
+export const listPayments = (status?: PaymentRow["status"], cursor?: string) =>
+  send(() => api.GET("/api/v1/admin/payments", { params: { query: { status, cursor, limit: 20 } } }));
+export const listPaymentProblems = (status?: ProblemStatus, cursor?: string) =>
+  send(() => api.GET("/api/v1/admin/payment-problems", { params: { query: { status, cursor, limit: 20 } } }));
+export const reconcilePayments = () => send(() => api.POST("/api/v1/admin/payments/reconcile"));
+export const reviewProblem = (id: string, note: string) =>
+  send(() => api.POST("/api/v1/admin/payment-problems/{problem_id}/reviewed", { params: { path: { problem_id: id } }, body: { note } }));
+export const refundProblem = (id: string) =>
+  send(() => api.POST("/api/v1/admin/payment-problems/{problem_id}/refund", { params: { path: { problem_id: id } } }));

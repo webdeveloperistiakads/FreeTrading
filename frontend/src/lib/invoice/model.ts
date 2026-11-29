@@ -38,7 +38,11 @@ export interface InvoiceDocument {
   delivery: number;
   total: number; // subtotal - discount + delivery
   estDelivery: string; // "24–26 Nov 2026"
-  paymentMethod: "Cash on delivery";
+  paymentMethod: "Cash on delivery" | "bKash" | "Nagad";
+  /** Paid (or to be paid) online: the rider collects nothing. */
+  online?: boolean;
+  /** The payment company's transaction id. */
+  paymentReference?: string | null;
   /** VAT inside the total, when this invoice shows it (basis points). */
   vatRateBps?: number | null;
   /** Prescription medicine in the order: the prescription was uploaded and is checked by a pharmacist. */
@@ -64,3 +68,20 @@ export function invoiceDateLabel(iso: string): string {
 }
 
 export const statusLabel: Record<InvoiceStatus, string> = { due: "Due on delivery", paid: "Paid", cancelled: "Cancelled" };
+
+/** The words of an invoice that depend on how it is paid. */
+export function paymentWords(inv: Pick<InvoiceDocument, "status" | "online">) {
+  const paid = inv.status === "paid";
+  if (!inv.online) {
+    return {
+      status: statusLabel[inv.status],
+      amountLine: paid ? "Paid by customer" : "Collect from customer",
+      term: "Please pay the rider the exact amount above. Riders never ask for extra money.",
+    };
+  }
+  return {
+    status: inv.status === "cancelled" ? statusLabel.cancelled : paid ? "Paid online" : "Awaiting payment",
+    amountLine: paid ? "Paid online" : "To pay online",
+    term: "This order is paid online. The rider never asks for money.",
+  };
+}

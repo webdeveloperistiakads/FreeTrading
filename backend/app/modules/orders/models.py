@@ -22,6 +22,7 @@ from sqlalchemy import (
     Text,
     false,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -40,10 +41,15 @@ class Order(IdTimestampMixin, Base):
     __tablename__ = "orders"
     __table_args__ = (
         CheckConstraint(_one_of("status", ORDER_STATUSES), name="status"),
-        CheckConstraint("payment_method IN ('cod')", name="payment_method"),
+        CheckConstraint("payment_method IN ('cod', 'bkash', 'nagad')", name="payment_method"),
         CheckConstraint(_one_of("payment_status", PAYMENT_STATUSES), name="payment_status"),
         CheckConstraint("total_poisha >= 0", name="total_not_negative"),
         Index("ix_orders_user_placed", "user_id", "placed_at", "id"),
+        Index(
+            "ix_orders_unpaid_pay_by",
+            "pay_by",
+            postgresql_where=text("pay_by IS NOT NULL AND payment_status = 'unpaid'"),
+        ),
     )
 
     number: Mapped[str] = mapped_column(String(24), nullable=False, unique=True)
@@ -64,6 +70,8 @@ class Order(IdTimestampMixin, Base):
     payment_status: Mapped[str] = mapped_column(
         String(10), nullable=False, server_default="unpaid", index=True
     )
+    # online orders only: unpaid after this moment, the order is cancelled and the stock released
+    pay_by: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # shipping address snapshot
     ship_name: Mapped[str] = mapped_column(String(120), nullable=False)
     ship_phone: Mapped[str] = mapped_column(String(16), nullable=False, index=True)

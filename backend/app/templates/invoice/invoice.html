@@ -140,8 +140,15 @@
         <div class="pay">
           <span class="lab">Payment</span>
           <table class="kv">
-            <tr><td>Method</td><td class="v">Cash on delivery</td></tr>
+            <tr><td>Method</td><td class="v">{{ d.method_label }}</td></tr>
+          {% if online %}
+            <tr><td>{{ "Paid online" if d.status == "paid" else "To pay online" }}</td><td class="v">{{ money(d.total_poisha) }}</td></tr>
+            {% if d.payment_reference %}
+            <tr><td>Reference</td><td class="v">{{ d.payment_reference }}</td></tr>
+            {% endif %}
+          {% else %}
             <tr><td>{{ "Paid by customer" if d.status == "paid" else "Collect from customer" }}</td><td class="v">{{ money(d.total_poisha) }}</td></tr>
+          {% endif %}
             <tr><td>Est. delivery</td><td class="v">{{ d.estimated_delivery }}</td></tr>
           </table>
         </div>
@@ -172,7 +179,11 @@
       <td style="padding-right:26px">
         <span class="lab">Terms &amp; notes</span>
         <ol>
+          {% if online %}
+          <li>This order is paid online. The rider never asks for money.</li>
+          {% else %}
           <li>Please pay the rider the exact amount above. Riders never ask for extra money.</li>
+          {% endif %}
           <li>Returns accepted within the return days shown on each item, in original condition. Refunds within 10 days of approval.</li>
           <li>Keep this invoice for warranty and return requests.</li>
         </ol>
@@ -186,6 +197,8 @@
 
   {% if d.status == "paid" %}
   <div class="stamp paid-stamp">PAID<small>THANK YOU</small></div>
+  {% elif d.status == "due" and online %}
+  <div class="stamp">AWAITING<br>PAYMENT<small>{{ money(d.total_poisha) }}</small></div>
   {% elif d.status == "due" %}
   <div class="stamp">DUE ON<br>DELIVERY<small>COD · {{ money(d.total_poisha) }}</small></div>
   {% endif %}

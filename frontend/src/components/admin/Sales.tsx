@@ -65,7 +65,7 @@ export function OrderDetailView({ number }: { number: string }) {
             <div className="flex justify-between"><dt className="text-muted">Voucher</dt><dd>{o.discount_display}</dd></div>
             <div className="flex justify-between"><dt className="text-muted">Delivery</dt><dd>{o.delivery_fee_display}</dd></div>
             <div className="flex justify-between font-bold"><dt>Total</dt><dd>{o.total_display}</dd></div>
-            <div className="flex justify-between"><dt className="text-muted">Cash</dt><dd>{o.payment?.status} · {o.payment?.amount_display}</dd></div>
+            <div className="flex justify-between"><dt className="text-muted">{o.payment && o.payment.method !== "cod" ? o.payment.method : "Cash"}</dt><dd>{o.payment?.status} · {o.payment?.amount_display}</dd></div>
           </dl>
         </Card>
       </div>
@@ -76,7 +76,7 @@ export function OrderDetailView({ number }: { number: string }) {
             <span>Rider collects <b>{p.cod_amount_display}</b></span>
             <span className="text-muted">Commission {tk(p.commission_poisha)}</span>
             {p.tracking_code && <span className="text-muted">{p.courier_name} {p.tracking_code}</span>}
-            {p.cash_collected_at && <span className="text-success">Cash collected {tk(p.cash_collected_poisha)} on {when(p.cash_collected_at)}</span>}
+            {p.cash_collected_at && (!o.payment || o.payment.method === "cod") && <span className="text-success">Cash collected {tk(p.cash_collected_poisha)} on {when(p.cash_collected_at)}</span>}
           </div>
           <Table rows={p.items} rowKey={(i) => i.id} columns={[
             { head: "Item", cell: (i) => <>{i.name}<span className="block text-xs text-muted">{i.variant_name}</span></> },
@@ -128,7 +128,7 @@ export function Refunds() {
   const { isAdmin } = useStaff();
   return (
     <>
-      <PageHead title="Refunds" text="Create a refund from a delivered order. Pay the customer by hand, then mark it processed: the shop's balance is charged." />
+      <PageHead title="Refunds" text="Create a refund from a delivered order. Cash orders: pay the customer by hand, then mark it processed. Online orders: send it from here. The shop's balance is charged." />
       <Filter label="Refund status" choices={REFUND_TABS} value={tab} onChange={setTab} />
       {placeholder ?? (
         <Table rows={items} rowKey={(r) => r.id} empty="No refunds here." columns={[
@@ -138,7 +138,9 @@ export function Refunds() {
           { head: "Status", cell: (r) => <Chip status={r.status} /> },
           { head: "", cell: (r) => isAdmin && r.status === "pending" && (
             <div className="flex justify-end gap-2">
-              <Button size="sm" onClick={() => ask({ title: `Mark ${r.amount_display} as paid back?`, submit: "Mark processed", fields: ref, onSubmit: async (v) => { await processRefund(r.id, text(v, "reference")); await reload(); } })}>Processed</Button>
+              <Button size="sm" onClick={() => ask(r.paid_online
+                ? { title: `Send ${r.amount_display} back?`, text: "Paid online: the payment company sends it to the customer. This cannot be undone.", submit: "Send refund", onSubmit: async () => { await processRefund(r.id, null); await reload(); } }
+                : { title: `Mark ${r.amount_display} as paid back?`, submit: "Mark processed", fields: ref, onSubmit: async (v) => { await processRefund(r.id, text(v, "reference")); await reload(); } })}>{r.paid_online ? "Send refund" : "Processed"}</Button>
               <Button size="sm" variant="ghost" onClick={() => ask({ title: "Cancel this refund?", submit: "Cancel refund", fields: why(), onSubmit: async (v) => { await cancelRefund(r.id, text(v, "reason")); await reload(); } })}>Cancel</Button>
             </div>
           ) },

@@ -28,7 +28,7 @@ async def quote(body: QuoteIn, user: Shopper, service: CheckoutSvc) -> QuoteOut:
     "/place",
     response_model=PlaceOut,
     status_code=201,
-    summary="Place the order (cash on delivery). Needs an Idempotency-Key.",
+    summary="Place the order. Needs an Idempotency-Key.",
 )
 async def place(
     body: PlaceIn, user: Shopper, service: CheckoutSvc, idempotency_key: IdempotencyKey

@@ -48,7 +48,7 @@ export function SellerOrdersView() {
                   <span className="text-xs text-muted">{o.customer_name} · {o.area}, {o.district} · {o.item_count} item{o.item_count === 1 ? "" : "s"} · {formatDate(o.placed_at)}</span>
                 </span>
                 <ParcelChip status={o.status} />
-                <b className="hidden w-24 text-right sm:block">{o.cod_amount_display}</b>
+                <b className="hidden w-24 text-right sm:block">{o.paid_online ? "Paid online" : o.cod_amount_display}</b>
               </Link>
             </li>
           ))}
@@ -130,7 +130,7 @@ export function SellerOrderView({ number }: { number: string }) {
             <b>{COURIERS.find((c) => c.value === shipment.courier)?.label}</b>
             <StatusChip tone={shipment.status === "booking_failed" ? "danger" : "brand"}>{BOOKING[shipment.status]}</StatusChip>
             {shipment.tracking_code && <span>Tracking {shipment.tracking_code}</span>}
-            <span className="text-muted">Collect {shipment.cod_amount_display}</span>
+            <span className="text-muted">{order.paid_online ? "Paid online: collect nothing" : `Collect ${shipment.cod_amount_display}`}</span>
             {shipment.error && <span role="alert" className="w-full text-danger">{shipment.error}</span>}
             {shipment.status === "booking_failed" && can("book_courier") && (
               <div className="flex w-full flex-wrap items-center gap-3">
@@ -150,8 +150,8 @@ export function SellerOrderView({ number }: { number: string }) {
         <Card title="Money">
           <dl className="space-y-1.5 text-sm">
             <div className="flex justify-between"><dt className="text-muted">Goods</dt><dd>{order.subtotal_display}</dd></div>
-            <div className="flex justify-between font-bold"><dt>Rider collects</dt><dd>{order.cod_amount_display}</dd></div>
-            {order.cash_collected_at && <div className="flex justify-between text-success"><dt>Cash collected</dt><dd>{formatDate(order.cash_collected_at)}</dd></div>}
+            <div className="flex justify-between font-bold"><dt>Rider collects</dt><dd>{order.paid_online ? "Nothing: paid online" : order.cod_amount_display}</dd></div>
+            {order.cash_collected_at && !order.paid_online && <div className="flex justify-between text-success"><dt>Cash collected</dt><dd>{formatDate(order.cash_collected_at)}</dd></div>}
             {order.commission_poisha !== null && <div className="flex justify-between"><dt className="text-muted">Freya commission</dt><dd>Tk {(order.commission_poisha / 100).toLocaleString("en-US")}</dd></div>}
             {order.earnings_poisha !== null && <div className="flex justify-between"><dt className="text-muted">You earn on the goods</dt><dd>Tk {(order.earnings_poisha! / 100).toLocaleString("en-US")}</dd></div>}
           </dl>

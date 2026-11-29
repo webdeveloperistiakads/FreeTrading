@@ -39,6 +39,13 @@ class TooMuch(ReturnsError):
         )
 
 
+class ReferenceNeeded(ReturnsError):
+    def __init__(self) -> None:
+        super().__init__(
+            "reference_needed", "Give the reference of the payment you sent by hand.", 422
+        )
+
+
 class RefundClosed(ReturnsError):
     def __init__(self, status: str) -> None:
         super().__init__(

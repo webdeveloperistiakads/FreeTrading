@@ -13,6 +13,7 @@ from app.modules.admin.dependencies import build_admin_service
 from app.modules.catalog.dependencies import build_catalog_service
 from app.modules.ledger.dependencies import build_ledger_service
 from app.modules.orders.dependencies import build_orders_service
+from app.modules.payments.dependencies import build_payments_service
 from app.modules.returns.repository import ReturnsRepository
 from app.modules.returns.requests_service import ReturnRequestsService
 from app.modules.returns.service import ReturnsService
@@ -26,6 +27,7 @@ def build_returns_service(session: AsyncSession) -> ReturnsService:
         build_orders_service(session),
         build_ledger_service(session),
         build_admin_service(session),
+        build_payments_service(session),
     )
 
 

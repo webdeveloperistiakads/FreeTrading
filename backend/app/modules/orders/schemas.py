@@ -83,6 +83,7 @@ class NewOrder:
     coupon_id: uuid.UUID | None
     discount_by_seller: dict[uuid.UUID, int]
     note: str | None
+    payment_method: str = "cod"
 
 
 @dataclass(frozen=True)
@@ -98,6 +99,28 @@ class PlacedOrder:
     seller_ids: list[uuid.UUID]
     # Cash to collect for each parcel, in the same order as the numbers.
     seller_order_amounts: list[int]
+
+
+@dataclass(frozen=True)
+class OrderPaymentFacts:
+    """What the payments module needs to know about an order."""
+
+    id: uuid.UUID
+    number: str
+    user_id: uuid.UUID
+    status: str
+    payment_method: str
+    payment_status: str
+    total_poisha: int
+    pay_by: datetime | None
+    phone: str
+
+
+@dataclass(frozen=True)
+class PaidParcel:
+    seller_id: uuid.UUID
+    number: str
+    amount_poisha: int
 
 
 # --------------------------------------------------------------------------- answers
@@ -179,6 +202,10 @@ class OrderDetail(BaseModel):
     invoice_vat_rate_bps: int | None = None
     can_cancel: bool
     seller_orders: list[SellerOrderOut]
+    # an online order whose money has not arrived yet, and until when it can be paid
+    awaiting_payment: bool = False
+    can_pay: bool = False
+    pay_by: datetime | None = None
 
 
 class OrderSummary(BaseModel):
@@ -193,6 +220,7 @@ class OrderSummary(BaseModel):
     first_item_name: str
     first_item_image_url: str | None
     invoice_number: str | None
+    awaiting_payment: bool = False
 
 
 class CancelIn(BaseModel):
@@ -279,6 +307,8 @@ class SellerOrderSummary(BaseModel):
     first_item_image_url: str | None
     cod_amount_poisha: int
     cod_amount_display: str
+    # paid online: the rider collects nothing
+    paid_online: bool = False
 
 
 class SellerOrderDetail(BaseModel):
@@ -310,6 +340,7 @@ class SellerOrderDetail(BaseModel):
     actions: list[SellerAction]
     timeline: list[TimelineEvent]
     shipment: ShipmentOut | None = None
+    paid_online: bool = False
 
 
 class SellerCancelIn(BaseModel):
@@ -346,6 +377,8 @@ class ParcelMoney(BaseModel):
     commission_bps: int
     cash_collected_poisha: int | None
     delivered_at: datetime | None
+    paid_online: bool = False
+    delivery_fee_poisha: int = 0
 
 
 class RefundItem(BaseModel):
@@ -365,6 +398,7 @@ class ItemLabel(BaseModel):
     seller_order_number: str
     seller_id: uuid.UUID
     name: str
+    paid_online: bool = False
 
 
 class AdminOrderRow(BaseModel):

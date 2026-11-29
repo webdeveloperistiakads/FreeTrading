@@ -29,6 +29,7 @@ export const emptySiteInfo = (website: string): SiteInfo => ({
   website,
   delivery_inside_poisha: 6000,
   delivery_outside_poisha: 12000,
+  online_payment_methods: [],
 });
 
 const TOKENS = {

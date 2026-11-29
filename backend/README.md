@@ -5,8 +5,9 @@ Built so far: the foundation (Phase 1), accounts (Phase 2), catalog, search and 
 cart, checkout, orders, cash on delivery and invoices (Phase 4), the Seller Center and couriers
 (Phase 5), admin and money (Phase 6), pharmacy, returns, reviews and support (Phase 7), and hardening,
 load tests and deploy files (Phase 8), and an SMS provider for any gateway with an HTTP API
-(`docs/sms-setup.md`, tested with fake gateways only). Nothing is deployed yet, and the real email
-and payment providers are not written: see `docs/launch-checklist.md`.
+(`docs/sms-setup.md`, tested with fake gateways only). Online payments with bKash and Nagad (Phase 10) are built
+behind a switch that is off, tested with a pretend company only (`docs/payments.md`). Nothing is
+deployed yet, and the real email provider is not written: see `docs/launch-checklist.md`.
 
 ## Stack
 
@@ -85,8 +86,8 @@ uv run python -m scripts.create_admin --phone 01XXXXXXXXX --role pharmacist --na
 
 The panel is at `/staff-desk` on the site; set `NEXT_PUBLIC_ADMIN_PATH` to your own name before
 going live. `celery beat` runs the weekly payouts, the daily money job (lost entries, plan
-renewals) and the shop numbers. Payments are made by hand: mark each payout and refund with the
-bKash or bank reference. `RETURN_WINDOW_DAYS`, `MIN_PAYOUT_POISHA` and `DEFAULT_COMMISSION_BPS`
+renewals), the shop numbers and the payment jobs. Payouts and cash order refunds are paid by hand:
+mark each with the bKash or bank reference. `RETURN_WINDOW_DAYS`, `MIN_PAYOUT_POISHA` and `DEFAULT_COMMISSION_BPS`
 are placeholders until the owner confirms them.
 
 ## Staging and production

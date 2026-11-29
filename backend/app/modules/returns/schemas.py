@@ -27,7 +27,9 @@ class RefundIn(BaseModel):
 
 
 class ProcessRefundIn(BaseModel):
-    reference: Reference
+    # The reference of the money sent by hand. Not used for an order paid online: the payment
+    # company sends it and gives the reference.
+    reference: Reference | None = None
 
 
 class CancelRefundIn(BaseModel):
@@ -50,6 +52,8 @@ class RefundOut(BaseModel):
     reference: str | None
     created_at: datetime
     processed_at: datetime | None
+    # the order was paid online: processing sends the money through the payment company
+    paid_online: bool = False
 
 
 ReturnStatus = Literal[

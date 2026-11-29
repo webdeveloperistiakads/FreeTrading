@@ -12,6 +12,7 @@ from app.core.cache import remember
 from app.core.company import fill, get_company
 from app.core.config import get_settings
 from app.core.storage_urls import public_url
+from app.integrations.payments import available_methods
 from app.modules.catalog.service import CatalogService
 from app.modules.content.exceptions import PageNotFound
 from app.modules.content.models import Banner, HomeSection
@@ -97,6 +98,7 @@ class ContentService:
             website=get_settings().site_domain,
             delivery_inside_poisha=inside,
             delivery_outside_poisha=outside,
+            online_payment_methods=available_methods(),
         )
 
     async def current_flash_sale(self) -> FlashSaleCurrent | None:

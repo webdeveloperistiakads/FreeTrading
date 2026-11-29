@@ -9,6 +9,9 @@ When a parcel is delivered:
     commission    - the commission fixed when the order was placed
     delivery_fee  - the courier's charge, when Freya's courier account paid it
     adjustment    - the goods money the shop kept itself (its own delivery only)
+An order paid online is written the same way. The one difference follows from who holds the money:
+a shop that delivered such a parcel itself kept no cash, so instead of taking the goods money back
+we add the delivery fee the customer paid to us.
 All become available RETURN_WINDOW_DAYS after delivery. Everything else (refund, payout,
 subscription fee, correction) counts at once.
 
@@ -104,7 +107,16 @@ class LedgerService:
                 f"Commission on order {parcel.number}",
             ),
         ]
-        if cost is not None and cost.courier == "manual":
+        if cost is not None and cost.courier == "manual" and parcel.paid_online:
+            lines.append(
+                (
+                    "delivery_paid",
+                    "adjustment",
+                    parcel.delivery_fee_poisha,
+                    f"Order {parcel.number}: paid online, your delivery fee",
+                )
+            )
+        elif cost is not None and cost.courier == "manual":
             lines.append(
                 (
                     "cash_kept",

@@ -64,6 +64,8 @@ class PlaceIn(BaseModel):
     # The total the customer saw. A different total is refused with the new quote.
     expected_total_poisha: int = Field(ge=0)
     item_ids: list[uuid.UUID] | None = Field(default=None, min_length=1, max_length=100)
+    # bkash and nagad need online payments to be switched on (else 404 payment_method_unavailable)
+    payment_method: Literal["cod", "bkash", "nagad"] = "cod"
 
 
 class Problem(BaseModel):
@@ -133,3 +135,6 @@ class PlaceOut(BaseModel):
     total_poisha: int
     total_display: str
     seller_order_numbers: list[str]
+    payment_method: Literal["cod", "bkash", "nagad"] = "cod"
+    # online orders: where the customer goes to pay (None: use "pay again" on the order)
+    redirect_url: str | None = None

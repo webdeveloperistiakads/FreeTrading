@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { siFacebook, siInstagram, siMastercard, siVisa, siWhatsapp, siYoutube } from "simple-icons";
 import { Link } from "@/lib/view-transitions";
 import { placeholders } from "@/config/site";
+import { useSiteInfo } from "@/components/site-info";
 import { ArrowRight, ArrowUp, ArrowUpRight, CaretDown, Check, Copy, EnvelopeSimple, Phone } from "@/components/ui/icons";
 import { LiquidButton } from "@/components/ui/LiquidButton";
 import { cn } from "@/lib/utils";
@@ -205,18 +206,24 @@ export const PartnerMarks = () => (
     <Partner name="RedX" color="#E1251B"><Word>Red<span className="font-black">X</span></Word></Partner>
   </div>
 );
-export const PaymentMarks = () => (
+export const PaymentMarks = () => {
+  const online = useSiteInfo().online_payment_methods;
+  const later = [!online.includes("bkash") && "bKash", !online.includes("nagad") && "Nagad", "Visa", "Mastercard"].filter(Boolean).join(", ");
+  return (
   <div className="flex flex-wrap items-center gap-1.5">
     <span className="inline-flex h-6 items-center rounded-full bg-brand px-2.5 text-[0.6875rem] font-semibold text-white">Cash on delivery</span>
-    <span className="flex items-center gap-1.5 opacity-70" aria-label="Coming later: bKash, Nagad, Visa, Mastercard">
-      <span aria-hidden="true" className={mark}><Word className="text-[0.6875rem]">bKash</Word></span>
-      <span aria-hidden="true" className={mark}><Word className="text-[0.6875rem]">Nagad</Word></span>
+    {online.includes("bkash") && <span aria-label="bKash" className={mark}><Word className="text-[0.6875rem]">bKash</Word></span>}
+    {online.includes("nagad") && <span aria-label="Nagad" className={mark}><Word className="text-[0.6875rem]">Nagad</Word></span>}
+    <span className="flex items-center gap-1.5 opacity-70" aria-label={`Coming later: ${later}`}>
+      {!online.includes("bkash") && <span aria-hidden="true" className={mark}><Word className="text-[0.6875rem]">bKash</Word></span>}
+      {!online.includes("nagad") && <span aria-hidden="true" className={mark}><Word className="text-[0.6875rem]">Nagad</Word></span>}
       <span aria-hidden="true" className={mark}><svg viewBox="0 0 24 24" className="h-4 w-6" fill="currentColor"><path d={siVisa.path} /></svg></span>
       <span aria-hidden="true" className={mark}><svg viewBox="0 0 24 24" className="h-4 w-6" fill="currentColor"><path d={siMastercard.path} /></svg></span>
       <span className="inline-flex h-6 items-center whitespace-nowrap rounded-full border border-dashed border-white/30 px-2.5 text-[0.6875rem] font-semibold text-white/60">Coming later</span>
     </span>
   </div>
-);
+  );
+};
 
 /* ------------------------------------------------------------------ back to top */
 export function BackToTop() {

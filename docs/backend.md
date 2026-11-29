@@ -1,6 +1,6 @@
 # Backend
 
-The Python API in `backend/`. Status: **Implemented** through Phase 9 (not deployed; no real SMS gateway is connected yet, and email and online payments are not written, see [backend-status.md](backend-status.md)). Full details live in `backend/README.md` and `backend/docs/` (architecture, modules, api, runbook, monitoring, launch checklist).
+The Python API in `backend/`. Status: **Implemented** through Phase 10 (not deployed; no real SMS gateway is connected yet, email is not written, and online payments are switched off and untested against the real companies, see [backend-status.md](backend-status.md)). Full details live in `backend/README.md` and `backend/docs/` (architecture, modules, api, runbook, monitoring, launch checklist).
 
 ## Layers
 

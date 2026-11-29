@@ -5,7 +5,8 @@ import { Hash } from "@phosphor-icons/react";
 import { motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "@/lib/view-transitions";
-import { cancelOrder, downloadServerInvoice, fetchOrder, listOrders, timelineEvents, uiStatus, type OrderDetail, type SellerOrder } from "@/lib/api/orders";
+import { isOnline, isPaid, cancelOrder, downloadServerInvoice, fetchOrder, listOrders, timelineEvents, uiStatus, type OrderDetail, type SellerOrder } from "@/lib/api/orders";
+import { paymentPage } from "@/lib/api/payments";
 import { formatDate } from "@/lib/format";
 import { Money } from "@/components/ui/money";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -145,11 +146,12 @@ export function OrdersView() {
               <div className="text-lg font-bold">{active.status_label}</div>
               <div className="text-sm text-white/75">{active.address.area}, {active.address.district}</div>
             </div>
-            <span className="rounded-full bg-brand px-3 py-1.5 text-sm font-bold">{active.payment?.status === "collected" ? "Paid" : "Pay on delivery"} <Money amount={(active.status === "cancelled" ? 0 : active.total_poisha) / 100} /></span>
+            <span className="rounded-full bg-brand px-3 py-1.5 text-sm font-bold">{isPaid(active) ? (isOnline(active) ? "Paid online" : "Paid") : active.awaiting_payment ? "Waiting for payment" : isOnline(active) ? "Not paid" : "Pay on delivery"} <Money amount={(active.status === "cancelled" ? 0 : active.total_poisha) / 100} /></span>
           </header>
           <div className="space-y-5 p-5">
             {active.seller_orders.map((p) => <Parcel key={p.number} parcel={p} onCancel={() => setCancelling({ number: active.number, parcel: p })} />)}
             <div className="flex flex-wrap gap-3">
+              {active.can_pay && <ButtonLink href={paymentPage(active.number)}>Pay again</ButtonLink>}
               {active.invoice_number && <Button variant="outline" onClick={() => void download(active.number)}><DownloadSimple size="1.25rem" aria-hidden="true" /> Invoice {active.invoice_number}</Button>}
               <Button variant="outline" disabled={!active.can_cancel} onClick={() => setCancelling({ number: active.number })}>Cancel order</Button>
               <ButtonLink href={`/track?id=${active.number}`} variant="ghost">Track page</ButtonLink>
@@ -173,7 +175,7 @@ export function OrdersView() {
                     <span className="line-clamp-1 text-[0.9375rem] font-semibold">{o.title}</span>
                     <span className="text-[0.8125rem] text-muted">{o.id} · {formatDate(o.placedAt)}</span>
                   </span>
-                  <StatusChip tone={statusTone[o.status]}>{statusLabel[o.status]}</StatusChip>
+                  {o.awaitingPayment ? <StatusChip tone="warning">Waiting for payment</StatusChip> : <StatusChip tone={statusTone[o.status]}>{statusLabel[o.status]}</StatusChip>}
                   <Money amount={o.codAmount} className="hidden w-20 text-right font-bold sm:block" />
                 </LiquidButton>
                 <OrderActions order={o} canCancel={canCancel(o)} onCancel={() => { setActiveId(o.id); setCancelling({ number: o.id }); }} />
@@ -184,7 +186,7 @@ export function OrdersView() {
       </section>
 
       <Modal open={Boolean(cancelling)} onOpenChange={(open) => !open && setCancelling(null)} title={cancelling?.parcel ? "Cancel this parcel?" : "Cancel this order?"}>
-        <p className="text-sm text-muted">{cancelling?.parcel ? `${cancelling.parcel.number} from ${cancelling.parcel.seller_name}` : cancelling?.number} will be cancelled. You have not paid anything, so there is nothing to refund.</p>
+        <p className="text-sm text-muted">{cancelling?.parcel ? `${cancelling.parcel.number} from ${cancelling.parcel.seller_name}` : cancelling?.number} will be cancelled. {active && isOnline(active) && isPaid(active) ? "You paid online: we send the money for what you cancel back to you." : "You have not paid anything, so there is nothing to refund."}</p>
         <div className="mt-4"><TextInput label="Reason (optional)" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Ordered by mistake" /></div>
         <div className="mt-5 flex justify-end gap-3">
           <Button variant="outline" onClick={() => setCancelling(null)}>Keep it</Button>

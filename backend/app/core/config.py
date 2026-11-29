@@ -130,8 +130,22 @@ class Settings(BaseSettings):
     REDX_PICKUP_STORE_ID: str = ""
     REDX_WEBHOOK_SECRET: str = ""
 
-    PAYMENT_BKASH_ENABLED: bool = False
-    PAYMENT_NAGAD_ENABLED: bool = False
+    # Online payments (bKash, Nagad). Off: checkout offers cash on delivery only.
+    ONLINE_PAYMENTS_ENABLED: bool = False
+    # "fake" is a pretend company with its own pay page (never in production); "live" calls bKash
+    # and Nagad, each only when all of its settings are filled.
+    PAYMENT_PROVIDER: str = "fake"
+    # How long an unpaid online order keeps its stock.
+    PAYMENT_HOLD_MINUTES: int = Field(default=15, ge=1, le=120)
+    BKASH_BASE_URL: str = ""
+    BKASH_USERNAME: str = ""
+    BKASH_PASSWORD: str = ""
+    BKASH_APP_KEY: str = ""
+    BKASH_APP_SECRET: str = ""
+    NAGAD_BASE_URL: str = ""
+    NAGAD_MERCHANT_ID: str = ""
+    NAGAD_MERCHANT_PRIVATE_KEY: str = ""
+    NAGAD_PG_PUBLIC_KEY: str = ""
 
     # Placeholders until the owner confirms the real values.
     RETURN_WINDOW_DAYS: int = Field(default=7, ge=0, le=90)
@@ -210,6 +224,49 @@ class Settings(BaseSettings):
             timeout_seconds=self.SMS_TIMEOUT_SECONDS,
         )
 
+    @property
+    def bkash_ready(self) -> bool:
+        return all(
+            (
+                self.BKASH_BASE_URL,
+                self.BKASH_USERNAME,
+                self.BKASH_PASSWORD,
+                self.BKASH_APP_KEY,
+                self.BKASH_APP_SECRET,
+            )
+        )
+
+    @property
+    def nagad_ready(self) -> bool:
+        return all(
+            (
+                self.NAGAD_BASE_URL,
+                self.NAGAD_MERCHANT_ID,
+                self.NAGAD_MERCHANT_PRIVATE_KEY,
+                self.NAGAD_PG_PUBLIC_KEY,
+            )
+        )
+
+    def _check_payments(self) -> None:
+        if self.PAYMENT_PROVIDER not in ("fake", "live"):
+            raise ValueError("PAYMENT_PROVIDER must be fake or live")
+        if not self.ONLINE_PAYMENTS_ENABLED:
+            return
+        if self.PAYMENT_PROVIDER == "fake":
+            if self.ENV == "production":
+                # it would let anybody mark an order as paid
+                raise ValueError("PAYMENT_PROVIDER=fake is not allowed in production")
+            return
+        if not (self.bkash_ready or self.nagad_ready):
+            raise ValueError("fill the BKASH_* or the NAGAD_* settings to turn online payments on")
+        if self.ENV != "development":
+            for ready, url in (
+                (self.bkash_ready, self.BKASH_BASE_URL),
+                (self.nagad_ready, self.NAGAD_BASE_URL),
+            ):
+                if ready and not url.startswith("https://"):
+                    raise ValueError("payment addresses must use https outside development")
+
     def _check_sms(self) -> None:
         if self.SMS_PROVIDER not in ("fake", "http"):
             raise ValueError("SMS_PROVIDER must be fake or http")
@@ -271,6 +328,7 @@ class Settings(BaseSettings):
             if "*" in self.CORS_ORIGINS:
                 raise ValueError("CORS_ORIGINS must name the Freya addresses, never *")
         self._check_sms()
+        self._check_payments()
         if self.ENV == "production" and self.STORAGE_BACKEND != "s3":
             raise ValueError("STORAGE_BACKEND must be s3 in production")
         return self

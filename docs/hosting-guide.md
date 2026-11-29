@@ -16,7 +16,8 @@ window where you type commands. `example.com` means **your domain**: replace it 
 - **Email is not written.** No email leaves the site. Customers who ask for an email reply get none,
   so answer support tickets by SMS.
 - **Courier connections (Pathao, Steadfast, RedX) have never talked to the real companies.**
-- **Online payments** (bKash, Nagad) do not exist. Cash on delivery only.
+- **Online payments** (bKash, Nagad) are built but **switched off** and never tried with the real
+  companies. Keep them off: cash on delivery only ([payments.md](../backend/docs/payments.md)).
 - Some pages still show **made-up figures and quotes**, and the photos are temporary. Remove them
   before real customers (list in [launch-checklist.md](../backend/docs/launch-checklist.md)).
 
@@ -723,7 +724,10 @@ example file (or leave the line out).
 | `REDX_BASE_URL`, `REDX_PICKUP_STORE_ID` | RedX address and pickup store | | **RedX** |
 | `REDX_TOKEN`, `REDX_WEBHOOK_SECRET` | RedX keys | Yes | **RedX** |
 | `LOW_STOCK_THRESHOLD` | When a product counts as low stock | | Keep |
-| `GOOGLE_ENABLED`, `GOOGLE_CLIENT_ID`, `PAYMENT_BKASH_ENABLED`, `PAYMENT_NAGAD_ENABLED` | Not usable yet; `false` | | Keep |
+| `GOOGLE_ENABLED`, `GOOGLE_CLIENT_ID` | Not usable yet; `false` | | Keep |
+| `ONLINE_PAYMENTS_ENABLED`, `PAYMENT_PROVIDER`, `PAYMENT_HOLD_MINUTES` | The online payment switch: `false`, `live`, `15` | | Keep |
+| `BKASH_BASE_URL`, `BKASH_USERNAME`, `BKASH_PASSWORD`, `BKASH_APP_KEY`, `BKASH_APP_SECRET` | Empty until payments are tested | Yes | **bKash** |
+| `NAGAD_BASE_URL`, `NAGAD_MERCHANT_ID`, `NAGAD_MERCHANT_PRIVATE_KEY`, `NAGAD_PG_PUBLIC_KEY` | Empty until payments are tested | Yes | **Nagad** |
 | `RETURN_WINDOW_DAYS`, `MIN_PAYOUT_POISHA`, `PAYOUT_WEEKDAY`, `INSIDE_DHAKA_FEE_POISHA`, `OUTSIDE_DHAKA_FEE_POISHA`, `DEFAULT_COMMISSION_BPS` | **Your business decisions.** Money is in poisha (6000 = Tk 60); commission 1000 = 10 % | | You |
 | `TIMEZONE`, `CURRENCY` | `Asia/Dhaka`, `BDT` | | Keep |
 | `SENTRY_DSN` | Where error reports go; empty = off | Treat as secret | Sentry |

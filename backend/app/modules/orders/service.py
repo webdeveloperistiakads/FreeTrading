@@ -8,6 +8,9 @@ Money rules
     its delivery share moves to the parcels that are left, so the rider collects the new total.
   - Stock is held (reserved) when the order is placed, released when a parcel is cancelled or
     comes back, and leaves the shelf when it is delivered.
+  - An online order waits for its money: shops do not see it, only cancelling is possible, and
+    after pay_by it is cancelled. Once paid the rider collects nothing, and a parcel that is
+    cancelled or comes back is written on the admin's list as money to send back.
 Locks are always taken in the order: order row, variant rows (by id), flash rows, payment.
 """
 
@@ -31,7 +34,12 @@ from app.modules.admin.service import AdminService
 from app.modules.catalog.service import CatalogService
 from app.modules.invoices.schemas import InvoiceData, InvoiceLine, InvoiceStatus
 from app.modules.invoices.service import InvoicesService
-from app.modules.orders.exceptions import NotCancellable, OrderNotFound, OrderNumberUnavailable
+from app.modules.orders.exceptions import (
+    AwaitingPayment,
+    NotCancellable,
+    OrderNotFound,
+    OrderNumberUnavailable,
+)
 from app.modules.orders.models import Order, OrderItem, OrderStatusEvent, SellerOrder
 from app.modules.orders.repository import OrdersRepository
 from app.modules.orders.schemas import (
@@ -46,7 +54,9 @@ from app.modules.orders.schemas import (
     NewOrder,
     OrderDetail,
     OrderItemOut,
+    OrderPaymentFacts,
     OrderSummary,
+    PaidParcel,
     ParcelForShipping,
     ParcelMoney,
     PlacedOrder,
@@ -73,6 +83,10 @@ ORDER_PLACED = "order_placed"
 ORDER_CHANGED = "order_changed"
 ORDER_DELIVERED = "order_delivered"
 PARCEL_DELIVERED = "parcel_delivered"
+ORDER_PAID = "order_paid"
+
+WAITING_LABEL = "Waiting for payment"
+METHOD_LABELS = {"cod": "Cash on delivery", "bkash": "bKash", "nagad": "Nagad"}
 
 FEE_FIXED = ("delivered", "delivery_failed", "returned_to_seller")
 
@@ -173,6 +187,21 @@ def share_evenly(total: int, count: int) -> list[int]:
     return [base + (1 if i < rest else 0) for i in range(count)]
 
 
+def awaiting_payment(order: Order) -> bool:
+    """An online order whose money has not arrived."""
+    return order.payment_method != "cod" and order.payment_status == "unpaid"
+
+
+def prepaid(order: Order) -> bool:
+    return order.payment_method != "cod" and order.payment_status != "unpaid"
+
+
+def _label(order: Order, labels: dict[str, str], status: str) -> str:
+    if status == "pending" and awaiting_payment(order):
+        return WAITING_LABEL
+    return labels[status]
+
+
 def _local(moment: datetime) -> datetime:
     return moment.astimezone(ZoneInfo(get_settings().TIMEZONE))
 
@@ -249,10 +278,12 @@ class OrdersService:
             delivery_zone=new.delivery_zone,
             note=new.note,
             status="pending",
-            payment_method="cod",
+            payment_method=new.payment_method,
             payment_status="unpaid",
             placed_at=datetime.now(UTC),
         )
+        if new.payment_method != "cod":
+            order.pay_by = order.placed_at + timedelta(minutes=get_settings().PAYMENT_HOLD_MINUTES)
         await self._insert_numbered(order)
 
         fees = share_evenly(new.delivery_fee_poisha, len(by_seller))
@@ -314,7 +345,10 @@ class OrdersService:
                 for parcel in parcels
             ]
         )
-        await self.payments.create_cod(order.id, total)
+        if new.payment_method == "cod":
+            await self.payments.create_cod(order.id, total)
+        else:
+            await self.payments.create_online(order.id, new.payment_method, total)
         await self.invoices.create(order.id, self._money_snapshot(order))
         return PlacedOrder(
             id=order.id,
@@ -333,6 +367,11 @@ class OrdersService:
     def cod_amount(parcel: SellerOrder) -> int:
         """What the rider collects for one parcel."""
         return parcel.subtotal_poisha - parcel.discount_poisha + parcel.delivery_fee_poisha
+
+    @classmethod
+    def due_amount(cls, order: Order, parcel: SellerOrder) -> int:
+        """Cash the rider asks for: nothing when the order was paid online."""
+        return 0 if prepaid(order) else cls.cod_amount(parcel)
 
     @staticmethod
     def _money_snapshot(order: Order) -> dict[str, Any]:
@@ -371,7 +410,8 @@ class OrdersService:
                 OrderSummary(
                     number=order.number,
                     status=order.status,
-                    status_label=ORDER_LABELS[order.status],
+                    status_label=_label(order, ORDER_LABELS, order.status),
+                    awaiting_payment=awaiting_payment(order) and order.status != "cancelled",
                     placed_at=order.placed_at,
                     total_poisha=order.total_poisha,
                     total_display=format_tk(order.total_poisha),
@@ -386,6 +426,15 @@ class OrdersService:
             encode_keyset(page[-1].placed_at.isoformat(), str(page[-1].id)) if more else None
         )
         return CursorPage(items=summaries, next_cursor=next_cursor)
+
+    @staticmethod
+    def _can_pay(order: Order) -> bool:
+        return (
+            awaiting_payment(order)
+            and order.status != "cancelled"
+            and order.pay_by is not None
+            and order.pay_by > datetime.now(UTC)
+        )
 
     @staticmethod
     def _timeline(
@@ -443,6 +492,8 @@ class OrdersService:
         items = await self.repo.items(ids)
         history = await self.repo.events(ids)
         shops = await self.sellers.get_summaries([p.seller_id for p in parcels])
+        waiting = awaiting_payment(order)
+        alive = sum(p.status != "cancelled" for p in parcels)
         out = []
         for parcel in parcels:
             shop = shops.get(parcel.seller_id)
@@ -451,7 +502,7 @@ class OrdersService:
                 SellerOrderOut(
                     number=parcel.number,
                     status=parcel.status,
-                    status_label=PARCEL_LABELS[parcel.status],
+                    status_label=_label(order, PARCEL_LABELS, parcel.status),
                     seller_id=parcel.seller_id,
                     seller_slug=shop.slug if shop else "",
                     seller_name=shop.name if shop else "",
@@ -459,7 +510,8 @@ class OrdersService:
                     subtotal_display=format_tk(parcel.subtotal_poisha),
                     delivery_fee_poisha=parcel.delivery_fee_poisha,
                     discount_poisha=parcel.discount_poisha,
-                    can_cancel=parcel.status in CANCELLABLE,
+                    # an unpaid order is cancelled whole: its payment is for the whole amount
+                    can_cancel=parcel.status in CANCELLABLE and not (waiting and alive > 1),
                     cancelled_reason=parcel.cancelled_reason,
                     courier_name=parcel.courier_name if shipped else None,
                     tracking_code=parcel.tracking_code if shipped else None,
@@ -474,7 +526,10 @@ class OrdersService:
             invoice_vat_rate_bps=vat_rate_bps,
             number=order.number,
             status=order.status,
-            status_label=ORDER_LABELS[order.status],
+            status_label=_label(order, ORDER_LABELS, order.status),
+            awaiting_payment=waiting and order.status != "cancelled",
+            can_pay=self._can_pay(order),
+            pay_by=order.pay_by if waiting else None,
             placed_at=order.placed_at,
             estimated_delivery=estimated_delivery(order.placed_at, order.delivery_zone),
             delivery_zone=order.delivery_zone,
@@ -509,14 +564,14 @@ class OrdersService:
         return TrackOut(
             order_number=order.number,
             status=order.status,
-            status_label=ORDER_LABELS[order.status],
+            status_label=_label(order, ORDER_LABELS, order.status),
             estimated_delivery=estimated_delivery(order.placed_at, order.delivery_zone),
             delivery_zone=order.delivery_zone,
             shipments=[
                 TrackShipment(
                     number=p.number,
                     status=p.status,
-                    status_label=PARCEL_LABELS[p.status],
+                    status_label=_label(order, PARCEL_LABELS, p.status),
                     item_count=sum(i.qty for i in items if i.seller_order_id == p.id),
                     courier_name=p.courier_name if p.status in SHIPPED else None,
                     tracking_code=p.tracking_code if p.status in SHIPPED else None,
@@ -561,7 +616,11 @@ class OrdersService:
         elif order.payment_status == "paid":
             status = "paid"
         eta = estimated_delivery(order.placed_at, order.delivery_zone)
+        payment = await self.payments.get(order.id)
         return InvoiceData(
+            method=order.payment_method,
+            method_label=METHOD_LABELS[order.payment_method],
+            payment_reference=payment.reference if payment and prepaid(order) else None,
             order_number=order.number,
             status=status,
             customer_name=order.ship_name,
@@ -618,6 +677,9 @@ class OrdersService:
             targets = [p for p in parcels if p.status != "cancelled"]
             if not targets:
                 raise NotCancellable("This order is already cancelled.")
+        alive = [p for p in parcels if p.status != "cancelled"]
+        if awaiting_payment(order) and len(targets) < len(alive):
+            raise NotCancellable("Pay for the order first, or cancel the whole order.")
         for parcel in targets:
             if parcel.status not in CANCELLABLE:
                 if parcel.status == "cancelled":
@@ -652,6 +714,8 @@ class OrdersService:
         parcels = await self.repo.seller_orders([order.id])
         parcel = next(p for p in parcels if p.id == found.id)
         before = {"status": parcel.status}
+        if awaiting_payment(order):
+            raise AwaitingPayment
         if courier_name:
             parcel.courier_name = courier_name
         if tracking_code:
@@ -684,6 +748,7 @@ class OrdersService:
     ) -> None:
         for parcel in targets:
             check_move(parcel.status, status)
+        total_before = order.total_poisha
         items = await self.repo.items([p.id for p in targets])
         stock_lines = [(i.variant_id, i.qty) for i in items]
         # stock first (variant locks), then flash rows
@@ -715,8 +780,8 @@ class OrdersService:
             parcel.status = status
             if status == "cancelled":
                 parcel.cancelled_reason = note
-            if status == "delivered":  # the rider took this parcel's cash
-                parcel.cash_collected_poisha = self.cod_amount(parcel)
+            if status == "delivered":  # the rider took this parcel's cash (none if paid online)
+                parcel.cash_collected_poisha = self.due_amount(order, parcel)
                 parcel.cash_collected_at = datetime.now(UTC)
         await self.repo.add_all(history)
 
@@ -725,6 +790,8 @@ class OrdersService:
             await self._reprice(order, parcels)
         await self._settle_payment(order, parcels)
         await self.repo.flush()
+        if prepaid(order):
+            await self._note_money_to_return(order, parcels, targets, status, total_before)
         if status in MONEY_MOVES:  # the amounts or the payment status on the invoice changed
             await self.invoices.update_totals(order.id, self._money_snapshot(order))
         await events.publish(
@@ -735,13 +802,14 @@ class OrdersService:
                 # False for a step a courier message skipped over: no text message for it
                 "notify": notify,
                 "phone": order.ship_phone,
+                "prepaid": prepaid(order),
                 "parcels": [
                     {
                         "seller_order_id": str(p.id),
                         "number": p.number,
                         "courier_name": p.courier_name,
                         "tracking_code": p.tracking_code,
-                        "cod_amount_display": format_tk(self.cod_amount(p)),
+                        "cod_amount_display": format_tk(self.due_amount(order, p)),
                     }
                     for p in targets
                 ],
@@ -778,11 +846,41 @@ class OrdersService:
         if order.coupon_id:
             await self.promotions.change_redemption(order.id, order.discount_poisha)
 
+    async def _note_money_to_return(
+        self,
+        order: Order,
+        parcels: list[SellerOrder],
+        targets: list[SellerOrder],
+        status: str,
+        total_before: int,
+    ) -> None:
+        """Paid online, and something will not reach the customer: the admin sends it back."""
+        if status == "cancelled":
+            # what the order got cheaper by; a fully cancelled order keeps its amounts
+            gone = all(p.status == "cancelled" for p in parcels)
+            amount = total_before if gone else total_before - order.total_poisha
+            names = ", ".join(sorted(p.number for p in targets))
+            await self.payments.refund_due(
+                order.id, f"cancelled:{targets[0].id}", amount, f"Paid, then cancelled: {names}"
+            )
+        elif status == "returned_to_seller":
+            for parcel in targets:
+                await self.payments.refund_due(
+                    order.id,
+                    f"returned:{parcel.id}",
+                    self.cod_amount(parcel),
+                    f"Paid, but {parcel.number} came back undelivered",
+                )
+
     async def _settle_payment(self, order: Order, parcels: list[SellerOrder]) -> None:
         """Each parcel's cash is recorded when it is delivered (see _apply). The whole order is
         paid once every parcel that was not cancelled is finished and at least one was
         delivered. Parcels that came back are not paid for."""
         live = [p for p in parcels if p.status != "cancelled"]
+        if order.payment_method != "cod":
+            if not live:
+                await self.payments.close_open(order.id, "cancelled")
+            return  # its money arrives through the payment company, never with a parcel
         if not live:
             await self.payments.mark_failed(order.id)
             return
@@ -812,7 +910,7 @@ class OrdersService:
         summaries = []
         for parcel, order in page:
             lines = [i for i in items if i.seller_order_id == parcel.id]
-            amount = self.cod_amount(parcel)
+            amount = self.due_amount(order, parcel)
             summaries.append(
                 SellerOrderSummary(
                     number=parcel.number,
@@ -827,6 +925,7 @@ class OrdersService:
                     first_item_image_url=public_url(lines[0].image_key),
                     cod_amount_poisha=amount,
                     cod_amount_display=format_tk(amount),
+                    paid_online=prepaid(order),
                 )
             )
         next_cursor = (
@@ -856,7 +955,7 @@ class OrdersService:
             actions.append("book_courier")
         if parcel.status in CANCELLABLE:
             actions.append("cancel")
-        amount = self.cod_amount(parcel)
+        amount = self.due_amount(order, parcel)
         shipped = parcel.status in SHIPPED
         return SellerOrderDetail(
             number=parcel.number,
@@ -873,6 +972,7 @@ class OrdersService:
             delivery_fee_poisha=parcel.delivery_fee_poisha,
             cod_amount_poisha=amount,
             cod_amount_display=format_tk(amount),
+            paid_online=prepaid(order),
             commission_poisha=parcel.commission_poisha if money else None,
             earnings_poisha=parcel.subtotal_poisha
             - parcel.discount_poisha
@@ -929,7 +1029,7 @@ class OrdersService:
             seller_id=parcel.seller_id,
             number=parcel.number,
             status=parcel.status,
-            cod_amount_poisha=self.cod_amount(parcel),
+            cod_amount_poisha=self.due_amount(order, parcel),
             recipient_name=order.ship_name,
             recipient_phone=order.ship_phone,
             address=order.ship_line,
@@ -1001,12 +1101,82 @@ class OrdersService:
             )
         return steps
 
+    # ------------------------------------------------------------------ online payments
+    @staticmethod
+    def _payment_facts(order: Order) -> OrderPaymentFacts:
+        return OrderPaymentFacts(
+            id=order.id,
+            number=order.number,
+            user_id=order.user_id,
+            status=order.status,
+            payment_method=order.payment_method,
+            payment_status=order.payment_status,
+            total_poisha=order.total_poisha,
+            pay_by=order.pay_by,
+            phone=order.ship_phone,
+        )
+
+    async def payment_facts(self, order_id: uuid.UUID, *, lock: bool = False) -> OrderPaymentFacts:
+        order = await self.repo.get_by_id(order_id, lock=lock)
+        if order is None:
+            raise OrderNotFound
+        return self._payment_facts(order)
+
+    async def own_payment_facts(
+        self, user_id: uuid.UUID, number: str, *, lock: bool = False
+    ) -> OrderPaymentFacts:
+        """One of the person's own orders (404 otherwise)."""
+        return self._payment_facts(await self._require(user_id, number, lock=lock))
+
+    async def mark_paid_online(self, order_id: uuid.UUID) -> list[PaidParcel]:
+        """The money arrived (the caller has checked it with the provider and locked the order).
+        Returns the parcels the shops can now see."""
+        order = await self.repo.get_by_id(order_id, lock=True)
+        if order is None:
+            raise OrderNotFound
+        order.payment_status = "paid"
+        await self.repo.flush()
+        await self.invoices.update_totals(order.id, self._money_snapshot(order))
+        parcels = [p for p in await self.repo.seller_orders([order.id]) if p.status != "cancelled"]
+        await events.publish(
+            ORDER_PAID,
+            {
+                "order_id": str(order.id),
+                "number": order.number,
+                "phone": order.ship_phone,
+                "total_display": format_tk(order.total_poisha),
+            },
+        )
+        return [PaidParcel(p.seller_id, p.number, self.cod_amount(p)) for p in parcels]
+
+    async def cancel_unpaid(self, order_id: uuid.UUID, reason: str) -> bool:
+        """Release everything an unpaid online order holds. False when there is nothing to do."""
+        order = await self.repo.get_by_id(order_id, lock=True)
+        if order is None or not awaiting_payment(order) or order.status == "cancelled":
+            return False
+        parcels = await self.repo.seller_orders([order.id])
+        targets = [p for p in parcels if p.status != "cancelled"]
+        await self._apply(
+            order, parcels, targets, "cancelled", "system", None, reason, notify=False
+        )
+        return True
+
+    async def unpaid_overdue_ids(self, now: datetime, limit: int = 100) -> list[uuid.UUID]:
+        return await self.repo.unpaid_overdue(now, limit)
+
+    async def order_numbers(self, ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
+        return await self.repo.order_numbers(ids)
+
     # ------------------------------------------------------------------ money facts
     async def parcel_money(self, seller_order_id: uuid.UUID) -> ParcelMoney | None:
         parcel = await self.repo.seller_order_by_id(seller_order_id)
         if parcel is None:
             return None
+        order = await self.repo.get_by_id(parcel.order_id)
+        assert order is not None  # noqa: S101
         return ParcelMoney(
+            paid_online=prepaid(order),
+            delivery_fee_poisha=parcel.delivery_fee_poisha,
             seller_order_id=parcel.id,
             order_id=parcel.order_id,
             seller_id=parcel.seller_id,
@@ -1063,6 +1233,7 @@ class OrdersService:
                 seller_order_number=parcel.number,
                 seller_id=parcel.seller_id,
                 name=f"{item.product_name} ({item.variant_name})",
+                paid_online=prepaid(order),
             )
             for item, parcel, order in await self.repo.item_labels(item_ids)
         }
@@ -1163,7 +1334,7 @@ class OrdersService:
         out = []
         for parcel in parcels:
             paid = await self._paid_by_item(parcel)
-            amount = self.cod_amount(parcel)
+            amount = self.due_amount(order, parcel)
             out.append(
                 AdminParcel(
                     number=parcel.number,

@@ -17,7 +17,7 @@ from app.core import events
 from app.core.company import get_company
 from app.core.config import get_settings
 from app.integrations.sms.parts import sms_parts
-from app.modules.orders.service import MONEY_MOVES, ORDER_CHANGED, ORDER_PLACED
+from app.modules.orders.service import MONEY_MOVES, ORDER_CHANGED, ORDER_PAID, ORDER_PLACED
 from app.workers.tasks.invoices import build_invoice_pdf
 from app.workers.tasks.sms import send_sms
 
@@ -41,6 +41,22 @@ async def text_customer(payload: dict[str, Any]) -> None:
     send_sms.delay(payload["phone"], text, "order_placed")
 
 
+PAID_SMS = "{company}: order {number} placed. {total} paid online. Track: {track}"
+PAID_OUT_SMS = (
+    "{company}: your order {number} is out for delivery. It is paid: give the rider no money."
+)
+
+
+async def text_paid(payload: dict[str, Any]) -> None:
+    text = PAID_SMS.format(
+        company=get_company().name,
+        number=payload["number"],
+        total=payload["total_display"],
+        track=get_settings().site_link("/track"),
+    )
+    send_sms.delay(payload["phone"], text, "order_paid")
+
+
 async def queue_invoice(payload: dict[str, Any]) -> None:
     build_invoice_pdf.delay(payload["order_id"])
 
@@ -60,6 +76,8 @@ async def text_status(payload: dict[str, Any]) -> None:
     text = STATUS_SMS.get(payload["status"])
     if text is None or not payload.get("notify", True):
         return
+    if payload["status"] == "out_for_delivery" and payload.get("prepaid"):
+        text = PAID_OUT_SMS
     for parcel in payload["parcels"]:
         send_sms.delay(
             payload["phone"],
@@ -85,5 +103,7 @@ async def rebuild_invoice(payload: dict[str, Any]) -> None:
 def register_event_handlers() -> None:
     events.subscribe(ORDER_PLACED, text_customer)
     events.subscribe(ORDER_PLACED, queue_invoice)
+    events.subscribe(ORDER_PAID, text_paid)
+    events.subscribe(ORDER_PAID, queue_invoice)
     events.subscribe(ORDER_CHANGED, text_status)
     events.subscribe(ORDER_CHANGED, rebuild_invoice)

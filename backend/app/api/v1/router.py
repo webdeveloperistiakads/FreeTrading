@@ -29,6 +29,7 @@ from app.modules.orders.admin_router import router as admin_orders_router
 from app.modules.orders.router import router as orders_router
 from app.modules.orders.router import track_router
 from app.modules.orders.seller_router import router as seller_orders_router
+from app.modules.payments.admin_router import router as admin_payments_router
 from app.modules.payments.router import router as payments_router
 from app.modules.pharmacy.router import router as prescriptions_router
 from app.modules.pharmacy.router import staff_router as pharmacy_router
@@ -93,6 +94,7 @@ api_router.include_router(admin_promotions_router, prefix="/admin", tags=["admin
 api_router.include_router(admin_content_router, prefix="/admin", tags=["admin"])
 api_router.include_router(admin_users_router, prefix="/admin", tags=["admin"])
 api_router.include_router(admin_orders_router, prefix="/admin", tags=["admin"])
+api_router.include_router(admin_payments_router, prefix="/admin", tags=["admin"])
 api_router.include_router(webhooks_router, prefix="/webhooks", tags=["webhooks"])
 
 api_router.include_router(locations_router, prefix="/locations", tags=["locations"])

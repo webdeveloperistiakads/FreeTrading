@@ -153,6 +153,8 @@ export interface Order {
   image?: string;
   invoiceNo?: string;
   parcelCount?: number;
+  /** Online payment not received yet. */
+  awaitingPayment?: boolean;
 }
 
 export interface District {

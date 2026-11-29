@@ -119,4 +119,14 @@ invoice also had a made-up legal name, address, licence, BIN and phone; do not r
 
 ## After launch
 
-- [ ] bKash and Nagad merchant accounts. The payment code comes after launch.
+Online payments are built and stay **off** (`ONLINE_PAYMENTS_ENABLED=false`) until all of this is
+done. Details: [payments.md](payments.md).
+
+- [ ] bKash merchant account and sandbox: `BKASH_BASE_URL`, `BKASH_USERNAME`, `BKASH_PASSWORD`,
+  `BKASH_APP_KEY`, `BKASH_APP_SECRET`.
+- [ ] Nagad merchant account and sandbox: `NAGAD_BASE_URL`, `NAGAD_MERCHANT_ID`,
+  `NAGAD_MERCHANT_PRIVATE_KEY`, `NAGAD_PG_PUBLIC_KEY`. Ask them to enable refunds.
+- [ ] On staging with `PAYMENT_PROVIDER=live` and sandbox keys: pay, fail, cancel, pay again, let one
+  time out, refund one, press Compare now. Fix the adapters where the company differs.
+- [ ] Rewrite the texts that promise cash on delivery only (help, terms, refund policy, home page).
+- [ ] One real small payment and its refund, then turn the switch on.

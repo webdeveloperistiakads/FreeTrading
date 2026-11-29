@@ -1,7 +1,7 @@
 "use client";
 
 import { Link } from "@/lib/view-transitions";
-import { notFound } from "next/navigation";
+import { notFound, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Check, Copy, Truck } from "@/components/ui/icons";
 import { EmptyState, Skeleton } from "@/components/ui/primitives";
@@ -14,10 +14,12 @@ import { InvoiceActions } from "@/components/invoice/InvoiceActions";
 import { formatPhone, type InvoiceDocument } from "@/lib/invoice/model";
 import { downloadServerInvoice, fetchOrder, toInvoiceDocument } from "@/lib/api/orders";
 import { ApiError } from "@/lib/api/client";
+import { paymentPage } from "@/lib/api/payments";
 import "./order-success.css";
 
 /** /order/success/[orderId]: the thank-you screen and the invoice. An unknown order id is a 404. */
 export function OrderSuccessView({ orderId }: { orderId: string }) {
+  const router = useRouter();
   const [invoice, setInvoice] = useState<InvoiceDocument | null | undefined>(undefined);
   const [failed, setFailed] = useState<{ login: boolean; text: string } | null>(null);
   const [copied, setCopied] = useState(false);
@@ -25,7 +27,12 @@ export function OrderSuccessView({ orderId }: { orderId: string }) {
   useEffect(() => {
     let live = true;
     fetchOrder(orderId).then(
-      (order) => live && setInvoice(toInvoiceDocument(order)),
+      (order) => {
+        if (!live) return;
+        // not paid yet: that is the payment page's story, not a thank-you
+        if (order.awaiting_payment) router.replace(paymentPage(orderId));
+        else setInvoice(toInvoiceDocument(order));
+      },
       (error: Error) => {
         if (!live) return;
         const status = error instanceof ApiError ? error.status : 0;
@@ -36,7 +43,7 @@ export function OrderSuccessView({ orderId }: { orderId: string }) {
     return () => {
       live = false;
     };
-  }, [orderId]);
+  }, [orderId, router]);
 
   if (failed) {
     return failed.login ? (
@@ -60,7 +67,9 @@ export function OrderSuccessView({ orderId }: { orderId: string }) {
       <SuccessCheck />
       <div className="os-fade" style={{ animationDelay: "1.5s" }}>
         <h1>Thank you, {first}! Your order is placed.</h1>
-        <p className="os-lead">We&apos;ll send an SMS to {formatPhone(invoice.customer.phone)} to confirm your order before it ships. Pay the rider in cash when it arrives.</p>
+        <p className="os-lead">{invoice.online
+          ? `Your payment arrived. We send an SMS to ${formatPhone(invoice.customer.phone)}. Give the rider no money.`
+          : `We'll send an SMS to ${formatPhone(invoice.customer.phone)} to confirm your order before it ships. Pay the rider in cash when it arrives.`}</p>
         <div className="os-oid">
           Order number <b>{orderId}</b>
           <button type="button" className="os-copy" onClick={copy} aria-label="Copy order number">
@@ -70,7 +79,7 @@ export function OrderSuccessView({ orderId }: { orderId: string }) {
         </div>
       </div>
 
-      <OrderFacts zone={invoice.zone} placedAt={invoice.issuedAt} area={invoice.customer.area} district={invoice.customer.district} total={invoice.total} />
+      <OrderFacts zone={invoice.zone} placedAt={invoice.issuedAt} area={invoice.customer.area} district={invoice.customer.district} total={invoice.total} paidOnline={invoice.online} />
       <OrderProgress placedAt={invoice.issuedAt} seller={invoice.seller.name} courier={invoice.seller.courier} />
 
       <div className="os-actions os-fade" style={{ animationDelay: "1.9s" }}>
