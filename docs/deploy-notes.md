@@ -24,7 +24,9 @@ value. Nothing here has been deployed yet (see `backend-status.md`).
 | `CDN_BASE_URL` | Where public pictures are served from. |
 | Bucket CORS (set on R2, not an app setting) | Allow `PUT` with `Content-Type` from the website's address on both buckets: browsers upload prescriptions, return photos and review photos straight to storage. |
 | `SEARCH_PROVIDER=meili`, `MEILI_URL`, `MEILI_MASTER_KEY` | Then run the search reindex task once. |
-| `SMS_PROVIDER`, `SMS_API_KEY`, `SMS_SENDER_ID`, `EMAIL_PROVIDER`, `EMAIL_FROM` | Real providers still have to be written and tested. Only the fakes exist. |
+| `SMS_PROVIDER=http`, `SMS_*` | Your SMS company's settings ([sms-setup.md](../backend/docs/sms-setup.md)). Never tried with a real gateway. |
+| `EMAIL_PROVIDER=fake`, `EMAIL_FROM` | The real email provider is not written yet. |
+| `COMPANY_*`, `VAT_ENABLED`, `VAT_RATE_BPS` | Company details and the VAT line on invoices. |
 | `COURIERS_MODE=live` | Production refuses `fake`. Fill the Pathao, Steadfast and RedX settings and webhook secrets. The real calls were never tested. |
 | `PDF_RENDERER` | `weasyprint` in the Docker image. |
 | `SENTRY_DSN` | Optional error reporting. |

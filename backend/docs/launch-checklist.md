@@ -1,6 +1,7 @@
 # Launch checklist
 
-Everything only the owner can do before real customers. In order.
+Everything only the owner can do before real customers. In order. How to set up the server, step by
+step: [hosting-guide.md](../../docs/hosting-guide.md).
 
 ## Must be built first (needs your accounts)
 

@@ -1,6 +1,6 @@
 # Freya Trading Documentation
 
-Index of the project documentation. The website and the API are built (backend Phase 8); nothing is deployed. Some older guides below were written before the code existed: where they differ from `backend/docs/`, the backend docs are right.
+Index of the project documentation. The website and the API are built (backend Phase 9); nothing is deployed. Some older guides below were written before the code existed: where they differ from `backend/docs/`, the backend docs are right.
 
 ## Status labels
 
@@ -25,6 +25,7 @@ Index of the project documentation. The website and the API are built (backend P
 
 ## Running and launching
 
+- [hosting-guide.md](hosting-guide.md): the owner's step by step guide to setting up the server.
 - [backend-status.md](backend-status.md): what is built, what is still a stand-in, what was never tested.
 - [../backend/docs/api.md](../backend/docs/api.md) and [modules.md](../backend/docs/modules.md): endpoints and modules.
 - [../backend/docs/runbook.md](../backend/docs/runbook.md): deploy, rollback, restore, secrets, outages.

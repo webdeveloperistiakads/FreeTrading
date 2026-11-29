@@ -4,7 +4,7 @@ Purpose, stage, scope and constraints of the project. Product details are mostly
 
 ## Current stage
 
-**Implemented:** the website (`frontend/`) and the API (`backend/`) through backend Phase 8. Nothing is deployed. See [backend-status.md](backend-status.md).
+**Implemented:** the website (`frontend/`) and the API (`backend/`) through backend Phase 9. Nothing is deployed. See [backend-status.md](backend-status.md).
 
 ## Purpose and users
 
