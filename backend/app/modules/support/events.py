@@ -7,15 +7,16 @@ from typing import Any
 
 from app.core import events
 from app.modules.support.service import TICKET_ANSWERED
+from app.workers.publish import queue
 from app.workers.tasks.email import send_email
 from app.workers.tasks.sms import send_sms
 
 
 async def send_answer(payload: dict[str, Any]) -> None:
     if payload["channel"] == "email":
-        send_email.delay(payload["to"], payload["subject"], payload["text"])
+        await queue(send_email, payload["to"], payload["subject"], payload["text"])
     else:
-        send_sms.delay(payload["to"], payload["text"], "support_reply")
+        await queue(send_sms, payload["to"], payload["text"], "support_reply")
 
 
 def register_event_handlers() -> None:

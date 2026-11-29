@@ -7,11 +7,12 @@ from typing import Any
 
 from app.core import events
 from app.modules.sellers.service import SHOP_SMS
+from app.workers.publish import queue
 from app.workers.tasks.sms import send_sms
 
 
 async def text_shop(payload: dict[str, Any]) -> None:
-    send_sms.delay(payload["phone"], payload["text"], "shop_message")
+    await queue(send_sms, payload["phone"], payload["text"], "shop_message")
 
 
 def register_event_handlers() -> None:

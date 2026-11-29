@@ -11,17 +11,18 @@ from typing import Any
 from app.core import events
 from app.modules.orders.service import ORDER_CHANGED
 from app.modules.shipping.service import SHIPMENT_REQUESTED
+from app.workers.publish import queue
 from app.workers.tasks.couriers import book_pickup, cancel_booking
 
 
 async def queue_booking(payload: dict[str, Any]) -> None:
-    book_pickup.delay(payload["shipment_id"])
+    await queue(book_pickup, payload["shipment_id"])
 
 
 async def withdraw_bookings(payload: dict[str, Any]) -> None:
     if payload["status"] == "cancelled":
         for parcel in payload["parcels"]:
-            cancel_booking.delay(parcel["seller_order_id"])
+            await queue(cancel_booking, parcel["seller_order_id"])
 
 
 def register_event_handlers() -> None:

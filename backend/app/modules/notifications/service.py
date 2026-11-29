@@ -4,6 +4,7 @@ Phase: 1
 """
 
 import uuid
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -172,3 +173,17 @@ class NotificationsService:
             failed_percent=round(failed * 100 / total, 1) if total else 0.0,
             alert=failed * 100 > total * 5,
         )
+
+    # ------------------------------------------------------------------ tasks to queue later
+    async def keep_task(self, name: str, args: list[Any]) -> None:
+        await self.repo.add_deferred(name, args)
+
+    async def redeliver_one(self, send: Callable[[str, list[Any], str], Awaitable[None]]) -> bool:
+        """Queue the oldest kept task. False when there is none. When `send` raises, the row
+        stays (the caller's transaction is rolled back)."""
+        row = await self.repo.oldest_deferred()
+        if row is None:
+            return False
+        await send(row.name, row.args, row.id.hex)
+        await self.repo.remove_deferred(row)
+        return True

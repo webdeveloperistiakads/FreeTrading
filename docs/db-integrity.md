@@ -165,10 +165,24 @@ Two earlier runs failed and showed:
 
 1. **Bug, fixed:** every payout run answered 500 once more than 32,767 parcels had been delivered
    in 120 days (one query argument per parcel, `ledger/repository.py`).
-2. **Open risk:** the payout run holds each shop's money lock until it ends. With a large backlog
-   of unbooked deliveries it ran about 200 s; meanwhile other payout runs and 14 refund
-   processing requests answered "busy", and 7 of 30 refunds stayed pending after 8 tries (nothing
-   was charged twice or lost). Committing shop by shop would fix this.
+2. **Fixed afterwards:** the payout run held each shop's money lock until it ended. It now
+   commits shop by shop (and parcel by parcel while booking late deliveries). A run that stops
+   halfway keeps what it paid, writes that in the audit log and is finished by running it again; a
+   shop that stays busy is retried once and then left for the next run.
+
+`scripts/db_payout_bench.py`, two equal copies of a database with 9,337 delivered parcels not yet
+in the ledger and 52 shops to pay, 30 refunds starting 3 seconds into the run:
+
+| | Before | After |
+| --- | ---: | ---: |
+| Payout run | 29.6 s | 35.9 s |
+| Refunds finished while the run was going | 3 of 30 | 30 of 30 |
+| Slowest refund | 27.0 s | 1.2 s |
+| "Busy" answers retried | 40 | 0 |
+| Shops paid twice | 0 | 0 |
+
+The run is about 20% slower because it commits about 9,400 times. Tests:
+`backend/tests/test_payout_run.py`.
 
 ## Migrations forward and backward
 

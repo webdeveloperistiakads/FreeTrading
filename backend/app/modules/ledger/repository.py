@@ -29,6 +29,13 @@ class LedgerRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
+    async def commit(self) -> None:
+        """For jobs that work in many short transactions (the payout run)."""
+        await self.session.commit()
+
+    async def rollback(self) -> None:
+        await self.session.rollback()
+
     async def lock_seller(self, seller_id: uuid.UUID) -> None:
         """One money change per shop at a time (held until the transaction ends)."""
         await self.session.execute(

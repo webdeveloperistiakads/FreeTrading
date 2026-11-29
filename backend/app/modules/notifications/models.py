@@ -73,3 +73,14 @@ class SmsMessage(IdTimestampMixin, Base):
     error: Mapped[str | None] = mapped_column(Text)
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class DeferredTask(IdTimestampMixin, Base):
+    """A background task that could not be queued (the queue was unreachable). The beat job
+    "tasks.redeliver" queues it later, with this id as the task id, and removes the row."""
+
+    __tablename__ = "deferred_tasks"
+    __table_args__ = (Index("ix_deferred_tasks_created", "created_at", "id"),)
+
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    args: Mapped[list[Any]] = mapped_column(JSONB, nullable=False)

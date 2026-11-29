@@ -14,6 +14,7 @@ from app.event_handlers import register_all
 from app.integrations.couriers import CourierError, get_courier
 from app.workers.celery_app import celery_app
 from app.workers.db import task_session
+from app.workers.publish import queue
 from app.workers.tasks.sms import send_sms
 
 logger = logging.getLogger("freya.returns")
@@ -58,7 +59,7 @@ async def run_text(return_id: str) -> bool:
         found = await build_return_requests(session).sms_for(uuid.UUID(return_id))
     if found is None:
         return False
-    send_sms.delay(*found, "return_update")
+    await queue(send_sms, *found, "return_update")
     return True
 
 

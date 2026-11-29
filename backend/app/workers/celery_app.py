@@ -34,6 +34,7 @@ celery_app = Celery(
         "app.workers.tasks.invoices",
         "app.workers.tasks.maintenance",
         "app.workers.tasks.payments",
+        "app.workers.tasks.redeliver",
         "app.workers.tasks.payouts",
         "app.workers.tasks.returns",
         "app.workers.tasks.pharmacy",
@@ -48,9 +49,19 @@ celery_app.conf.update(
     accept_content=["json"],
     timezone=settings.TIMEZONE,
     enable_utc=True,
-    # A web request that queues a task must not hang when the broker is unreachable.
-    task_publish_retry_policy={"max_retries": 1, "interval_start": 0, "interval_step": 0.2},
-    broker_transport_options={"socket_connect_timeout": 2},
+    # No code reads a task's result. Without this, queuing a task also contacts the result store,
+    # which retries about 20 times when Redis is down while the web request waits.
+    task_ignore_result=True,
+    # A web request that queues a task must not hang when the broker is unreachable: one try,
+    # short timeouts; app/workers/publish.py keeps the task for later.
+    task_publish_retry=False,
+    broker_connection_timeout=1,
+    broker_transport_options={
+        "socket_connect_timeout": 0.5,
+        "socket_timeout": 1,
+        # kombu's own reconnect loop when publishing: none (the worker has its own, below this)
+        "max_retries": 0,
+    },
 )
 
 from app.workers.schedules import beat_schedule  # noqa: E402

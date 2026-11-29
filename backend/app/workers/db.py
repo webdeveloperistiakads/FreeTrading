@@ -25,7 +25,12 @@ async def task_session() -> AsyncIterator[AsyncSession]:
         connect_args={"server_settings": server_settings()},
     )
     try:
-        async with AsyncSession(engine, expire_on_commit=False) as session:
+        # one connection for the whole task: a job that commits many times (the payout run) must
+        # not log in to the database again after each commit
+        async with (
+            engine.connect() as connection,
+            AsyncSession(connection, expire_on_commit=False) as session,
+        ):
             try:
                 yield session
                 await session.commit()

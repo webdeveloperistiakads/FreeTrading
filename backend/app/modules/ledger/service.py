@@ -21,14 +21,17 @@ order's commission rate, rounded half up).
 Entries are never changed. Every automatic entry has a "ref", so the same cause writes once.
 """
 
+import logging
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from sqlalchemy.exc import DBAPIError
+
 from app.core.company import get_company
 from app.core.config import get_settings
-from app.core.db_limits import long_job
+from app.core.db_limits import BUSY_SQLSTATES, long_job
 from app.core.idempotency import with_idempotency_key
 from app.core.money import format_tk
 from app.core.pagination import CursorPage, decode_keyset, encode_keyset
@@ -56,6 +59,8 @@ from app.modules.sellers.service import (
     require_permission,
 )
 from app.modules.shipping.service import ShippingService
+
+logger = logging.getLogger("freya.ledger")
 
 # How far back the safety net looks for delivered parcels without ledger entries.
 RECONCILE_DAYS = 120
@@ -152,14 +157,25 @@ class LedgerService:
         return written
 
     async def reconcile(self) -> int:
-        """Safety net: write the entries of delivered parcels whose task was lost."""
+        """Safety net: write the entries of delivered parcels whose task was lost. Each parcel is
+        committed on its own, so no shop stays locked while the others are written."""
         since = datetime.now(UTC) - timedelta(days=RECONCILE_DAYS)
         delivered = await self.orders.delivered_parcel_ids(since)
         recorded = await self.repo.sale_recorded(delivered)
         count = 0
+        await self.repo.commit()
         for seller_order_id in delivered:
-            if seller_order_id not in recorded and await self.record_delivery(seller_order_id):
-                count += 1
+            if seller_order_id in recorded:
+                continue
+            try:
+                if await self.record_delivery(seller_order_id):
+                    count += 1
+                await self.repo.commit()
+            except DBAPIError as exc:
+                await self.repo.rollback()
+                if getattr(exc.orig, "sqlstate", None) not in BUSY_SQLSTATES:
+                    raise
+                logger.warning("parcel left for the next run: its shop is busy")
         return count
 
     # ------------------------------------------------------------------ reading
@@ -406,63 +422,120 @@ class LedgerService:
         self, staff: Staff | None = None, run_date: date | None = None
     ) -> PayoutRunOut:
         """Make a pending payout for every open shop that is owed at least the minimum and has a
-        verified account. Running it again the same day creates nothing."""
+        verified account.
+
+        One short transaction for each shop: it locks only that shop, writes its payout and its
+        ledger line, and commits, so refunds and deliveries of other shops never wait for the run.
+        A run that stops halfway is finished by running it again: a shop that already has a payout
+        for the day is passed over (the database allows only one). A shop that stays busy is tried
+        once more at the end, then left for the next run."""
         await long_job(self.repo.session, "payouts.run")
-        settings = get_settings()
-        today = run_date or datetime.now(ZoneInfo(settings.TIMEZONE)).date()
+        today = run_date or datetime.now(ZoneInfo(get_settings().TIMEZONE)).date()
         await self.reconcile()
-        created: list[Payout] = []
-        for seller_id in await self.repo.sellers_with_entries():
-            await self.repo.lock_seller(seller_id)
-            if await self.repo.has_payout_for_run(seller_id, today):
-                continue
-            account = await self.accounts.payout_target(seller_id)
-            if account is None:
-                continue
-            total, available = await self.repo.sums(seller_id, datetime.now(UTC))
-            # never more than the whole balance: money still in the window may be negative
-            amount = min(total, available)
-            if amount < settings.MIN_PAYOUT_POISHA:
-                continue
-            payout = Payout(
-                seller_id=seller_id,
-                amount_poisha=amount,
-                method=account.type,
-                account=account.model_dump(mode="json"),
-                status="pending",
-                run_date=today,
-            )
-            await self.repo.add_payout(payout)
-            await self.repo.add_entry(
-                seller_id=seller_id,
-                type="payout",
-                amount_poisha=-amount,
-                available_at=datetime.now(UTC),
-                note=f"Payout of {today:%d %b %Y}",
-                created_by=staff.user_id if staff else None,
-                ref=f"payout:{payout.id}",
-            )
-            created.append(payout)
-        total_made = sum(p.amount_poisha for p in created)
-        if staff is not None:
-            await self._audit(
-                staff,
-                "payout.run",
-                "payout_run",
-                None,
-                after={
-                    "run_date": today.isoformat(),
-                    "created": len(created),
-                    "total_poisha": total_made,
-                },
-            )
+        seller_ids = await self.repo.sellers_with_entries()
+        await self.repo.commit()
+        # (id, amount): not the rows, which a later rollback would make unreadable
+        created: list[tuple[uuid.UUID, int]] = []
+        busy: list[uuid.UUID] = []
+        try:
+            for seller_id in seller_ids:
+                if not await self._pay_one(seller_id, today, staff, created):
+                    busy.append(seller_id)
+            busy = [s for s in busy if not await self._pay_one(s, today, staff, created)]
+        except Exception:
+            # the shops already paid stay paid: the audit log must say so
+            await self.repo.rollback()
+            await self._audit_run(staff, today, created, busy, finished=False)
+            await self.repo.commit()
+            raise
+        if busy:
+            logger.error("payout run left busy shops for the next run", extra={"shops": len(busy)})
+        await self._audit_run(staff, today, created, busy, finished=True)
+        total_made = sum(amount for _, amount in created)
         return PayoutRunOut(
             run_date=today,
             created=len(created),
             total_poisha=total_made,
             total_display=format_tk(total_made),
-            payout_ids=[p.id for p in created],
+            payout_ids=[payout_id for payout_id, _ in created],
         )
+
+    async def _pay_one(
+        self,
+        seller_id: uuid.UUID,
+        today: date,
+        staff: Staff | None,
+        created: list[tuple[uuid.UUID, int]],
+    ) -> bool:
+        """One shop's payout in its own transaction. False: it was busy, nothing was written."""
+        try:
+            payout = await self._payout_for(seller_id, today, staff)
+            made = (payout.id, payout.amount_poisha) if payout is not None else None
+            await self.repo.commit()
+        except DBAPIError as exc:
+            await self.repo.rollback()
+            if getattr(exc.orig, "sqlstate", None) not in BUSY_SQLSTATES:
+                raise
+            return False
+        if made is not None:
+            created.append(made)
+        return True
+
+    async def _payout_for(
+        self, seller_id: uuid.UUID, today: date, staff: Staff | None
+    ) -> Payout | None:
+        await self.repo.lock_seller(seller_id)
+        if await self.repo.has_payout_for_run(seller_id, today):
+            return None
+        account = await self.accounts.payout_target(seller_id)
+        if account is None:
+            return None
+        total, available = await self.repo.sums(seller_id, datetime.now(UTC))
+        # never more than the whole balance: money still in the window may be negative
+        amount = min(total, available)
+        if amount < get_settings().MIN_PAYOUT_POISHA:
+            return None
+        payout = Payout(
+            seller_id=seller_id,
+            amount_poisha=amount,
+            method=account.type,
+            account=account.model_dump(mode="json"),
+            status="pending",
+            run_date=today,
+        )
+        await self.repo.add_payout(payout)
+        await self.repo.add_entry(
+            seller_id=seller_id,
+            type="payout",
+            amount_poisha=-amount,
+            available_at=datetime.now(UTC),
+            note=f"Payout of {today:%d %b %Y}",
+            created_by=staff.user_id if staff else None,
+            ref=f"payout:{payout.id}",
+        )
+        return payout
+
+    async def _audit_run(
+        self,
+        staff: Staff | None,
+        today: date,
+        created: list[tuple[uuid.UUID, int]],
+        busy: list[uuid.UUID],
+        *,
+        finished: bool,
+    ) -> None:
+        if staff is None:
+            return
+        after: dict[str, Any] = {
+            "run_date": today.isoformat(),
+            "created": len(created),
+            "total_poisha": sum(amount for _, amount in created),
+        }
+        if busy:
+            after["left_busy"] = len(busy)
+        if not finished:
+            after["finished"] = False
+        await self._audit(staff, "payout.run", "payout_run", None, after=after)
 
     async def list_payouts(
         self, status: str | None, seller_id: uuid.UUID | None, cursor: str | None, limit: int

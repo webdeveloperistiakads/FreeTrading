@@ -13,6 +13,7 @@ from app.core.cache import delete_prefix
 from app.modules.catalog.service import CACHE_PREFIX, IMAGE_UPLOADED, PRODUCT_CHANGED
 from app.modules.promotions.service import FLASH_SALE_CHANGED
 from app.modules.sellers.service import SHOP_STATUS_CHANGED
+from app.workers.publish import queue
 
 
 async def on_product_changed(payload: dict[str, Any]) -> None:
@@ -22,7 +23,8 @@ async def on_product_changed(payload: dict[str, Any]) -> None:
 async def on_image_uploaded(payload: dict[str, Any]) -> None:
     from app.workers.tasks.images import process_uploaded_image
 
-    process_uploaded_image.delay(
+    await queue(
+        process_uploaded_image,
         payload["key"],
         payload["base"],
         payload["product_id"],

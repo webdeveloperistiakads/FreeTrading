@@ -10,7 +10,7 @@ from typing import Any
 from sqlalchemy import func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.notifications.models import Notification, SmsMessage
+from app.modules.notifications.models import DeferredTask, Notification, SmsMessage
 
 
 class NotificationsRepository:
@@ -63,3 +63,22 @@ class NotificationsRepository:
             .group_by(SmsMessage.status)
         )
         return {status: count for status, count in result.all()}
+
+    # ------------------------------------------------------------------ tasks to queue later
+    async def add_deferred(self, name: str, args: list[Any]) -> None:
+        self.session.add(DeferredTask(name=name, args=args))
+        await self.session.flush()
+
+    async def oldest_deferred(self) -> DeferredTask | None:
+        """Locked until the transaction ends; a row another run holds is passed over."""
+        query = (
+            select(DeferredTask)
+            .order_by(DeferredTask.created_at, DeferredTask.id)
+            .limit(1)
+            .with_for_update(skip_locked=True)
+        )
+        return (await self.session.execute(query)).scalar_one_or_none()
+
+    async def remove_deferred(self, row: DeferredTask) -> None:
+        await self.session.delete(row)
+        await self.session.flush()

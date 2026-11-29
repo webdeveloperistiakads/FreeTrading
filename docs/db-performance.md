@@ -222,10 +222,12 @@ processes asked PostgreSQL for up to 120 connections of its 100, and 24 of the 5
    a summary table.
 4. **A shop's balance and ledger** read all of that shop's entries every time, and the ledger only
    grows. A stored balance per shop (or monthly closing entries) will be needed for big shops.
-5. **Redis down can hang checkout** (found while measuring, not changed): queuing a task also
-   contacts the Celery result store, which retries up to 20 times (every 1 to 5 seconds here), and
-   "place order" waits meanwhile. No code reads task results, so `task_ignore_result = True` is the
-   likely fix, to be tested.
+5. **Redis down** (found while measuring, fixed afterwards): "place order" took **262 s** with
+   Redis unreachable, because queuing a task retried over and over. It now takes about **1.5 s**
+   (connection refused or silent server): task results are ignored, publishing has one try with
+   short timeouts, the app's Redis client stops trying for 5 s after a failure, and a task that
+   cannot be queued is kept in `deferred_tasks` and queued later by the beat job
+   (`backend/tests/test_redis_outage.py`). Remaining: logins and login codes still need Redis.
 
 Also: (6) search must use Meilisearch in production; the stand-in needed about 16 s to fill and
 2.7 s per search with 50,000 products, and blocks the API process while it works. Meilisearch

@@ -18,6 +18,7 @@ from app.core.company import get_company
 from app.core.config import get_settings
 from app.integrations.sms.parts import sms_parts
 from app.modules.orders.service import MONEY_MOVES, ORDER_CHANGED, ORDER_PAID, ORDER_PLACED
+from app.workers.publish import queue
 from app.workers.tasks.invoices import build_invoice_pdf
 from app.workers.tasks.sms import send_sms
 
@@ -38,7 +39,7 @@ async def text_customer(payload: dict[str, Any]) -> None:
         with_help = f"{text} Help: {company.COMPANY_HOTLINE}"
         if sms_parts(with_help) == 1:  # never pay for a second part for it
             text = with_help
-    send_sms.delay(payload["phone"], text, "order_placed")
+    await queue(send_sms, payload["phone"], text, "order_placed")
 
 
 PAID_SMS = "{company}: order {number} placed. {total} paid online. Track: {track}"
@@ -54,11 +55,11 @@ async def text_paid(payload: dict[str, Any]) -> None:
         total=payload["total_display"],
         track=get_settings().site_link("/track"),
     )
-    send_sms.delay(payload["phone"], text, "order_paid")
+    await queue(send_sms, payload["phone"], text, "order_paid")
 
 
 async def queue_invoice(payload: dict[str, Any]) -> None:
-    build_invoice_pdf.delay(payload["order_id"])
+    await queue(build_invoice_pdf, payload["order_id"])
 
 
 STATUS_SMS = {
@@ -79,7 +80,8 @@ async def text_status(payload: dict[str, Any]) -> None:
     if payload["status"] == "out_for_delivery" and payload.get("prepaid"):
         text = PAID_OUT_SMS
     for parcel in payload["parcels"]:
-        send_sms.delay(
+        await queue(
+            send_sms,
             payload["phone"],
             text.format(
                 company=get_company().name,
@@ -97,7 +99,7 @@ async def text_status(payload: dict[str, Any]) -> None:
 
 async def rebuild_invoice(payload: dict[str, Any]) -> None:
     if payload["status"] in MONEY_MOVES:
-        build_invoice_pdf.delay(payload["order_id"])
+        await queue(build_invoice_pdf, payload["order_id"])
 
 
 def register_event_handlers() -> None:

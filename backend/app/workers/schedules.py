@@ -32,6 +32,8 @@ beat_schedule: dict[str, Any] = {
     "shop-stats": {"task": "sellers.refresh_stats", "schedule": crontab(minute="*/10")},
     "pharmacy-daily": {"task": "pharmacy.daily", "schedule": crontab(hour=1, minute=30)},
     "daily-money": {"task": "ledger.daily", "schedule": crontab(hour=5, minute=0)},
+    # tasks kept while the queue was unreachable
+    "redeliver-tasks": {"task": "tasks.redeliver", "schedule": crontab(minute="*")},
     "payment-holds": {"task": "payments.expire_holds", "schedule": crontab(minute="*")},
     "payment-reconciliation": {
         "task": "payments.reconcile",

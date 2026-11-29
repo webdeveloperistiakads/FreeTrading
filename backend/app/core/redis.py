@@ -1,13 +1,71 @@
 """One shared async Redis client.
 
-Phase: 1
+Phase: 1, D (Redis outage)
+
+Redis only speeds things up and counts things; a page or an order must not wait for it. A command
+gets one try with short timeouts, and after a failed connection the next commands fail at once for
+a few seconds, so that a request with many of them waits once. Callers already treat RedisError as
+"go on without Redis" (or, for login limits, answer 503).
 """
 
 import asyncio
+import time
+from collections.abc import Awaitable, Callable
+from typing import Any
 
 from redis.asyncio import Redis
+from redis.asyncio.client import Pipeline
+from redis.asyncio.retry import Retry
+from redis.backoff import NoBackoff
+from redis.exceptions import ConnectionError as RedisConnectionError
+from redis.exceptions import TimeoutError as RedisTimeoutError
 
 from app.core.config import get_settings
+
+CONNECT_SECONDS = 0.5
+ANSWER_SECONDS = 0.5
+LEAVE_ALONE_SECONDS = 5.0
+
+
+class _Breaker:
+    def __init__(self) -> None:
+        self.down_until = 0.0
+
+    async def run(self, call: Callable[[], Awaitable[Any]]) -> Any:
+        if time.monotonic() < self.down_until:
+            raise RedisConnectionError("Redis was unreachable a moment ago: not trying yet")
+        try:
+            return await call()
+        except (RedisConnectionError, RedisTimeoutError):
+            self.down_until = time.monotonic() + LEAVE_ALONE_SECONDS
+            raise
+
+
+class _FailFastPipeline(Pipeline):
+    breaker: _Breaker
+
+    async def execute(self, raise_on_error: bool = True) -> list[Any]:
+        run = super().execute
+        result: list[Any] = await self.breaker.run(lambda: run(raise_on_error))
+        return result
+
+
+class FailFastRedis(Redis):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.breaker = _Breaker()
+
+    async def execute_command(self, *args: Any, **options: Any) -> Any:
+        run = super().execute_command
+        return await self.breaker.run(lambda: run(*args, **options))  # type: ignore[no-untyped-call]
+
+    def pipeline(self, transaction: bool = True, shard_hint: str | None = None) -> Pipeline:
+        pipe = _FailFastPipeline(
+            self.connection_pool, self.response_callbacks, transaction, shard_hint
+        )
+        pipe.breaker = self.breaker
+        return pipe
+
 
 _client: Redis | None = None
 # the event loop a client made here belongs to (None for one set by a test)
@@ -27,11 +85,12 @@ def get_redis() -> Redis:
     # a Celery task runs each time in a new loop, where an older connection cannot be used
     if _client is None or (_loop is not None and loop is not None and loop is not _loop):
         _loop = loop
-        _client = Redis.from_url(
+        _client = FailFastRedis.from_url(
             get_settings().REDIS_URL,
             decode_responses=True,
-            socket_connect_timeout=1,
-            socket_timeout=1,
+            socket_connect_timeout=CONNECT_SECONDS,
+            socket_timeout=ANSWER_SECONDS,
+            retry=Retry(NoBackoff(), 0),
         )
     return _client
 
