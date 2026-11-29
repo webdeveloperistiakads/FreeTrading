@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 from celery import Task
+from redis.exceptions import ConnectionError as RedisConnectionError
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -118,6 +119,25 @@ async def test_an_order_is_placed_quickly_and_the_rest_follows_later(
         publish.reset()
         redis_module.set_redis(None)
         await clear()
+
+
+async def test_one_slow_answer_does_not_switch_redis_off() -> None:
+    breaker = redis_module._Breaker()
+    answers = iter([False, True, False, False])
+
+    async def call() -> str:
+        if not next(answers):
+            raise RedisConnectionError("slow")
+        return "ok"
+
+    with pytest.raises(RedisConnectionError, match="slow"):
+        await breaker.run(call)
+    assert await breaker.run(call) == "ok"  # tried again at once
+    for _ in range(2):
+        with pytest.raises(RedisConnectionError, match="slow"):
+            await breaker.run(call)
+    with pytest.raises(RedisConnectionError, match="not trying yet"):
+        await breaker.run(call)
 
 
 async def test_a_task_stays_kept_while_the_queue_is_still_down(

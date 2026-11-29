@@ -58,7 +58,7 @@ celery_app.conf.update(
     broker_connection_timeout=1,
     broker_transport_options={
         "socket_connect_timeout": 0.5,
-        "socket_timeout": 1,
+        "socket_timeout": 0.75,
         # kombu's own reconnect loop when publishing: none (the worker has its own, below this)
         "max_retries": 0,
     },

@@ -223,12 +223,162 @@ processes asked PostgreSQL for up to 120 connections of its 100, and 24 of the 5
 4. **A shop's balance and ledger** read all of that shop's entries every time, and the ledger only
    grows. A stored balance per shop (or monthly closing entries) will be needed for big shops.
 5. **Redis down** (found while measuring, fixed afterwards): "place order" took **262 s** with
-   Redis unreachable, because queuing a task retried over and over. It now takes about **1.5 s**
+   Redis unreachable, because queuing a task retried over and over. It now takes **1.8 to 1.9 s**
    (connection refused or silent server): task results are ignored, publishing has one try with
-   short timeouts, the app's Redis client stops trying for 5 s after a failure, and a task that
-   cannot be queued is kept in `deferred_tasks` and queued later by the beat job
+   short timeouts, the app's Redis client stops trying for 5 s after two failures in a row, and a
+   task that cannot be queued is kept in `deferred_tasks` and queued later by the beat job
    (`backend/tests/test_redis_outage.py`). Remaining: logins and login codes still need Redis.
 
 Also: (6) search must use Meilisearch in production; the stand-in needed about 16 s to fill and
 2.7 s per search with 50,000 products, and blocks the API process while it works. Meilisearch
 itself was not measured.
+
+## D6: second large-volume run (2026-11-29)
+
+The **medium** preset again, on a new `freya_scale`. The large preset was started and stopped by the
+system for low memory (this computer had about 2 to 3 GB free), after 300,000 users, 1,500 shops
+and 150,000 products. So there are **no measurements above 300,000 orders**; run the large preset
+on the staging server. Differences from the first run: the schema now has migrations 0018 and
+0019, and `stock_movements`, `shipment_events` (400,000 rows) and `webhooks_inbox` (400,000) were
+filled with realistic made-up rows so that their size per row can be measured.
+
+### The 5 slowest statements
+
+| # | Statement | ms | Rows | Why |
+| ---: | --- | ---: | ---: | --- |
+| 1 | 3 month report: sales for each variant | 581 | 54,415 | reads all order items and parcels |
+| 2 | 3 month report: parcels by status | 134 | 9 | reads all parcels |
+| 3 | 3 month report: sales for each shop | 112 | 500 | reads all parcels |
+| 4 | 3 month report: category of each variant sold | 104 | 54,415 | reads all variants and products |
+| 5 | ledger CSV: parcel numbers for 16,368 ids | 104 | 5,456 | one `IN` list; reads all parcels |
+
+All five belong to reports (risk 3). The slowest statement of a customer page is under 12 ms.
+
+### All pages
+
+Times in milliseconds. "First run" is the query time measured earlier the same day. Pages that did
+not change move a lot between runs on this computer (it had less free memory this time).
+
+| Page | Page | Query | Query, first run |
+| --- | ---: | ---: | ---: |
+| home page | 156 | 11.64 | 0.03 |
+| category tree | 23 | 9.31 | 6.93 |
+| category list | 41 | 10.10 | 6.89 |
+| search filters | 20 | 0.26 | 0.07 |
+| shop page | 19 | 0.27 | 0.12 |
+| search words | 4096 | none | none |
+| product page | 84 | 0.08 | 0.02 |
+| product reviews | 50 | 0.41 | 0.05 |
+| related products | 52 | 0.29 | 0.19 |
+| cart | 15 | 0.03 | 0.01 |
+| checkout quote | 75 | 0.02 | 0.01 |
+| place order | 51 | 0.02 | 0.02 |
+| my orders | 16 | 0.26 | 0.10 |
+| order detail | 16 | 0.02 | 0.03 |
+| seller order list | 28 | 9.19 | 4.93 |
+| seller stats | 80 | 31.67 | 25.65 |
+| ledger balance | 20 | 6.08 | 4.08 |
+| seller ledger | 36 | 22.31 | 13.13 |
+| seller products | 20 | 3.12 | 1.65 |
+| admin orders | 15 | 0.18 | 0.06 |
+| admin order search | 26 | 12.49 | 8.77 |
+| admin order phone search | 23 | 5.58 | 3.84 |
+| admin user phone search | 13 | 1.91 | 1.18 |
+| admin user search | 17 | 4.89 | 3.31 |
+| admin product search | 12 | 3.24 | 1.85 |
+| admin payments | 10 | 0.04 | 0.04 |
+| admin payouts | 11 | 0.52 | 0.33 |
+| admin audit log | 9 | 0.09 | 0.01 |
+| admin report summary | 1176 | 61.62 | 176.41 |
+| admin report 3 months | 2416 | 580.92 | 411.69 |
+| admin report ledger csv | 1243 | 71.15 | 184.87 |
+| admin report orders csv | 1614 | 23.20 | 15.57 |
+| admin sms summary | 8 | 0.02 | 0.01 |
+
+### Load test
+
+50 users for 2 minutes, search left out, pool 4 + 2: 3,711 requests (31 per second), **0 errors**,
+browse p95 70 ms, checkout p95 110 ms.
+
+### Log-like tables and when to partition them
+
+Database 2.2 GB. Nothing is partitioned now (that is D9). The limits are rules of thumb, not
+measurements: well before them, check how long vacuum and index builds take and whether the
+indexes still fit in the server's memory.
+
+| Table | Rows | MB | Index MB | Bytes a row | Partition at about | By |
+| --- | ---: | ---: | ---: | ---: | --- | --- |
+| `webhooks_inbox` | 400,000 | 410 | 62 | 1074 | 10 GB, about 10 million rows | old rows can go: month, 3 to 6 months kept |
+| `order_status_events` | 1,095,591 | 221 | 101 | 212 | 20 GB, about 101 million rows | month |
+| `shipment_events` | 400,000 | 204 | 31 | 536 | 10 GB, about 20 million rows | month |
+| `audit_logs` | 500,000 | 197 | 98 | 414 | 10 GB, about 26 million rows | month; kept long, old months can be archived |
+| `stock_movements` | 570,160 | 116 | 52 | 213 | 20 GB, about 101 million rows | month |
+| `seller_ledger_entries` | 218,233 | 100 | 62 | 480 | 20 GB, about 45 million rows | year; never deleted |
+| `sms_messages` | 100,000 | 26 | 13 | 274 | 5 GB, about 20 million rows | month; old rows can go |
+
+Decide before D9: PostgreSQL requires the partition column in every unique index. That affects
+`uq_webhooks_inbox_provider_event` and the ledger's unique `ref`, which today stop duplicates.
+
+Other large tables:
+
+| Table | Rows | MB | Index MB |
+| --- | ---: | ---: | ---: |
+| `order_items` | 570,157 | 183 | 62 |
+| `orders` | 300,003 | 156 | 83 |
+| `seller_orders` | 375,178 | 132 | 68 |
+| `invoices` | 278,944 | 104 | 35 |
+| `payments` | 300,003 | 92 | 56 |
+| `reviews` | 100,000 | 49 | 30 |
+| `users` | 100,001 | 48 | 26 |
+| `products` | 50,141 | 36 | 17 |
+| `shipments` | 100,000 | 36 | 20 |
+| `addresses` | 100,000 | 34 | 15 |
+| `product_variants` | 100,143 | 26 | 12 |
+
+## The flash sale: where the time goes
+
+`scripts/loadtest/timed_app.py` times each request. 500 buyers, 50 pieces, 4 API processes, pool
+4 + 2, medium data. Means for "place order" before the change (two runs):
+
+| Waiting for a database connection | Row lock | Other statements | Python, Redis and the rest | Total |
+| ---: | ---: | ---: | ---: | ---: |
+| 3.35 to 3.65 s | 0.24 to 0.25 s | 0.01 to 0.02 s | 0.14 to 0.15 s | 3.75 to 4.07 s |
+
+- **The connections are waited for because of the row lock.** All 500 requests ran
+  `SELECT ... FOR UPDATE` on the one stock row, also after it was sold out; inside the database
+  that statement took 122 s in total of 128 s for everything. The 24 connections stood in that
+  line, and everybody else waited for a connection.
+- **Our code, changed:** "place order" first reads the free stock without a lock and refuses a
+  sold out order there. Stock is still checked and reserved under the lock for every order that
+  can be made (`tests/test_sold_out_without_lock.py`). The lock statement now runs 73 times and
+  takes about 60 s in total.
+
+| 500 buyers, 50 pieces | Before (2 runs) | After (4 runs) |
+| --- | --- | --- |
+| p95 of "place order", seen by the client | 6.3 and 6.7 s | 4.7 to 6.3 s |
+| p95 inside the API | 5.4 and 5.9 s | 3.9 to 5.0 s |
+| Sales, oversold | 50, 0 | 50, 0 |
+
+The gain is real but modest, and runs differ a lot. What is left:
+
+- The first buyers, who arrive before it is sold out, still queue on the row, and each sale holds it
+  until its whole transaction (about 45 statements) ends. Reserving as the last step of the
+  transaction would shorten that; it changes the lock order of checkout and was not done.
+- A connection stays busy while its request waits for the Python process, which handles about 125
+  requests at once here.
+- The test client, the stand-in Redis, the API and PostgreSQL share one computer.
+- A larger pool was tried twice and could not be measured: preparing the buyers failed on logins
+  answering 503, because the 0.5 s Redis connect timeout expired in a busy process (5 times in one
+  run). The normal pool showed none in 8 runs. **Open:** password hashing may block the process
+  long enough to cause this; check on staging, and raise the timeout if it appears (that makes a
+  real Redis outage cost more per order).
+
+## The connection reset in the first large load test
+
+One `GET categories` of 3,643 requests ended in "connection reset by peer" (Windows 10054).
+**The cause is not established.** The API logged no error and no request over 1 s during the normal
+load, and the repeat above (3,711 requests) had no failure. One possibility, not shown: uvicorn
+closes an idle connection after 5 s by default just as the client uses it again; production's
+gunicorn keeps it 65 s (`docker/gunicorn_conf.py`), so run load tests with
+`--timeout-keep-alive 65`. The repeat also logged `OSError WinError 10022` twice while worker
+processes started on Windows; the first run's log has none, so it does not explain that reset.

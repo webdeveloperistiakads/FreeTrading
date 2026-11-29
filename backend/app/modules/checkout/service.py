@@ -325,9 +325,17 @@ class CheckoutService:
         if data.item_ids is not None and len(lines) != len(set(data.item_ids)):
             raise CartEmpty  # a ticked item left the cart in the meantime
         address = await self.users.get_address(user_id, data.address_id)
+        # Sold out already? Then say so without queueing for the rows: with many buyers for one
+        # item, that queue held every database connection of the API.
+        lock = not await self.catalog.short_of_stock({line.variant_id: line.qty for line in lines})
         priced = await self._price(
-            user_id, lines, address.delivery_zone, data.coupon_code, lock=True
+            user_id, lines, address.delivery_zone, data.coupon_code, lock=lock
         )
+        if not lock and not any(p.blocking for p in priced.quote.problems):
+            # stock came free in between: go on the usual way, under the lock
+            priced = await self._price(
+                user_id, lines, address.delivery_zone, data.coupon_code, lock=True
+            )
         quote = priced.quote
         body = quote.model_dump(mode="json")
         blocking = next((p for p in quote.problems if p.blocking), None)

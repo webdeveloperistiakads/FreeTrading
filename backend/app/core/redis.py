@@ -3,8 +3,9 @@
 Phase: 1, D (Redis outage)
 
 Redis only speeds things up and counts things; a page or an order must not wait for it. A command
-gets one try with short timeouts, and after a failed connection the next commands fail at once for
-a few seconds, so that a request with many of them waits once. Callers already treat RedisError as
+gets one try with short timeouts, and after two failures in a row the next commands fail at once for
+a few seconds, so that a request with many of them waits only twice. One slow answer alone does not
+switch Redis off. Callers already treat RedisError as
 "go on without Redis" (or, for login limits, answer 503).
 """
 
@@ -25,20 +26,26 @@ from app.core.config import get_settings
 CONNECT_SECONDS = 0.5
 ANSWER_SECONDS = 0.5
 LEAVE_ALONE_SECONDS = 5.0
+FAILURES_BEFORE_PAUSE = 2
 
 
 class _Breaker:
     def __init__(self) -> None:
         self.down_until = 0.0
+        self.failures = 0
 
     async def run(self, call: Callable[[], Awaitable[Any]]) -> Any:
         if time.monotonic() < self.down_until:
             raise RedisConnectionError("Redis was unreachable a moment ago: not trying yet")
         try:
-            return await call()
+            result = await call()
         except (RedisConnectionError, RedisTimeoutError):
-            self.down_until = time.monotonic() + LEAVE_ALONE_SECONDS
+            self.failures += 1
+            if self.failures >= FAILURES_BEFORE_PAUSE:
+                self.down_until = time.monotonic() + LEAVE_ALONE_SECONDS
             raise
+        self.failures = 0
+        return result
 
 
 class _FailFastPipeline(Pipeline):

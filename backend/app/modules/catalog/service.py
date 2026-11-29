@@ -760,6 +760,13 @@ class CatalogService:
     async def low_stock_count(self, seller_id: uuid.UUID) -> int:
         return await self.repo.low_stock_count(seller_id, get_settings().LOW_STOCK_THRESHOLD)
 
+    async def short_of_stock(self, wanted: dict[uuid.UUID, int]) -> bool:
+        """True when some variant has fewer free pieces than wanted, read without a lock. A
+        sold out order is then refused without waiting in line for the row; an order that passes
+        is checked again under the lock."""
+        free = await self.repo.available(list(wanted))
+        return any(free.get(variant, 0) < qty for variant, qty in wanted.items())
+
     async def reserve_stock(
         self,
         variant_id: uuid.UUID,

@@ -368,6 +368,15 @@ class CatalogRepository:
             )
         ).scalar_one_or_none()
 
+    async def available(self, ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
+        """Pieces free to order right now. Takes no lock: only good enough to say no."""
+        if not ids:
+            return {}
+        query = select(ProductVariant.id, ProductVariant.stock - ProductVariant.reserved).where(
+            ProductVariant.id.in_(ids)
+        )
+        return {i: int(n) for i, n in (await self.session.execute(query)).all()}
+
     async def lock_variants(self, ids: list[uuid.UUID]) -> list[ProductVariant]:
         """FOR UPDATE, always in id order so two checkouts cannot deadlock each other.
 

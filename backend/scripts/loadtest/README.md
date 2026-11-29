@@ -12,7 +12,7 @@ uv run python -m scripts.import_locations
 uv run python -m scripts.seed
 # without Redis: uv run --with lupa python -m scripts.loadtest.fake_redis 6390, and point REDIS_URL,
 # CELERY_BROKER_URL and CELERY_RESULT_BACKEND at redis://127.0.0.1:6390/0, /1 and /2
-uv run uvicorn app.main:app --port 8020 --workers 4 --no-access-log      # in another terminal
+uv run uvicorn app.main:app --port 8020 --workers 4 --no-access-log --timeout-keep-alive 65      # in another terminal
 
 uv run python -m scripts.loadtest.prepare --shoppers 600 --out loadtest.json
 
@@ -26,6 +26,9 @@ uv run python -m scripts.loadtest.flash_sale --data loadtest.json --buyers 500
 # the ten queries run most, with their plans
 uv run python -m scripts.loadtest.top_queries --data loadtest.json
 ```
+
+To see where each request spends its time, start `scripts.loadtest.timed_app:app` instead of
+`app.main:app` (it writes one line a request to `TIMING_LOG`).
 
 ## Results, 2026-11-28
 
