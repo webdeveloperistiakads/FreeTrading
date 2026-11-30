@@ -9,6 +9,7 @@ Phase: D (logins under load)
 
 import ast
 import asyncio
+import re
 import threading
 import time
 from pathlib import Path
@@ -25,6 +26,7 @@ from app.core import redis as redis_module
 from app.core.permissions import Role
 from app.main import create_app
 from app.modules.auth import service as auth_service
+from app.modules.users import service as users_service
 from app.modules.users.models import User
 from app.modules.users.repository import UsersRepository
 
@@ -119,6 +121,73 @@ async def test_no_database_connection_is_held_while_the_password_is_checked(
         r = await http.post("/api/v1/auth/login", json={"identifier": phone, "password": "x" * 9})
     assert r.status_code == 200, r.text
     assert held == [0]
+
+
+@pytest.mark.parametrize("path", ["signup", "change", "reset"])
+async def test_no_database_connection_is_held_while_a_new_password_is_hashed(
+    path: str,
+    app_db: async_sessionmaker[AsyncSession],
+    db_engine: AsyncEngine,
+    monkeypatch: pytest.MonkeyPatch,
+    sms_outbox: list[tuple[str, str]],
+) -> None:
+    held: list[int] = []
+    real_hash, real_verify = security.hash_password_async, security.verify_password_async
+
+    async def hashing(password: str) -> str:
+        held.append(db_engine.pool.checkedout())  # type: ignore[attr-defined]
+        return await real_hash(password)
+
+    async def verifying(password: str, hashed: str) -> bool:
+        held.append(db_engine.pool.checkedout())  # type: ignore[attr-defined]
+        return await real_verify(password, hashed)
+
+    monkeypatch.setattr(auth_service, "hash_password_async", hashing)
+    monkeypatch.setattr(users_service, "hash_password_async", hashing)
+    new = "a-brand-new-password-2"
+    phone = "+8801819000001"
+    if path != "signup":
+        [phone] = await make_accounts(app_db, 1)
+    async with visitor(create_app(), 1) as http:
+        if path == "signup":
+            token = security.create_signup_token(phone)
+            r = await http.post(
+                "/api/v1/auth/signup",
+                json={
+                    "name": "New Shopper",
+                    "phone": phone,
+                    "password": new,
+                    "signup_token": token,
+                    "accepted_terms": True,
+                },
+            )
+            assert r.status_code == 201, r.text
+        elif path == "change":
+            r = await http.post(
+                "/api/v1/auth/login", json={"identifier": phone, "password": PASSWORD}
+            )
+            assert r.status_code == 200, r.text
+            monkeypatch.setattr(users_service, "verify_password_async", verifying)
+            r = await http.post(
+                "/api/v1/me/password",
+                json={"current_password": PASSWORD, "new_password": new},
+                headers={"X-CSRF-Token": http.cookies["freya_csrf"]},
+            )
+            assert r.status_code == 200, r.text
+        else:
+            r = await http.post("/api/v1/auth/password/forgot", json={"phone": phone})
+            assert r.status_code == 200, r.text
+            code = re.findall(r"\b\d{6}\b", sms_outbox[-1][1])[0]
+            r = await http.post(
+                "/api/v1/auth/password/reset",
+                json={"phone": phone, "code": code, "new_password": new},
+            )
+            assert r.status_code == 200, r.text
+        assert held == ([0, 0] if path == "change" else [0])
+    # and the new password was saved
+    async with visitor(create_app(), 2) as other:
+        r = await other.post("/api/v1/auth/login", json={"identifier": phone, "password": new})
+        assert r.status_code == 200, r.text
 
 
 def test_requests_never_hash_on_the_event_loop() -> None:

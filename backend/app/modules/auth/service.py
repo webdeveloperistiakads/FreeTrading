@@ -27,6 +27,7 @@ from app.core.security import (
     create_access_token,
     create_signup_token,
     decode_token,
+    hash_password_async,
     hash_token,
     new_csrf_token,
     new_opaque_token,
@@ -286,11 +287,17 @@ class AuthService:
                 raise InvalidSignupToken
         except RedisError as exc:
             raise AppError("service_unavailable", "Please try again in a moment.", 503) from exc
+        await self.users.ensure_free(phone, email)  # refused before any hashing is paid for
+        password_hash = None
+        if password:
+            # hashing is slow when many do it at once: no database connection is held meanwhile
+            await self.repo.end_read()
+            password_hash = await hash_password_async(password)
         user = await self.users.create_user(
             name=name,
             phone=phone,
             email=email,
-            password=password,
+            password_hash=password_hash,
             marketing_sms=marketing_sms,
             phone_verified=True,
             roles=[Role.CUSTOMER],

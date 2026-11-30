@@ -72,6 +72,13 @@ class UsersService:
         phone = normalize_phone(text)
         return await self.repo.get_by_phone(phone) if phone else None
 
+    async def ensure_free(self, phone: str | None, email: str | None) -> None:
+        """Raise PhoneTaken or EmailTaken when either already belongs to an account."""
+        if phone and await self.repo.get_by_phone(phone):
+            raise PhoneTaken
+        if email and await self.repo.get_by_email(email.strip().lower()):
+            raise EmailTaken
+
     async def create_user(
         self,
         *,
@@ -79,22 +86,25 @@ class UsersService:
         phone: str | None,
         email: str | None = None,
         password: str | None = None,
+        password_hash: str | None = None,
         marketing_sms: bool = False,
         phone_verified: bool = False,
         google_sub: str | None = None,
         roles: list[Role] | None = None,
     ) -> User:
-        """Create an account. Raises PhoneTaken or EmailTaken when either is already used."""
+        """Create an account. Raises PhoneTaken or EmailTaken when either is already used.
+
+        A request passes `password_hash`, made while it held no database connection. A script
+        may pass `password` instead."""
         email = email.strip().lower() if email else None
-        if phone and await self.repo.get_by_phone(phone):
-            raise PhoneTaken
-        if email and await self.repo.get_by_email(email):
-            raise EmailTaken
+        await self.ensure_free(phone, email)
+        if password and password_hash is None:
+            password_hash = await hash_password_async(password)
         user = User(
             name=name,
             phone=phone,
             email=email,
-            password_hash=await hash_password_async(password) if password else None,
+            password_hash=password_hash,
             marketing_sms=marketing_sms,
             phone_verified_at=datetime.now(UTC) if phone_verified else None,
             google_sub=google_sub,
@@ -130,6 +140,9 @@ class UsersService:
         await self.repo.flush()
 
     async def set_password(self, user: User, new_password: str) -> None:
+        """Call before writing anything else: the transaction ends here, so that no database
+        connection is held while the password is hashed."""
+        await self.repo.end_read()
         user.password_hash = await hash_password_async(new_password)
         if user.phone and user.phone_verified_at is None:
             user.phone_verified_at = datetime.now(UTC)
@@ -138,11 +151,15 @@ class UsersService:
     async def change_password(
         self, user: User, current_password: str | None, new_password: str
     ) -> None:
-        """People who already have a password must give the current one."""
-        if user.password_hash and not (
-            current_password and await verify_password_async(current_password, user.password_hash)
-        ):
-            raise WrongCurrentPassword
+        """People who already have a password must give the current one. Call before writing
+        anything else (see set_password)."""
+        if user.password_hash:
+            await self.repo.end_read()
+            if not (
+                current_password
+                and await verify_password_async(current_password, user.password_hash)
+            ):
+                raise WrongCurrentPassword
         await self.set_password(user, new_password)
 
     @staticmethod

@@ -53,6 +53,11 @@ class UsersRepository:
         await self.flush()
         return user
 
+    async def end_read(self) -> None:
+        """End a transaction that only read, which gives its connection back to the pool. Rows
+        already loaded stay usable, and the next query starts a new transaction."""
+        await self.session.commit()
+
     async def flush(self) -> None:
         """Write pending changes. A savepoint keeps a duplicate error from poisoning the request."""
         async with self.session.begin_nested():
