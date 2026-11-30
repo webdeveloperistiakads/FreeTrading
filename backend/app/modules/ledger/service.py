@@ -33,6 +33,7 @@ from app.core.company import get_company
 from app.core.config import get_settings
 from app.core.db_limits import BUSY_SQLSTATES, long_job
 from app.core.idempotency import with_idempotency_key
+from app.core.metrics import timed_payout_run
 from app.core.money import format_tk
 from app.core.pagination import CursorPage, decode_keyset, encode_keyset
 from app.modules.admin.schemas import Staff
@@ -429,6 +430,10 @@ class LedgerService:
         A run that stops halfway is finished by running it again: a shop that already has a payout
         for the day is passed over (the database allows only one). A shop that stays busy is tried
         once more at the end, then left for the next run."""
+        async with timed_payout_run():
+            return await self._run_payouts(staff, run_date)
+
+    async def _run_payouts(self, staff: Staff | None, run_date: date | None) -> PayoutRunOut:
         await long_job(self.repo.session, "payouts.run")
         today = run_date or datetime.now(ZoneInfo(get_settings().TIMEZONE)).date()
         await self.reconcile()

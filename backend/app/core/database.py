@@ -22,6 +22,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from app.core import events
 from app.core.config import get_settings
 from app.core.db_limits import connect_args
+from app.core.metrics import CountingPool
 
 NAMING_CONVENTION = {
     "ix": "ix_%(column_0_label)s",
@@ -52,6 +53,7 @@ def _make_engine(url: str) -> AsyncEngine:
     s = get_settings()
     return create_async_engine(
         url,
+        poolclass=CountingPool,
         pool_size=s.DB_POOL_SIZE,
         max_overflow=s.DB_MAX_OVERFLOW,
         pool_pre_ping=True,

@@ -181,6 +181,11 @@ class Settings(BaseSettings):
     CURRENCY: str = "BDT"
     SENTRY_DSN: str = ""
 
+    # Monitoring (docs/monitoring.md). A monitoring program reads /metrics and /health/deep with
+    # "Authorization: Bearer <METRICS_TOKEN>". Empty: only a logged in admin can.
+    METRICS_TOKEN: str = ""
+    SLOW_QUERY_MS: int = Field(default=200, ge=1)
+
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> object:
@@ -338,6 +343,8 @@ class Settings(BaseSettings):
                 raise ValueError("CSRF_ENABLED must be true outside development")
             if "*" in self.CORS_ORIGINS:
                 raise ValueError("CORS_ORIGINS must name the Freya addresses, never *")
+        if self.METRICS_TOKEN and len(self.METRICS_TOKEN) < 32:
+            raise ValueError("METRICS_TOKEN must be a long random value (32 or more) or empty")
         self._check_sms()
         self._check_payments()
         if self.ENV == "production" and self.STORAGE_BACKEND != "s3":

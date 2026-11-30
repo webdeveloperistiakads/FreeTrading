@@ -15,11 +15,16 @@ import httpx
 from fastapi.routing import iter_route_contexts
 
 from app.api.deps import get_current_user
+from app.api.monitoring import monitoring_staff
 from app.main import create_app
 from app.modules.cart.dependencies import get_shopper
 from conftest import LoggedIn
 
-AUTH_DEPENDENCIES: tuple[Callable[..., Any], ...] = (get_current_user, get_shopper)
+AUTH_DEPENDENCIES: tuple[Callable[..., Any], ...] = (
+    get_current_user,
+    get_shopper,
+    monitoring_staff,
+)
 
 V = "/api/v1"
 PUBLIC = {
@@ -132,7 +137,14 @@ def test_only_development_publishes_the_docs() -> None:
     assert not paths & {"/docs", "/openapi.json", "/redoc"}
 
 
-STAFF_AREAS = (f"{V}/admin/", f"{V}/pharmacy/", f"{V}/seller/", f"{V}/uploads/")
+STAFF_AREAS = (
+    f"{V}/admin/",
+    f"{V}/pharmacy/",
+    f"{V}/seller/",
+    f"{V}/uploads/",
+    "/health/deep",
+    "/metrics",
+)
 
 
 async def wrong_answers(
@@ -161,5 +173,9 @@ async def test_a_customer_gets_403_in_the_staff_and_seller_areas(customer_user: 
 
 
 async def test_a_shop_owner_is_no_member_of_staff(seller_user: LoggedIn) -> None:
-    paths = [(m, p) for m, p in PRIVATE if p.startswith((f"{V}/admin/", f"{V}/pharmacy/"))]
+    paths = [
+        (m, p)
+        for m, p in PRIVATE
+        if p.startswith((f"{V}/admin/", f"{V}/pharmacy/", "/health/deep", "/metrics"))
+    ]
     assert await wrong_answers(seller_user.client, 403, paths) == []

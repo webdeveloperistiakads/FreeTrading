@@ -16,6 +16,7 @@ from typing import Any, cast
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.core import metrics
 from app.core.phone import mask_phone
 
 request_id_var: ContextVar[str | None] = ContextVar("request_id", default=None)
@@ -150,6 +151,12 @@ def configure_sentry(dsn: str, environment: str) -> bool:
     return True
 
 
+def _route_of(scope: Scope) -> str:
+    """The route's pattern ("/api/v1/orders/{number}"), never the address that was asked for."""
+    found = scope.get("fastapi", {}).get("effective_route_context") or scope.get("route")
+    return getattr(found, "path", None) or "unmatched"
+
+
 class RequestIdMiddleware:
     """Reads or creates X-Request-ID, logs every request, adds the id to the response."""
 
@@ -182,13 +189,15 @@ class RequestIdMiddleware:
         finally:
             # request.state.user_id is set by the auth dependency (Phase 2).
             user_id = state.get("user_id")
+            took = time.perf_counter() - started
+            metrics.observe_request(scope["method"], _route_of(scope), status, took)
             self.logger.info(
                 "request",
                 extra={
                     "method": scope["method"],
                     "path": scope["path"],
                     "status": status,
-                    "duration_ms": round((time.perf_counter() - started) * 1000, 2),
+                    "duration_ms": round(took * 1000, 2),
                     "user_id": str(user_id) if user_id else None,
                 },
             )

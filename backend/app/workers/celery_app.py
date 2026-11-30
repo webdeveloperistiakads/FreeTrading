@@ -3,10 +3,12 @@
 Phase: 1
 """
 
+import asyncio
 from typing import Any
 
 from celery import Celery, signals
 
+from app.core import metrics
 from app.core.config import get_settings
 from app.core.logging import configure_logging, configure_sentry
 
@@ -19,6 +21,13 @@ def _worker_logging(**_: Any) -> None:
     masked), so in development the fake SMS provider's text, with the code, can be read."""
     configure_logging(settings.DEBUG)
     configure_sentry(settings.SENTRY_DSN, settings.ENV)
+
+
+@signals.task_postrun.connect
+def _write_metrics(**_: Any) -> None:
+    """Add what this task counted (slow queries) to the totals."""
+    if metrics.pending():
+        asyncio.run(metrics.flush())
 
 
 celery_app = Celery(

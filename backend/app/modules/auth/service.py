@@ -14,7 +14,7 @@ from enum import StrEnum
 
 from redis.exceptions import RedisError
 
-from app.core import events
+from app.core import events, metrics
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.permissions import Role
@@ -43,6 +43,8 @@ from app.modules.auth.exceptions import (
     SessionEnded,
     SessionNotFound,
     TokenExpiredError,
+    TooManyTries,
+    WrongCode,
     WrongPassword,
 )
 from app.modules.auth.models import UserSession
@@ -93,6 +95,10 @@ class RefreshResult:
 
 def _trim(value: str | None, size: int) -> str | None:
     return value[:size] if value else None
+
+
+def _count_refusal(reason: str) -> None:
+    metrics.count(metrics.FAILED_LOGINS, reason=reason)
 
 
 def _login_key(identifier: str) -> str:
@@ -233,7 +239,12 @@ class AuthService:
             # The code is used up later, by /password/reset.
             await self.otp.check(purpose, phone, code, consume=False)
             return VerifyResult()
-        await self.otp.check(purpose, phone, code)
+        try:
+            await self.otp.check(purpose, phone, code)
+        except (WrongCode, TooManyTries):
+            if purpose == "login":
+                _count_refusal("wrong_code")
+            raise
         user = await self.users.get_by_phone(phone)
         if purpose == "signup":
             if user is not None:
@@ -302,14 +313,19 @@ class AuthService:
         await limit(f"login_ip:{ip}", 30, 15 * 60, fail_open=False)
         user = await self.users.find_by_identifier(identifier)
         if user is None:
+            _count_refusal("no_account")
             raise NoAccount
         if user.password_hash is None:
+            _count_refusal("no_password")
             raise NoPassword
         # Checking the password takes long when many log in at once: no database connection (and
         # no open transaction) is held meanwhile. Nothing has been written yet.
         await self.repo.end_read()
         if not await verify_password_async(password, user.password_hash):
+            _count_refusal("wrong_password")
             raise WrongPassword
+        if user.status != "active":
+            _count_refusal("blocked")
         self._ensure_active(user)
         return await self._start_session(
             user, remember_me=remember_me, user_agent=user_agent, ip=ip

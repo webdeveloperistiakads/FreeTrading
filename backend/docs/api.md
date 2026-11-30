@@ -4,6 +4,7 @@
 
 `/api/v1` (locally `http://localhost:8010/api/v1`). Health checks are outside the version prefix: `GET /health` and `GET /health/ready`
 (`/health/ready` returns 503 when the database or Redis is down and lists search and storage status).
+`GET /health/deep` and `GET /metrics` are for staff only: [monitoring.md](monitoring.md).
 Interactive docs at `/docs` only when `ENV=development`.
 
 ## Errors
@@ -338,10 +339,12 @@ other one answers 401 to a visitor.
 - `GET /api/v1/admin/sms-messages`
 - `GET /api/v1/admin/sms-messages/summary`
 
-### app (2)
+### app (4)
 
 - `GET /health`
 - `GET /health/ready`
+- `GET /health/deep` (staff)
+- `GET /metrics` (staff)
 
 ### auth (11)
 

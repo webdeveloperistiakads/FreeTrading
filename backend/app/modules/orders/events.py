@@ -13,7 +13,7 @@ download.
 import logging
 from typing import Any
 
-from app.core import events
+from app.core import events, metrics
 from app.core.company import get_company
 from app.core.config import get_settings
 from app.integrations.sms.parts import sms_parts
@@ -102,7 +102,12 @@ async def rebuild_invoice(payload: dict[str, Any]) -> None:
         await queue(build_invoice_pdf, payload["order_id"])
 
 
+async def count_order(payload: dict[str, Any]) -> None:
+    metrics.count(metrics.ORDERS)
+
+
 def register_event_handlers() -> None:
+    events.subscribe(ORDER_PLACED, count_order)
     events.subscribe(ORDER_PLACED, text_customer)
     events.subscribe(ORDER_PLACED, queue_invoice)
     events.subscribe(ORDER_PAID, text_paid)

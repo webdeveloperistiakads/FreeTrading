@@ -5,7 +5,7 @@ Phase: 1
 
 import asyncio
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 import httpx
 from fastapi import FastAPI
@@ -14,16 +14,17 @@ from fastapi.responses import JSONResponse
 from redis.asyncio import Redis
 from sqlalchemy import text
 
+from app.api.monitoring import router as monitoring_router
 from app.api.v1.router import api_router
+from app.core import database, metrics
 from app.core.config import get_settings
 from app.core.database import engine
 from app.core.errors import ERROR_RESPONSES, register_exception_handlers
 from app.core.http_security import CsrfMiddleware, SecurityHeadersMiddleware
 from app.core.logging import RequestIdMiddleware, configure_logging, configure_sentry
+from app.core.monitoring import VERSION
 from app.core.redis import close_redis
 from app.event_handlers import register_all
-
-VERSION = "0.1.0"
 
 
 async def _check_database() -> str:
@@ -57,7 +58,15 @@ async def _check_http(url: str) -> str:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    def gauges() -> dict[str, float]:
+        return metrics.pool_gauges(database.engine.pool)
+
+    writer = asyncio.create_task(metrics.flush_forever(gauges))
     yield
+    writer.cancel()
+    with suppress(asyncio.CancelledError):
+        await writer
+    await metrics.flush()  # what was counted since the last time
     await close_redis()
 
 
@@ -90,6 +99,9 @@ def create_app() -> FastAPI:
     register_all()
     app.include_router(api_router, prefix="/api/v1", responses=ERROR_RESPONSES)
 
+    app.include_router(monitoring_router)
+
+    # fast, and no database: this is the one for load balancers
     @app.get("/health", tags=["health"])
     async def health() -> dict[str, str]:
         return {"status": "ok", "version": VERSION}
