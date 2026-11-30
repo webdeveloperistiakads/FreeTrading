@@ -34,6 +34,8 @@ On Windows do not use `--workers`: a worker can freeze until new connections arr
 uvicorn per port instead, and give `login_storm` and `flash_sale` all of them:
 `--host http://127.0.0.1:8021,http://127.0.0.1:8022`.
 
+The login check on the launch server, with its pass rule: [docs/loadtest.md](../../../docs/loadtest.md).
+
 To see where each request spends its time, start `scripts.loadtest.timed_app:app` instead of
 `app.main:app` (it writes one line a request to `TIMING_LOG`).
 
