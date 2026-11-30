@@ -367,11 +367,85 @@ The gain is real but modest, and runs differ a lot. What is left:
 - A connection stays busy while its request waits for the Python process, which handles about 125
   requests at once here.
 - The test client, the stand-in Redis, the API and PostgreSQL share one computer.
-- A larger pool was tried twice and could not be measured: preparing the buyers failed on logins
-  answering 503, because the 0.5 s Redis connect timeout expired in a busy process (5 times in one
-  run). The normal pool showed none in 8 runs. **Open:** password hashing may block the process
-  long enough to cause this; check on staging, and raise the timeout if it appears (that makes a
-  real Redis outage cost more per order).
+- A larger pool could not be measured then, because preparing the buyers failed on logins
+  answering 503. Fixed and measured on 2026-11-30, below.
+
+## Logins under load (2026-11-30)
+
+200 people log in at the same moment (`scripts/loadtest/login_storm.py`), demo data (database
+`freya_load`), stand-in Redis, pool 4 + 2, 4 API processes, test client and database on the same
+computer.
+
+### Why logins answered 503
+
+1. **The password was checked on the event loop.** One argon2 check takes about 25 ms here, and the
+   process did nothing else meanwhile (it stalled for seconds). Redis answers were then not read
+   within 0.5 s.
+2. **Two late answers switched Redis off for 5 seconds**, and the login limits answer 503 without
+   Redis. In one run 68 timeouts became 869 refused requests.
+3. Moving the hashing away was **not enough**. In a burst, Redis commands still took more than
+   0.5 s as the API saw them (up to 1.15 s for the two of one login, with long timeouts), while a
+   separate process pinging Redis saw no answer slower than 50 ms. So the delay is inside the busy
+   API process; which part of it takes longest was not established.
+
+The connection pool was not a cause: requests waited for connections, but none failed on it.
+
+Two faults of the test setup made it look worse and are fixed or avoided: the stand-in Redis
+queued only 5 new connections (Redis queues 511), and with `uvicorn --workers` on Windows a worker
+froze for 60 s until new connections arrived. The cause of the freeze is not proven (it looks like
+a blocking accept on the shared socket). Start one uvicorn per port on Windows and give the load
+scripts all the addresses.
+
+### What changed
+
+- Password hashing runs in 2 threads of each process (`app/core/security.py`).
+- Login gives its database connection back before the password is checked.
+- Login limits and login codes wait up to 2 s for Redis; everything else still 0.5 s. With a
+  silent Redis the first logins now fail after 2 s instead of 0.5 s. Orders are not affected.
+- A late answer no longer counts against Redis when other commands were answered meanwhile.
+
+### Result: no refusals, but not under 1 s
+
+| 200 logins at once | Succeeded | p95 | Slowest |
+| --- | --- | --- | --- |
+| First reproduction (`--workers 4`, stand-in with 5) | 78 of 800 | 0.5 to 2.9 s | 3.1 s |
+| Old code, corrected test setup (4 rounds) | 741 of 800 | 2.8 to 3.6 s | 3.8 s |
+| New code (5 rounds) | **1000 of 1000** | **3.6 to 5.2 s** | 5.5 s |
+
+| At once (new code, 3 rounds) | p95 | Slowest |
+| ---: | --- | --- |
+| 25 | 0.4 to 0.8 s | 0.9 s |
+| 50 | 0.9 to 1.1 s | 1.2 s |
+
+**The target of under 1 s at 200 was not reached, and cannot be on this computer:**
+
+- It checks only about 75 to 100 passwords a second, with 4 threads or 16, in one process or many,
+  so 200 take at least 2 s. Memory is the limit (argon2 uses 19 MiB; this computer copied 2.1 GiB
+  a second), and work that stays in the processor cache ran about 4 to 8 times faster.
+- With the password hashes replaced by nearly free ones (a diagnosis only), 200 logins still took
+  1.2 to 1.9 s.
+
+The hashing settings are the OWASP minimum and were **not** weakened. The other settings OWASP
+lists cost about the same here. **Open:** run `login_storm` on the launch server, with real Redis
+and the load test on another computer. The login limit of 30 per address per 15 minutes is
+unchanged.
+
+## Flash sale with a larger connection pool (2026-11-30)
+
+500 buyers, 50 pieces, demo data, 4 API processes, three runs of each size in turn. Not
+comparable with the medium data numbers above. All 9 runs: 50 sales, 450 "out of stock", no other
+error, 0 oversold, every buyer logged in.
+
+| Pool + overflow (connections in all) | p95 of "place order" | Median | Mean wait for a connection | p95 wait for the row lock |
+| --- | --- | ---: | --- | --- |
+| 4 + 2 (24) | 4.4, 4.1, 5.2 s | 4.4 s | 2.1 to 2.7 s | 0.2 to 0.5 s |
+| 8 + 4 (48) | 6.1, 4.7, 5.0 s | 5.0 s | 2.1 to 3.1 s | 2.3 to 3.8 s |
+| 15 + 5 (80) | 5.6, 6.0, 5.3 s | 5.6 s | 2.3 to 2.7 s | 4.0 to 4.7 s |
+
+**A larger pool did not help.** The wait moved from the pool to the row lock: more requests stand
+in line for the one stock row. With 80 connections the longest a request waited for its locks
+was 4.6 to 5.2 s (all its lock statements together), close to the 5 s timeout of one statement. Keep 4 + 2. The ranges overlap and
+there are only three runs of each, so read it as "no gain", not as an exact loss.
 
 ## The connection reset in the first large load test
 

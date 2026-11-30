@@ -6,6 +6,7 @@
 Every buyer first logs in, puts the item in the cart and gets a price (a few at a time); then all
 of them place their order together. It passes only when exactly 50 orders are made, every other
 buyer is told it is sold out, and the database shows exactly 50 pieces reserved and none oversold.
+--host takes several addresses with commas between them; the buyers are spread over them evenly.
 
 Phase: 8
 """
@@ -33,6 +34,12 @@ SSL_CONTEXT = httpx.create_ssl_context()
 SOLD_OUT = {"out_of_stock", "sold_out", "flash_sold_out", "unavailable"}
 
 
+def pick(hosts: str, number: int) -> str:
+    """One of several API addresses written with commas, in turn."""
+    found = hosts.split(",")
+    return found[number % len(found)]
+
+
 def p95(values: list[float]) -> int:
     ordered = sorted(values)
     return round(ordered[max(0, int(len(ordered) * 0.95) - 1)]) if ordered else 0
@@ -43,7 +50,7 @@ async def prepare_buyer(
 ) -> tuple[httpx.AsyncClient, dict[str, Any], str]:
     who = data["shoppers"][number]
     http = httpx.AsyncClient(
-        base_url=host,
+        base_url=pick(host, number),
         timeout=120,
         verify=SSL_CONTEXT,
         # buyers wait for each other: a connection the server has since closed is not reused

@@ -196,7 +196,7 @@ Signs: bookings show "failed" in the Seller Center, no tracking news.
 | Problem | What to do |
 | --- | --- |
 | `/health/ready` says `database: down` | Check the managed database and its connection limit (below) |
-| `redis: down` | Logins and codes fail (they need Redis); browsing still works. Restore Redis; nothing in it must be saved |
+| `redis: down` | Logins and codes fail (they need Redis, and wait up to 2 s for it); browsing still works. Restore Redis; nothing in it must be saved |
 | Search empty or old | `celery -A app.workers.celery_app call search_index.reindex_all` on the worker |
 | Nothing slow happens (no SMS, no invoices) | Is the worker running? `docker compose ... logs worker`; check the queue length in Redis (`LLEN celery`) |
 | Weekly payout job failed | Fix the cause, then **Admin > Payouts > Run**. Shops already paid stay paid and are passed over; a shop is never paid twice for one run day |

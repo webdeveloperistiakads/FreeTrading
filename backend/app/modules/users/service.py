@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.permissions import Role
 from app.core.phone import normalize_phone
-from app.core.security import hash_password, verify_password
+from app.core.security import hash_password_async, verify_password_async
 from app.modules.locations.service import LocationsService
 from app.modules.users.exceptions import (
     AddressNotFound,
@@ -94,7 +94,7 @@ class UsersService:
             name=name,
             phone=phone,
             email=email,
-            password_hash=hash_password(password) if password else None,
+            password_hash=await hash_password_async(password) if password else None,
             marketing_sms=marketing_sms,
             phone_verified_at=datetime.now(UTC) if phone_verified else None,
             google_sub=google_sub,
@@ -130,7 +130,7 @@ class UsersService:
         await self.repo.flush()
 
     async def set_password(self, user: User, new_password: str) -> None:
-        user.password_hash = hash_password(new_password)
+        user.password_hash = await hash_password_async(new_password)
         if user.phone and user.phone_verified_at is None:
             user.phone_verified_at = datetime.now(UTC)
         await self.repo.flush()
@@ -140,7 +140,7 @@ class UsersService:
     ) -> None:
         """People who already have a password must give the current one."""
         if user.password_hash and not (
-            current_password and verify_password(current_password, user.password_hash)
+            current_password and await verify_password_async(current_password, user.password_hash)
         ):
             raise WrongCurrentPassword
         await self.set_password(user, new_password)

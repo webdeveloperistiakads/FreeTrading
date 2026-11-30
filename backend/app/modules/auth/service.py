@@ -30,7 +30,7 @@ from app.core.security import (
     hash_token,
     new_csrf_token,
     new_opaque_token,
-    verify_password,
+    verify_password_async,
 )
 from app.integrations.google import GoogleVerifier
 from app.integrations.google.base import InvalidGoogleToken
@@ -270,7 +270,7 @@ class AuthService:
             raise InvalidSignupToken
         used_key = f"signup_used:{claims['jti']}"
         try:
-            redis = get_redis()
+            redis = get_redis(patient=True)
             if await redis.exists(used_key):
                 raise InvalidSignupToken
         except RedisError as exc:
@@ -305,7 +305,10 @@ class AuthService:
             raise NoAccount
         if user.password_hash is None:
             raise NoPassword
-        if not verify_password(password, user.password_hash):
+        # Checking the password takes long when many log in at once: no database connection (and
+        # no open transaction) is held meanwhile. Nothing has been written yet.
+        await self.repo.end_read()
+        if not await verify_password_async(password, user.password_hash):
             raise WrongPassword
         self._ensure_active(user)
         return await self._start_session(

@@ -63,7 +63,7 @@ async def limit(
     are not counted. If Redis is down the call is allowed (fail_open) and a warning is logged;
     pass fail_open=False for security sensitive limits to answer 503 instead.
     """
-    redis = get_redis()
+    redis = get_redis(patient=not fail_open)
     redis_key = f"rl:{key}"
     moment = time.time() if now is None else now
     member = f"{moment}:{uuid.uuid4().hex}"

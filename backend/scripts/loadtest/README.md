@@ -23,9 +23,16 @@ uv run locust -f scripts/loadtest/locustfile.py --headless -u 50 -r 10 -t 2m --h
 # minutes, so clear the load test Redis between repeated runs.
 uv run python -m scripts.loadtest.flash_sale --data loadtest.json --buyers 500
 
+# 200 people logging in at the same moment (3 rounds; it fails above --limit-ms, 1000)
+uv run python -m scripts.loadtest.login_storm --data loadtest.json --logins 200
+
 # the ten queries run most, with their plans
 uv run python -m scripts.loadtest.top_queries --data loadtest.json
 ```
+
+On Windows do not use `--workers`: a worker can freeze until new connections arrive. Start one
+uvicorn per port instead, and give `login_storm` and `flash_sale` all of them:
+`--host http://127.0.0.1:8021,http://127.0.0.1:8022`.
 
 To see where each request spends its time, start `scripts.loadtest.timed_app:app` instead of
 `app.main:app` (it writes one line a request to `TIMING_LOG`).

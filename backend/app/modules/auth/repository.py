@@ -16,6 +16,11 @@ class AuthRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
+    async def end_read(self) -> None:
+        """End a transaction that only read, which gives its connection back to the pool. Rows
+        already loaded stay usable, and the next query starts a new transaction."""
+        await self.session.commit()
+
     async def add_session(self, row: UserSession) -> UserSession:
         self.session.add(row)
         await self.session.flush()

@@ -43,7 +43,7 @@ def _unavailable(exc: RedisError) -> AppError:
 class OtpStore:
     async def ensure_not_blocked(self, phone: str) -> None:
         try:
-            ttl = await get_redis().ttl(_block_key(phone))
+            ttl = await get_redis(patient=True).ttl(_block_key(phone))
         except RedisError as exc:
             raise _unavailable(exc) from exc
         if ttl and ttl > 0:
@@ -54,7 +54,7 @@ class OtpStore:
         code = generate_otp()
         key = _key(purpose, phone)
         try:
-            redis = get_redis()
+            redis = get_redis(patient=True)
             async with redis.pipeline(transaction=True) as pipe:
                 pipe.delete(key)
                 pipe.hset(
@@ -78,7 +78,7 @@ class OtpStore:
         await self.ensure_not_blocked(phone)
         key = _key(purpose, phone)
         try:
-            redis = get_redis()
+            redis = get_redis(patient=True)
             stored = cast(dict[str, str], await redis.hgetall(key))
             if not stored:
                 raise CodeExpired

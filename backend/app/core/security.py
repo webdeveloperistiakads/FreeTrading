@@ -1,6 +1,10 @@
 """argon2 password hashing, OTP hashing, tokens, and the auth cookies.
 
-Phase: 2
+Phase: 2, D (logins under load)
+
+One password hash is tens of milliseconds of heavy work. Requests use the `_async` functions, which
+run it in a few threads of their own: run in the request itself it stops the whole process, and
+Redis calls then time out (logins answered 503). Scripts may use the plain functions.
 
 Cookies (all SameSite=Lax):
   freya_access   httpOnly, path /, 15 minutes, a signed JWT.
@@ -8,10 +12,13 @@ Cookies (all SameSite=Lax):
   freya_csrf     readable by JavaScript, path /. The site copies it into the X-CSRF-Token header.
 """
 
+import asyncio
 import hashlib
 import hmac
 import secrets
 import uuid
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
@@ -33,6 +40,10 @@ _ALGORITHM = "HS256"
 
 # argon2id with the OWASP minimum settings (19 MiB, 2 passes).
 _hasher = PasswordHasher(time_cost=2, memory_cost=19456, parallelism=1)
+# Per process. More hardly hashes faster (memory is the limit, and there are several processes),
+# takes 19 MiB each, and leaves less processor for everything else.
+HASH_THREADS = 2
+_hash_threads = ThreadPoolExecutor(HASH_THREADS, thread_name_prefix="argon2")
 
 
 class TokenError(Exception):
@@ -52,6 +63,18 @@ def verify_password(password: str, hashed: str) -> bool:
         return _hasher.verify(hashed, password)
     except (VerificationError, InvalidHashError):
         return False
+
+
+async def _in_hash_thread[T](work: Callable[[], T]) -> T:
+    return await asyncio.get_running_loop().run_in_executor(_hash_threads, work)
+
+
+async def hash_password_async(password: str) -> str:
+    return await _in_hash_thread(lambda: hash_password(password))
+
+
+async def verify_password_async(password: str, hashed: str) -> bool:
+    return await _in_hash_thread(lambda: verify_password(password, hashed))
 
 
 def hash_otp(code: str, *, phone: str, purpose: str) -> str:
