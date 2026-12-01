@@ -17,7 +17,7 @@ import { mapLimit, readPages } from "@/lib/seller/fetch";
 import { countProducts, HIDDEN_REASON, isLow, PRODUCT_FILTERS, productPill, type ProductExtra, type ProductFilter } from "@/lib/seller/products";
 import { useShop } from "./SellerShell";
 import { ProductForm, productValues, type CategoryChoice, type Intent, type ProductValues } from "./ProductForm";
-import { Card, PageHead, ProductChip, fromPoisha, toPoisha, useAction, useLoad } from "./parts";
+import { Card, PageHead, fromPoisha, toPoisha, useAction, useLoad } from "./parts";
 import { ErrorState, FilterPills, Loading, Pill, Thumb } from "./ui";
 
 /* ------------------------------------------------------------------ the list */
@@ -45,8 +45,9 @@ export function ProductsTable({ products, extras, onOpen }: { products: ProductS
                   <span className="flex min-w-0 items-center gap-3">
                     <Thumb url={p.image_url} />
                     <span className="min-w-0">
-                      <a href={`/seller/products/${p.id}`} className="sc-open" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) e.stopPropagation(); else e.preventDefault(); }}><span className="line-clamp-2">{p.name}</span></a>
-                      <span className="block text-xs text-muted">{extra?.category_name ?? "…"}</span>
+                      <a href={`/seller/products/${p.id}`} className="sc-open" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) e.stopPropagation(); else e.preventDefault(); }}><span className="line-clamp-2">{p.name}</span>
+                        <span className="text-xs font-normal text-muted">{extra?.category_name ?? "…"}</span>
+                      </a>
                     </span>
                   </span>
                 </td>
@@ -253,10 +254,17 @@ function VariantRow({ productId, variant, onSaved }: { productId: string; varian
 function Variants({ product, onSaved }: { product: SellerProduct; onSaved: (p: SellerProduct) => void }) {
   const [extra, setExtra] = useState<{ name: string; price: string; stock: string } | null>(null);
   const { busy, run } = useAction();
+  const first = product.variants[0];
   const ready = extra && extra.name.trim() && toPoisha(extra.price) && /^\d+$/.test(extra.stock);
   return (
     <Card title="Other variants">
       <p className="text-sm text-muted">Sizes or colours with their own price and stock. The first variant is in the form above.</p>
+      {first && product.variants.length > 1 && (
+        <p className="flex flex-wrap items-center gap-3 text-sm">
+          <span>First variant, {first.name}: {first.is_active ? "switched on" : "switched off"}</span>
+          <Button variant="outline" disabled={busy !== null} onClick={() => void run("first", async () => onSaved(await changeVariant(product.id, first.id, { is_active: !first.is_active })), first.is_active ? "Switched off" : "Switched on")}>{first.is_active ? "Switch off" : "Switch on"}</Button>
+        </p>
+      )}
       {product.variants.slice(1).map((v) => <VariantRow key={`${v.id}-${v.price_poisha}-${v.stock}-${v.is_active}`} productId={product.id} variant={v} onSaved={onSaved} />)}
       {extra ? (
         <div className="space-y-3">
@@ -313,7 +321,7 @@ export function EditProductView({ id }: { id: string }) {
 
   return (
     <>
-      <PageHead title={product.name} text="Change the details, price, stock and photos." action={<><ProductChip status={product.status} /><ButtonLink href="/seller/products" variant="outline">Back to products</ButtonLink></>} />
+      <PageHead title={product.name} text="Change the details, price, stock and photos." action={<><Pill pill={productPill(product)} />{HIDDEN_REASON[product.status] && <span className="text-sm text-muted">{HIDDEN_REASON[product.status]}</span>}<ButtonLink href="/seller/products" variant="outline">Back to products</ButtonLink></>} />
       {product.rejection_reason && <p role="alert" className="rounded-card border border-danger/30 bg-danger-soft p-4 text-sm text-danger">Rejected: {product.rejection_reason}</p>}
       {categories.error ? <ErrorState message={categories.error} onRetry={categories.load} /> : (
         <ProductForm
@@ -329,7 +337,7 @@ export function EditProductView({ id }: { id: string }) {
         />
       )}
       <Variants product={product} onSaved={(next) => setData(next)} />
-      <p className="text-sm text-muted">Stock for every variant is also on the <Link href="/seller/inventory" className="au-link">Inventory</Link> page.</p>
+      <p className="text-sm text-muted">Stock for every variant is also on the <Link href="/seller/inventory" className="au-link sc-link">Inventory</Link> page.</p>
       <div className="flex flex-wrap gap-3">
         <Button variant="ghost" onClick={() => setDeleting(true)}>Delete product</Button>
         <Button variant="ghost" onClick={() => void reload()}>Refresh</Button>

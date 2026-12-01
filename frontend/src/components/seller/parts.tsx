@@ -17,7 +17,7 @@ export function PageHead({ title, text, action }: { title: string; text?: string
         <h1 className="break-words text-[1.75rem] md:text-[2rem]">{title}</h1>
         {text && <p className="text-muted">{text}</p>}
       </div>
-      {extra ? <div className="flex flex-wrap items-center gap-3">{action}{extra}</div> : action}
+      {extra ? <div className="ml-auto flex flex-wrap items-center justify-end gap-3">{action}{extra}</div> : action}
     </div>
   );
 }

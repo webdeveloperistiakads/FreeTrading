@@ -35,8 +35,10 @@ export function ReturnsTable({ returns, customers, onOpen }: { returns: Return[]
             <tr key={r.number} data-click data-row={r.number} onClick={() => onOpen(r.number)}>
               <td data-main data-label="Request">
                 <span>
-                  <a href={`/seller/returns/${r.number}`} className="sc-open" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) e.stopPropagation(); else e.preventDefault(); }}>{r.number}</a>
-                  <span className="block text-xs text-muted">Order {r.seller_order_number}</span>
+                  <a href={`/seller/returns/${r.number}`} className="sc-open" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) e.stopPropagation(); else e.preventDefault(); }}>
+                    {r.number}
+                    <span className="text-xs font-normal text-muted">Order {r.seller_order_number}</span>
+                  </a>
                 </span>
               </td>
               <td data-label="Customer">{customers[r.seller_order_number] ?? "…"}</td>

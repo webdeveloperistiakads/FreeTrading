@@ -23,6 +23,7 @@ const data: Dashboard = {
   lowStock: 3,
   returnsWaiting: 0,
   latest: [order()],
+  messages: [{ id: "n1", template: "x", text: "Your shop is approved.", created_at: "2026-11-30T00:00:00Z" }],
 };
 const html = (d: Dashboard) => renderToString(<DashboardBody data={d} canAddProduct />).replaceAll("<!-- -->", "");
 
@@ -66,6 +67,7 @@ describe("dashboard screen", () => {
     const page = html(data);
     expect(page.match(/data-tile=/g)).toHaveLength(4);
     expect(page).toContain("Tk 2,500"); // the week's sales
+    expect(page).toContain("2,000"); // today's bar label
     expect(page).toContain('data-bar="2026-12-01" style="height:100%"');
     expect(page).toContain('data-bar="2026-11-30" style="height:25%"');
     expect(page).toContain("Tue");
@@ -74,6 +76,7 @@ describe("dashboard screen", () => {
     expect(page).toContain("3 items low or out of stock");
     expect(page).not.toContain("return request");
     expect(page).toContain('href="/seller/orders/FT-100-A"');
+    expect(page).toContain("Your shop is approved.");
   });
 
   it("hides a tile whose number cannot be given", () => {

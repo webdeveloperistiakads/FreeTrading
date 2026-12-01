@@ -78,7 +78,7 @@ export function PayoutsBody({ data, onMoreMovements, onMorePayouts, busy }: { da
       </div>
       <p className="text-sm text-muted">
         Minimum payout: <b className="text-ink">{balance.minimum_payout_display}</b>.{" "}
-        <Link href="/seller/payout-accounts" className="au-link">{account ? "Manage payout accounts" : "Add a payout account"}</Link>
+        <Link href="/seller/payout-accounts" className="au-link sc-link">{account ? "Manage payout accounts" : "Add a payout account"}</Link>
       </p>
       {balance.available_poisha < 0 && <p role="status" className="rounded-card border border-danger/30 bg-danger-soft p-4 text-sm text-danger">Your balance is below zero, usually after a refund. The next payout happens once new sales cover it.</p>}
 

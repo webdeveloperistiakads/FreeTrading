@@ -185,8 +185,21 @@ function printSlip() {
   window.print();
 }
 
+interface DrawerProps {
+  load: (number: string) => Promise<SellerOrderDetail>;
+  onChanged: () => void;
+}
+
 /** One order beside the list. `number` null means closed. */
-export function OrderDrawer({ number, load, onClose, onChanged }: { number: string | null; load: (number: string) => Promise<SellerOrderDetail>; onClose: () => void; onChanged: () => void }) {
+export function OrderDrawer({ number, load, onClose, onChanged }: DrawerProps & { number: string | null; onClose: () => void }) {
+  return (
+    <SideDrawer open={number !== null} onClose={onClose} title={number ? `Order ${number}` : "Order"}>
+      {number && <OrderContent key={number} number={number} load={load} onChanged={onChanged} />}
+    </SideDrawer>
+  );
+}
+
+function OrderContent({ number, load, onChanged }: DrawerProps & { number: string }) {
   const [order, setOrder] = useState<SellerOrderDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -194,7 +207,6 @@ export function OrderDrawer({ number, load, onClose, onChanged }: { number: stri
   const push = useToast((s) => s.push);
 
   const read = useCallback(async () => {
-    if (!number) return;
     try {
       setOrder(await load(number));
       setError(null);
@@ -231,26 +243,22 @@ export function OrderDrawer({ number, load, onClose, onChanged }: { number: stri
   };
 
   const actions: OrderActions = {
-    confirm: () => void act("confirm", () => confirmOrder(number!), "Order confirmed"),
-    pack: () => void act("pack", () => packOrder(number!), "Marked as packed"),
-    cancel: (reason) => void act("cancel", () => cancelSellerOrder(number!, reason), "Order cancelled"),
-    book: (courier, note) => void act("book", async () => { await bookCourier(number!, { courier, note }); await read(); }, "Courier requested"),
+    confirm: () => void act("confirm", () => confirmOrder(number), "Order confirmed"),
+    pack: () => void act("pack", () => packOrder(number), "Marked as packed"),
+    cancel: (reason) => void act("cancel", () => cancelSellerOrder(number, reason), "Order cancelled"),
+    book: (courier, note) => void act("book", async () => { await bookCourier(number, { courier, note }); await read(); }, "Courier requested"),
     slip: () => {
-      if (order?.shipment?.has_label && order.status !== "cancelled") void act("slip", () => downloadLabel(number!));
+      if (order?.shipment?.has_label && order.status !== "cancelled") void act("slip", () => downloadLabel(number));
       else printSlip();
     },
     copy: (code) => void navigator.clipboard.writeText(code).then(() => push("Tracking code copied"), () => setFailure(`Copy did not work. The tracking code is ${code}`)),
   };
 
-  return (
-    <SideDrawer open={number !== null} onClose={onClose} title={number ? `Order ${number}` : "Order"}>
-      {order ? (
-        <>
-          {/* keyed by status: forms start empty again after a change */}
-          <OrderDrawerBody key={order.status} order={order} busy={busy} failure={failure ?? error} actions={actions} />
-          <PackingSlip order={order} />
-        </>
-      ) : error ? <ErrorState message={error} onRetry={() => void read()} /> : <Loading rows={4} />}
-    </SideDrawer>
-  );
+  return order ? (
+    <>
+      {/* keyed by status: forms start empty again after a change */}
+      <OrderDrawerBody key={order.status} order={order} busy={busy} failure={failure ?? error} actions={actions} />
+      <PackingSlip order={order} />
+    </>
+  ) : error ? <ErrorState message={error} onRetry={() => void read()} /> : <Loading rows={4} />;
 }

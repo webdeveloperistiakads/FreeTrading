@@ -88,19 +88,19 @@ export function SellerRail({ shop, path, newOrders, onSignOut }: { shop: Shop; p
   const is = (href: string) => path === href || (href !== "/seller" && path.startsWith(`${href}/`));
   const verified = shop.status === "active";
   return (
-    <aside className="min-w-0 border-b border-line bg-surface lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:gap-4 lg:overflow-y-auto lg:border-b-0 lg:border-r lg:p-4">
+    <aside className="min-w-0 border-b border-line bg-surface lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:gap-4 lg:border-b-0 lg:border-r lg:p-4">
       <Link href="/seller" className="flex min-h-11 items-center gap-2.5 px-4 pt-2 lg:px-2 lg:pt-0">
         <LogoMark size="2rem" />
         <b className="text-[1rem]"><span className="text-brand">Freya</span> Seller Center</b>
       </Link>
-      <nav aria-label="Seller Center" className="no-scrollbar flex gap-1 overflow-x-auto p-2 lg:flex-col lg:overflow-visible lg:p-0">
+      <nav aria-label="Seller Center" className="no-scrollbar flex gap-1 overflow-x-auto p-2 lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-y-auto lg:overflow-x-hidden lg:p-0">
         {MAIN.filter((n) => allowed(shop, n.need)).map((n) => <NavLink key={n.href} item={n} current={is(n.href)} count={n.href === "/seller/orders" ? newOrders : undefined} />)}
         <p className="hidden px-3 pb-1 pt-4 text-xs font-semibold text-muted lg:block">More</p>
         {MORE.filter((n) => allowed(shop, n.need)).map((n) => <NavLink key={n.href} item={n} current={is(n.href)} />)}
         <Link href="/" className={cn(LINK, "lg:hidden")}><ArrowSquareOut size="1.25rem" aria-hidden="true" />View store</Link>
         <button type="button" onClick={onSignOut} className={cn(LINK, "lg:hidden")}><SignOut size="1.25rem" aria-hidden="true" />Sign out</button>
       </nav>
-      <div data-shop-card className="mt-auto hidden shrink-0 rounded-card border border-line bg-page p-3 lg:block">
+      <div data-shop-card className="hidden shrink-0 rounded-card border border-line bg-page p-3 lg:block">
         <p className="break-words text-sm font-bold">{shop.shop_name}</p>
         <p className={cn("mt-1 inline-flex items-center gap-1 text-xs font-semibold", verified ? "text-success" : "text-warning")}>
           {verified ? <SealCheck size="1rem" weight="fill" aria-hidden="true" /> : <WarningCircle size="1rem" weight="fill" aria-hidden="true" />}
@@ -216,13 +216,13 @@ export function SellerShell({ children }: { children: React.ReactNode }) {
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-4 py-2">
           <Link href="/seller" className="flex min-h-11 items-center gap-2.5"><LogoMark size="2rem" /><b className="text-[1rem]"><span className="text-brand">Freya</span> Seller Center</b></Link>
           <div className="flex items-center gap-3">
-            <ThemeSwitch />
+            <ThemeSwitch className="sc-switch" />
             {user && <Button variant="ghost" onClick={signOut}><SignOut size="1rem" aria-hidden="true" />Sign out</Button>}
           </div>
         </header>
       )}
-      <main id="main" className="mx-auto w-full min-w-0 max-w-[80rem] space-y-6 p-4 lg:p-6">
-        <HeadExtra.Provider value={ready ? <ThemeSwitch /> : null}>{body}</HeadExtra.Provider>
+      <main id="main" className="sc-main mx-auto w-full min-w-0 max-w-[80rem] space-y-6 p-4 lg:p-6">
+        <HeadExtra.Provider value={ready ? <ThemeSwitch className="sc-switch" /> : null}>{body}</HeadExtra.Provider>
       </main>
     </div>
   );

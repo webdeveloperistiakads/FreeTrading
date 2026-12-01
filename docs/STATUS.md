@@ -25,6 +25,37 @@ Also built after step 8: sending text messages through a Bangladesh SMS company 
 account), your company details and an optional VAT line on invoices, and bKash and Nagad payments,
 which are **switched off**.
 
+## Seller Center redesign
+
+The Seller Center is now designed and rebuilt: a new menu, Dashboard, Orders with a side panel,
+Products with a new product form, Payouts and Returns. Every older page is still there at the same
+address. Only the website changed, not the system behind it or the database.
+
+- **The design file was not on this computer**, so the screens follow the written description. Their
+  look has not been compared with the design. Please compare before launch.
+- Checked with made-up answers in place of the real system: 23 views at four screen widths, light and
+  dark. **Not yet tried with the real system.** Pictures: [seller-center](seller-center/).
+
+### What the system does not yet give the Seller Center (gaps)
+
+| Screen | Missing | What the screen does now |
+| --- | --- | --- |
+| Dashboard | Sales per day or week | Adds up each order of the last 7 days. Hidden above 100 orders |
+| Dashboard | Return rate | Return requests (rejected left out) for every 100 orders, last 30 days |
+| Orders | Search; status groups | Looks through the newest orders loaded (200 at first) |
+| Orders | Total of an order paid online; names and numbers of further items | Says "Paid online"; shows the first item and the total quantity |
+| Orders | A tracking link | Copies the tracking code, when the courier gave one |
+| Orders | A packing slip before the courier label exists | The browser prints one from the order |
+| Orders | A hidden phone number | The screen hides it; the system still sends the whole number |
+| Products | Category and code (SKU) in the list | Read product by product |
+| Products | Changing the order or cover of saved photos | Only new photos can be reordered |
+| Products | Commission rate per category | Uses the shop's own rate |
+| Payouts | Payout day, next payout date | Not shown. Only the minimum payout is |
+| Payouts | Statement PDF | Not shown |
+| Payouts | Total of money on the way | Adds up each open order. Only the count above 100 orders |
+| Payouts | Return number on a money movement | Shows the order number |
+| Returns | Customer name | Read from the order |
+
 ### Database work
 
 | Step | Meaning |

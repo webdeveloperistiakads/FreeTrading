@@ -98,7 +98,7 @@ export function PhotoGrid({ saved = [], onRemoveSaved, files, onChange, max = 8,
                   key={`${file.name}-${file.size}-${file.lastModified}-${i}`}
                   draggable={!disabled}
                   onDragStart={(e) => { dragged.current = i; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(i)); }}
-                  onDragOver={(e) => { if (dragged.current !== null) e.preventDefault(); }}
+                  onDragOver={(e) => e.preventDefault() /* a dropped file must not replace the page */}
                   onDrop={(e) => { e.preventDefault(); if (dragged.current !== null) onChange(reorder(files, dragged.current, i)); dragged.current = null; }}
                   onDragEnd={() => (dragged.current = null)}
                   className="relative aspect-square cursor-grab overflow-hidden rounded-card border border-dashed border-brand bg-page"

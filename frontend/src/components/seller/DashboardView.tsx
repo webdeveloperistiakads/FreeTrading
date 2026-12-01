@@ -2,13 +2,13 @@
 
 import { useCallback } from "react";
 import { ArrowRight, ArrowUUpLeft, CheckCircle, Package, Tray, Truck, type Icon } from "@phosphor-icons/react";
-import { fetchBalance, fetchSellerOrder, fetchSellerStats, listProducts, listSellerOrders, type SellerOrderRow, type Shop } from "@/lib/api/seller";
+import { fetchBalance, fetchSellerNotifications, fetchSellerOrder, fetchSellerStats, listProducts, listSellerOrders, type SellerNotification, type SellerOrderRow, type Shop } from "@/lib/api/seller";
 import { fetchShopReturns } from "@/lib/api/returns";
 import { useFirstName } from "@/lib/auth/useFirstName";
 import { Link } from "@/lib/view-transitions";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/primitives";
-import { formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime } from "@/lib/format";
 import { olderThan, returnRate, salesByDay, weekOrders, WEEK_DETAIL_LIMIT, type DaySales } from "@/lib/seller/dashboard";
 import { mapLimit, readPages } from "@/lib/seller/fetch";
 import { dayName, greeting, tk } from "@/lib/seller/format";
@@ -29,6 +29,8 @@ export interface Dashboard {
   lowStock: number | null;
   returnsWaiting: number | null;
   latest: SellerOrderRow[] | null;
+  /** What Freya told the shop, newest first. */
+  messages: SellerNotification[];
 }
 
 /** Reads the existing Seller Center calls this member may use. */
@@ -39,7 +41,8 @@ export async function loadDashboard(shop: Shop, now = new Date()): Promise<Dashb
   const before7 = olderThan(7, now);
   const before30 = olderThan(30, now);
 
-  const [stats, balance, recent, packed, returns, waiting, firstProducts] = await Promise.all([
+  const [stats, balance, recent, packed, returns, waiting, firstProducts, messages] = await Promise.all([
+
     fetchSellerStats(),
     money ? fetchBalance() : null,
     orders ? readPages((c) => listSellerOrders(undefined, c), { maxPages: 15, enough: (page) => page.some((o) => before7(o.placed_at)) }) : null,
@@ -47,6 +50,7 @@ export async function loadDashboard(shop: Shop, now = new Date()): Promise<Dashb
     orders ? readPages((c) => fetchShopReturns(undefined, c), { maxPages: 15, enough: (page) => page.some((r) => before30(r.created_at)) }) : null,
     orders ? readPages((c) => fetchShopReturns("requested", c)) : null,
     products ? listProducts() : null,
+    fetchSellerNotifications(),
   ]);
 
   // A list is complete for a span when it ended, or reached something older than the span.
@@ -66,6 +70,7 @@ export async function loadDashboard(shop: Shop, now = new Date()): Promise<Dashb
     lowStock: products ? stats.low_stock_count : null,
     returnsWaiting: waiting && !waiting.next_cursor ? waiting.items.length : null,
     latest: recent ? recent.items.slice(0, 4) : null,
+    messages,
   };
 }
 
@@ -80,7 +85,7 @@ export function SalesChart({ week }: { week: DaySales[] }) {
               <div className="sc-bar" data-bar={d.day} style={{ height: most ? `${(d.poisha / most) * 100}%` : "0%" }} />
             </div>
             <p className="mt-1.5 text-xs font-semibold"><abbr title={dayName(d.day, "long")} className="no-underline">{dayName(d.day)}</abbr></p>
-            <p className="break-words text-[0.6875rem] text-muted">{tk(d.poisha)}</p>
+            <p className="whitespace-nowrap text-[0.6875rem] text-muted"><span className="max-sm:sr-only">Tk </span>{tk(d.poisha).replace("Tk ", "")}</p>
           </li>
         ))}
       </ol>
@@ -120,14 +125,30 @@ function Attention({ data }: { data: Dashboard }) {
   );
 }
 
+function Messages({ list }: { list: SellerNotification[] }) {
+  if (list.length === 0) return null;
+  return (
+    <Card title="Messages">
+      <ul className="divide-y divide-line">
+        {list.map((n) => (
+          <li key={n.id} className="flex flex-wrap justify-between gap-2 py-2.5 text-sm"><span className="min-w-0 flex-1">{n.text}</span><span className="text-xs text-muted">{formatDate(n.created_at)}</span></li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 export function DashboardBody({ data, canAddProduct }: { data: Dashboard; canAddProduct: boolean }) {
   if (data.isNew) {
     return (
-      <EmptyState
-        title="Add your first product"
-        body="Your shop is empty. Add a product and send it for review. Your orders and sales will show here."
-        action={canAddProduct ? <ButtonLink href="/seller/products/new">Add your first product</ButtonLink> : undefined}
-      />
+      <>
+        <EmptyState
+          title="Add your first product"
+          body="Your shop is empty. Add a product and send it for review. Your orders and sales will show here."
+          action={canAddProduct ? <ButtonLink href="/seller/products/new">Add your first product</ButtonLink> : undefined}
+        />
+        <Messages list={data.messages} />
+      </>
     );
   }
   const sales = data.week?.reduce((sum, d) => sum + d.poisha, 0);
@@ -149,14 +170,16 @@ export function DashboardBody({ data, canAddProduct }: { data: Dashboard; canAdd
             <ul className="divide-y divide-line">
               {data.latest.map((o) => (
                 <li key={o.number}>
-                  <Link href={`/seller/orders/${o.number}`} className="flex min-h-16 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-1 py-2 hover:bg-page">
+                  <Link href={`/seller/orders/${o.number}`} className="flex min-h-16 items-center gap-3 rounded-lg px-1 py-2 hover:bg-page">
                     <Thumb url={o.first_item_image_url} />
-                    <span className="min-w-0 flex-1 basis-40">
+                    <span className="min-w-0 flex-1">
                       <span className="block break-words text-sm font-semibold">{o.number}</span>
                       <span className="block text-xs text-muted">{o.customer_name} · {formatDateTime(o.placed_at)}</span>
                     </span>
-                    <Pill pill={ORDER_PILL[o.status]} />
-                    <b className="text-sm">{o.paid_online ? "Paid online" : o.cod_amount_display}</b>
+                    <span className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
+                      <Pill pill={ORDER_PILL[o.status]} />
+                      <b className="text-sm">{o.paid_online ? "Paid online" : o.cod_amount_display}</b>
+                    </span>
                   </Link>
                 </li>
               ))}
@@ -164,6 +187,7 @@ export function DashboardBody({ data, canAddProduct }: { data: Dashboard; canAdd
           )}
         </Card>
       )}
+      <Messages list={data.messages} />
     </>
   );
 }

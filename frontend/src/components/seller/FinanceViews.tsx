@@ -35,7 +35,7 @@ export function BalanceView() {
           </div>
           {data.available_poisha < 0 && <p role="status" className="rounded-card border border-danger/30 bg-danger-soft p-4 text-sm text-danger">Your balance is below zero, usually after a refund. The next payout happens once new sales cover it.</p>}
           <Card title="When you are paid">
-            <p className="text-sm">You can be paid when your available balance is at least <b>{data.minimum_payout_display}</b> and one of your <Link href="/seller/payout-accounts" className="au-link">payout accounts</Link> is verified. Payments are sent by hand to that account.</p>
+            <p className="text-sm">You can be paid when your available balance is at least <b>{data.minimum_payout_display}</b> and one of your <Link href="/seller/payout-accounts" className="au-link sc-link">payout accounts</Link> is verified. Payments are sent by hand to that account.</p>
           </Card>
         </>
       )}

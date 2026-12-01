@@ -121,7 +121,7 @@ export function SellerOrdersView({ openNumber }: { openNumber?: string }) {
           )}
         </>
       ) : error ? <ErrorState message={error} onRetry={() => void reload()} /> : <Loading />}
-      <OrderDrawer key={open ?? "closed"} number={open} load={fetchSellerOrder} onClose={close} onChanged={changed} />
+      <OrderDrawer number={open} load={fetchSellerOrder} onClose={close} onChanged={changed} />
     </>
   );
 }

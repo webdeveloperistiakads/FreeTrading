@@ -1,6 +1,7 @@
 "use client";
 
 /** The pieces the redesigned Seller Center screens share. */
+import { useRef } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { WarningCircle, X } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
@@ -71,11 +72,17 @@ export function Loading({ tiles = 0, rows = 5 }: { tiles?: number; rows?: number
 
 /** Slides in from the right. Radix keeps the focus inside and closes on Escape or a tap outside. */
 export function SideDrawer({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
+  /** What had the focus when the drawer opened: it gets the focus back. */
+  const from = useRef<HTMLElement | null>(null);
   return (
     <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="anim-overlay fixed inset-0 z-50 bg-overlay/50" />
-        <Dialog.Content aria-describedby={undefined} className="anim-drawer fixed inset-y-0 right-0 z-50 flex w-full max-w-[32rem] flex-col bg-surface shadow-float">
+        <Dialog.Content
+          aria-describedby={undefined}
+          onOpenAutoFocus={() => (from.current = document.activeElement as HTMLElement | null)}
+          onCloseAutoFocus={(e) => { e.preventDefault(); from.current?.focus(); }}
+          className="anim-drawer fixed inset-y-0 right-0 z-50 flex w-full max-w-[32rem] flex-col bg-surface shadow-float">
           <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
             <Dialog.Title className="min-w-0 break-words font-display text-lg font-extrabold">{title}</Dialog.Title>
             <Dialog.Close className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-page" aria-label="Close">

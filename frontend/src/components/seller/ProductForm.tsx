@@ -21,7 +21,7 @@ export const productSchema = z
     sku: z.string().trim().max(80, "At most 80 characters"),
     price,
     stock: whole(1_000_000, "a number"),
-    description: z.string().max(5000),
+    description: z.string().max(20_000),
     variant_name: z.string().trim().min(1, "Name this variant").max(120),
     old_price: z.string(),
     weight: whole(100_000, "grams"),
@@ -117,6 +117,8 @@ export function ProductForm({ product, categories, commissionBps, delivery, shop
     setPressed(next);
   };
   const locked = busy || status === "loading" || status === "success";
+  /** An error inside the folded part must be seen: it opens. */
+  const hiddenError = Boolean(err("variant_name") || err("old_price") || err("weight") || err("return_days"));
   const field = form.register;
 
   return (
@@ -129,7 +131,7 @@ export function ProductForm({ product, categories, commissionBps, delivery, shop
             <TextInput label="SKU" optional maxLength={80} hint={product ? "Your code for this item." : "Leave empty and we make one."} error={err("sku")} {...field("sku")} />
             <TextInput label="Price (Tk)" required inputMode="decimal" error={err("price")} {...field("price")} />
             <TextInput label="Stock" required inputMode="numeric" error={err("stock")} {...field("stock")} />
-            <div className="ff-full"><Controller control={form.control} name="description" render={({ field: f }) => <TextArea label="Description" optional maxLength={5000} value={f.value} onChange={f.onChange} onBlur={f.onBlur} error={err("description")} />} /></div>
+            <div className="ff-full"><Controller control={form.control} name="description" render={({ field: f }) => <TextArea label="Description" optional maxLength={20_000} value={f.value} onChange={f.onChange} onBlur={f.onBlur} error={err("description")} />} /></div>
             <div className="ff-full">
               <PhotoGrid
                 label="Photos"
@@ -144,7 +146,7 @@ export function ProductForm({ product, categories, commissionBps, delivery, shop
                 disabled={locked}
               />
             </div>
-            <details className="ff-full">
+            <details className="ff-full" open={hiddenError || undefined}>
               <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold">More options: variant name, old price, weight, return days</summary>
               <FormGrid className="pt-2">
                 <TextInput label="Variant name" required maxLength={120} error={err("variant_name")} {...field("variant_name")} />
