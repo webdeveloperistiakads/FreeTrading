@@ -46,6 +46,16 @@ class Settings(BaseSettings):
     DB_OUTSIDE_WAIT_TIMEOUT_MS: int = Field(default=120_000, ge=1000)
     # The owner role, used by migrations only. Empty: DATABASE_URL (one role for everything).
     DATABASE_MIGRATE_URL: str = ""
+    # Backups (scripts/db_backup.py, docs/db-recovery.md). Empty URL: the migration role. Empty
+    # folder: %LOCALAPPDATA%\freya-backups, else ~/freya-backups.
+    BACKUP_DATABASE_URL: str = ""
+    BACKUP_DIR: str = ""
+    # the newest backup of each of the last so many days, weeks and months is kept
+    BACKUP_KEEP_DAILY: int = Field(default=7, ge=1)
+    BACKUP_KEEP_WEEKLY: int = Field(default=4, ge=0)
+    BACKUP_KEEP_MONTHLY: int = Field(default=3, ge=0)
+    # an account that may create the database of a restore drill (scripts/db_restore_drill.py)
+    RESTORE_ADMIN_URL: str = ""
     REDIS_URL: str = "redis://localhost:6379/0"
     CELERY_BROKER_URL: str = "redis://localhost:6379/1"
     CELERY_RESULT_BACKEND: str = "redis://localhost:6379/2"

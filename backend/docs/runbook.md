@@ -95,6 +95,11 @@ On the managed database turn on:
 - autovacuum left on its defaults,
 - an alert at 80 % disk.
 
+Full instructions, the measured times and what to do on a bad day:
+[db-recovery.md](../../docs/db-recovery.md). `uv run python -m scripts.db_backup` makes a dump with a
+checksum and a row count manifest, and `uv run python -m scripts.db_restore_drill` restores the
+newest one into a new database and prints PASS or FAIL.
+
 Also keep a weekly dump somewhere outside that provider:
 
 ```
