@@ -1,4 +1,4 @@
-import type { SellerOrderRow } from "@/lib/api/seller";
+import type { SellerOrderDetail, SellerOrderRow } from "@/lib/api/seller";
 
 export const order = (over: Partial<SellerOrderRow> = {}): SellerOrderRow => ({
   number: "FT-100-A",
@@ -13,6 +13,35 @@ export const order = (over: Partial<SellerOrderRow> = {}): SellerOrderRow => ({
   first_item_image_url: null,
   cod_amount_poisha: 131_000,
   cod_amount_display: "Tk 1,310",
+  paid_online: false,
+  ...over,
+});
+
+export const orderDetail = (over: Partial<SellerOrderDetail> = {}): SellerOrderDetail => ({
+  number: "FT-100-A",
+  status: "pending",
+  status_label: "Order placed",
+  placed_at: "2026-12-01T04:00:00Z",
+  address: { name: "Nadia Rahman", phone: "01712345678", division: "Dhaka", district: "Dhaka", upazila: null, area: "Dhanmondi", line: "House 4, Road 7" },
+  note: null,
+  delivery_zone: "inside_dhaka",
+  items: [{ product_id: "p1", variant_id: "v1", product_slug: "wallet", product_name: "Leather wallet", variant_name: "Brown", sku: "WAL-1", image_url: null, qty: 2, unit_price_poisha: 62_500, unit_price_display: "Tk 625", list_price_poisha: 62_500, line_total_poisha: 125_000, line_total_display: "Tk 1,250", return_days: 7, needs_prescription: false }],
+  subtotal_poisha: 125_000,
+  subtotal_display: "Tk 1,250",
+  discount_poisha: 0,
+  delivery_fee_poisha: 6_000,
+  cod_amount_poisha: 131_000,
+  cod_amount_display: "Tk 1,310",
+  commission_poisha: 12_500,
+  earnings_poisha: 112_500,
+  cancelled_reason: null,
+  cash_collected_poisha: 0,
+  cash_collected_at: null,
+  courier_name: null,
+  tracking_code: null,
+  actions: ["confirm", "cancel"],
+  timeline: [],
+  shipment: null,
   paid_online: false,
   ...over,
 });
