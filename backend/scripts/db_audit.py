@@ -6,6 +6,10 @@
 
 It connects with DATABASE_READ_URL, else DATABASE_URL, in a read-only transaction.
 
+A table split into partitions (docs/db-partitioning.md) is checked once, as one table: its
+partitions are copies of it. Its primary key may also hold the column it is split by. The old copy
+a partitioning migration keeps ("..._unpartitioned") is only reported as waiting to be dropped.
+
 A finding is an "error" (a rule is broken: tests/test_db_audit.py fails), a "warning" (worth a
 look) or "accepted" (a deliberate exception, listed below with its reason). To accept a new one,
 add it to ACCEPTED with the reason; do not weaken a rule.
@@ -24,6 +28,7 @@ from typing import Any
 import asyncpg
 
 from app.core.config import get_settings
+from app.core.partitions import OLD_SUFFIX
 
 REPORT = Path(__file__).resolve().parents[2] / "docs" / "db-audit.md"
 SKIP_TABLES = {"alembic_version"}
@@ -101,6 +106,7 @@ async def columns(conn: asyncpg.Connection, schema: str) -> list[dict[str, Any]]
                   format_type(a.atttypid, a.atttypmod) AS type, t.typtype AS typtype
            FROM pg_attribute a
            JOIN pg_class c ON c.oid = a.attrelid AND c.relkind IN ('r', 'p')
+               AND NOT c.relispartition
            JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = $1
            JOIN pg_type t ON t.oid = a.atttypid
            WHERE a.attnum > 0 AND NOT a.attisdropped
@@ -118,14 +124,18 @@ async def indexes(conn: asyncpg.Connection, schema: str) -> list[dict[str, Any]]
                   ARRAY(SELECT pg_get_indexdef(x.indexrelid, k, true)
                         FROM generate_series(1, x.indnkeyatts) k ORDER BY k) AS columns,
                   x.indclass::text AS classes, x.indoption::text AS options,
-                  coalesce(s.idx_scan, 0) AS scans, pg_relation_size(i.oid) AS bytes,
+                  -- an index of a partitioned table is used through those of its partitions
+                  (SELECT coalesce(sum(u.idx_scan), 0)::bigint
+                   FROM (SELECT i.oid AS id UNION SELECT relid FROM pg_partition_tree(i.oid)) p
+                   JOIN pg_stat_all_indexes u ON u.indexrelid = p.id) AS scans,
+                  pg_relation_size(i.oid) AS bytes,
                   EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conindid = i.oid) AS constraint
            FROM pg_index x
            JOIN pg_class i ON i.oid = x.indexrelid
            JOIN pg_class t ON t.oid = x.indrelid
            JOIN pg_am am ON am.oid = i.relam
            JOIN pg_namespace n ON n.oid = t.relnamespace AND n.nspname = $1
-           LEFT JOIN pg_stat_all_indexes s ON s.indexrelid = x.indexrelid
+           WHERE NOT t.relispartition
            ORDER BY 1, 2""",
         schema,
     )
@@ -134,13 +144,33 @@ async def indexes(conn: asyncpg.Connection, schema: str) -> list[dict[str, Any]]
 def _by_table(found: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
     tables: dict[str, list[dict[str, Any]]] = {}
     for row in found:
-        if row["table"] not in SKIP_TABLES:
+        name = row["table"]
+        if name not in SKIP_TABLES and not name.endswith(OLD_SUFFIX):
             tables.setdefault(row["table"], []).append(row)
     return tables
 
 
+async def partition_keys(conn: asyncpg.Connection, schema: str) -> dict[str, set[str]]:
+    """Partitioned table -> the columns it is split by."""
+    rows = await _rows(
+        conn,
+        """SELECT t.relname AS table, a.attname AS column
+           FROM pg_partitioned_table p
+           JOIN pg_class t ON t.oid = p.partrelid
+           JOIN pg_namespace n ON n.oid = t.relnamespace AND n.nspname = $1
+           JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = ANY (p.partattrs)""",
+        schema,
+    )
+    keys: dict[str, set[str]] = {}
+    for row in rows:
+        keys.setdefault(row["table"], set()).add(row["column"])
+    return keys
+
+
 def check_primary_keys(
-    cols: dict[str, list[dict[str, Any]]], idx: dict[str, list[dict[str, Any]]]
+    cols: dict[str, list[dict[str, Any]]],
+    idx: dict[str, list[dict[str, Any]]],
+    split_by: dict[str, set[str]] | None = None,
 ) -> list[Finding]:
     found = []
     for table, table_columns in cols.items():
@@ -149,10 +179,10 @@ def check_primary_keys(
             found.append(Finding("no primary key", table, "every table needs one"))
             continue
         types = {c["column"]: c["type"] for c in table_columns}
-        wrong = [
-            f"{name} {types.get(name)}" for name in primary["columns"] if types.get(name) != "uuid"
-        ]
-        if wrong:
+        # PostgreSQL wants the partition column in the key; the rest must still be the UUID
+        own = [c for c in primary["columns"] if c not in (split_by or {}).get(table, set())]
+        wrong = [f"{name} {types.get(name)}" for name in own if types.get(name) != "uuid"]
+        if wrong or not own:
             found.append(Finding("primary key not UUID", table, ", ".join(wrong)))
     return found
 
@@ -170,11 +200,14 @@ async def check_foreign_keys(
            JOIN pg_class t ON t.oid = k.conrelid
            JOIN pg_class r ON r.oid = k.confrelid
            JOIN pg_namespace n ON n.oid = t.relnamespace AND n.nspname = $1
-           WHERE k.contype = 'f' ORDER BY 1, 2""",
+           WHERE k.contype = 'f' AND k.conparentid = 0 AND NOT t.relispartition
+           ORDER BY 1, 2""",
         schema,
     )
     found = []
     for key in keys:
+        if key["table"].endswith(OLD_SUFFIX):
+            continue
         wanted = list(key["columns"])
         covered = any(
             i["valid"]
@@ -326,13 +359,30 @@ async def findings(conn: asyncpg.Connection, schema: str = "public") -> list[Fin
     cols = _by_table(await columns(conn, schema))
     idx = _by_table(await indexes(conn, schema))
     found = [
-        *check_primary_keys(cols, idx),
+        *check_primary_keys(cols, idx, await partition_keys(conn, schema)),
         *await check_foreign_keys(conn, schema, idx),
         *check_timestamps(cols),
         *check_money(cols),
         *await check_statuses(conn, schema, cols),
         *check_indexes(idx),
         *check_soft_delete(cols),
+    ]
+    kept = await _rows(
+        conn,
+        """SELECT c.relname AS table FROM pg_class c
+           JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = $1
+           WHERE c.relkind = 'r' AND right(c.relname, length($2)) = $2 ORDER BY 1""",
+        schema,
+        OLD_SUFFIX,
+    )
+    found += [
+        Finding(
+            "old copy kept",
+            row["table"],
+            "check it, then drop it: scripts.db_partitions old --drop",
+            "warning",
+        )
+        for row in kept
     ]
     result = []
     for f in found:
@@ -344,10 +394,16 @@ async def findings(conn: asyncpg.Connection, schema: str = "public") -> list[Fin
 async def table_sizes(conn: asyncpg.Connection, schema: str = "public") -> list[dict[str, Any]]:
     tables = await _rows(
         conn,
-        """SELECT c.relname AS table, pg_total_relation_size(c.oid) AS total,
-                  pg_relation_size(c.oid) AS heap, pg_indexes_size(c.oid) AS indexes
+        """SELECT c.relname AS table, sum(pg_total_relation_size(p.id))::bigint AS total,
+                  sum(pg_relation_size(p.id))::bigint AS heap,
+                  sum(pg_indexes_size(p.id))::bigint AS indexes
            FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = $1
-           WHERE c.relkind IN ('r', 'p') ORDER BY total DESC, 1""",
+           -- a partitioned table is the sum of its partitions
+           CROSS JOIN LATERAL (
+               SELECT c.oid AS id UNION SELECT relid FROM pg_partition_tree(c.oid)
+           ) p
+           WHERE c.relkind IN ('r', 'p') AND NOT c.relispartition
+           GROUP BY c.relname ORDER BY total DESC, 1""",
         schema,
     )
     for t in tables:

@@ -61,6 +61,16 @@ class Settings(BaseSettings):
     BACKUP_KEEP_MONTHLY: int = Field(default=3, ge=0)
     # an account that may create the database of a restore drill (scripts/db_restore_drill.py)
     RESTORE_ADMIN_URL: str = ""
+    # Monthly partitions (docs/db-partitioning.md): whole months kept before the current one.
+    PARTITION_KEEP_MONTHS_AUDIT_LOGS: int = Field(default=24, ge=1)
+    PARTITION_KEEP_MONTHS_SMS: int = Field(default=12, ge=1)
+    PARTITION_KEEP_MONTHS_WEBHOOKS: int = Field(default=6, ge=1)
+    PARTITION_KEEP_MONTHS_EVENTS: int = Field(default=36, ge=1)
+    # where archived months are written. Empty: %LOCALAPPDATA%\\freya-archive, else ~/freya-archive
+    PARTITION_ARCHIVE_DIR: str = ""
+    # true: the timed job also archives and removes old months (needs DATABASE_MIGRATE_URL on the
+    # worker). false: somebody runs scripts.db_partitions archive.
+    PARTITION_AUTO_ARCHIVE: bool = False
     REDIS_URL: str = "redis://localhost:6379/0"
     CELERY_BROKER_URL: str = "redis://localhost:6379/1"
     CELERY_RESULT_BACKEND: str = "redis://localhost:6379/2"

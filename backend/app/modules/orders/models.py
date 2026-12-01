@@ -18,6 +18,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    PrimaryKeyConstraint,
     String,
     Text,
     false,
@@ -29,6 +30,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base, IdTimestampMixin
 from app.core.limits import MAX_ITEM_QTY
+from app.core.partitions import BY_RANGE, MonthlyPartitioned, prepare_new_table
 from app.modules.orders.state_machine import ACTOR_TYPES, ORDER_STATUSES, SELLER_ORDER_STATUSES
 
 PAYMENT_STATUSES = ("unpaid", "paid", "refunded")
@@ -194,12 +196,14 @@ class OrderItem(IdTimestampMixin, Base):
     prescription_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
 
 
-class OrderStatusEvent(IdTimestampMixin, Base):
+class OrderStatusEvent(MonthlyPartitioned, IdTimestampMixin, Base):
     __tablename__ = "order_status_events"
     __table_args__ = (
         CheckConstraint(_one_of("actor_type", ACTOR_TYPES), name="actor_type"),
         CheckConstraint(_one_of("from_status", SELLER_ORDER_STATUSES), name="from_status"),
         CheckConstraint(_one_of("to_status", SELLER_ORDER_STATUSES), name="to_status"),
+        PrimaryKeyConstraint("id", "created_at"),
+        BY_RANGE,
     )
 
     seller_order_id: Mapped[uuid.UUID] = mapped_column(
@@ -215,5 +219,12 @@ class OrderStatusEvent(IdTimestampMixin, Base):
     note: Mapped[str | None] = mapped_column(String(300))
     # clock_timestamp, not now(): two moves in one transaction still sort in order.
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.clock_timestamp(), nullable=False, index=True
+        DateTime(timezone=True),
+        primary_key=True,
+        server_default=func.clock_timestamp(),
+        nullable=False,
+        index=True,
     )
+
+
+prepare_new_table(OrderStatusEvent.__table__)  # type: ignore[arg-type]

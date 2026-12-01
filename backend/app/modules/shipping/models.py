@@ -14,6 +14,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Integer,
+    PrimaryKeyConstraint,
     String,
     func,
     true,
@@ -22,6 +23,7 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base, IdTimestampMixin
+from app.core.partitions import BY_RANGE, MonthlyPartitioned, prepare_new_table
 from app.integrations.couriers.base import COURIER_STATUSES
 
 COURIERS = ("pathao", "steadfast", "redx", "manual")
@@ -98,10 +100,12 @@ class Shipment(IdTimestampMixin, Base):
     )
 
 
-class ShipmentEvent(IdTimestampMixin, Base):
+class ShipmentEvent(MonthlyPartitioned, IdTimestampMixin, Base):
     __tablename__ = "shipment_events"
     __table_args__ = (
         CheckConstraint(_one_of("status", (*COURIER_STATUSES, "other")), name="status"),
+        PrimaryKeyConstraint("id", "created_at"),
+        BY_RANGE,
     )
 
     shipment_id: Mapped[uuid.UUID] = mapped_column(
@@ -116,3 +120,6 @@ class ShipmentEvent(IdTimestampMixin, Base):
     occurred_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.clock_timestamp(), index=True
     )
+
+
+prepare_new_table(ShipmentEvent.__table__)  # type: ignore[arg-type]

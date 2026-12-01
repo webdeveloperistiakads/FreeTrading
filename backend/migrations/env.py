@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.core.config import get_settings
 from app.core.database import Base
+from app.core.partitions import is_internal_table
 
 # Every module's models must be imported here so autogenerate sees all tables.
 # New module: add its models path to this list.
@@ -53,6 +54,11 @@ target_metadata = Base.metadata
 DATABASE_URL = get_settings().DATABASE_MIGRATE_URL or get_settings().DATABASE_URL
 
 
+def include_name(name: str | None, type_: str, parent_names: object) -> bool:
+    """Partitions and the tables a migration kept are in the database but in no model."""
+    return not (type_ == "table" and name is not None and is_internal_table(name))
+
+
 def run_migrations_offline() -> None:
     context.configure(
         url=DATABASE_URL,
@@ -65,7 +71,9 @@ def run_migrations_offline() -> None:
 
 
 def do_run_migrations(connection: Connection) -> None:
-    context.configure(connection=connection, target_metadata=target_metadata)
+    context.configure(
+        connection=connection, target_metadata=target_metadata, include_name=include_name
+    )
     with context.begin_transaction():
         context.run_migrations()
 

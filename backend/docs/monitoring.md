@@ -45,6 +45,7 @@ put its address there, remove the `#` marks, and do the same in the server's
 | `freya_celery_queue_length` | Tasks waiting in the queue |
 | `freya_payout_run_duration_seconds`, `_started_timestamp_seconds`, `_finished_timestamp_seconds`, `_ok` | The last payout run. `started` is 0 unless one is going on |
 | `freya_sms_messages{status,window}` | Texts of the last `15m` and `24h`, by status |
+| `freya_partitions_missing` | Months of the split log tables, this one and the next 3, that do not exist ([db-partitioning](../../docs/db-partitioning.md)) |
 | `freya_replica_usable`, `freya_replica_lag_seconds` | Only with a read replica: 1 while reports read it, and how far behind it may be ([db-replica](../../docs/db-replica.md)) |
 
 - Labels never hold anything about a person: a route is its pattern (`/api/v1/orders/{number}`).
@@ -94,6 +95,7 @@ see CPU, disk or replica lag.
 | Cache hit rate | Under **99 %** for an hour | `freya_database_cache_hit_ratio` | Developer | New heavy query? Otherwise more database memory |
 | Replica lag | `freya_replica_usable` 0 for 5 minutes (only with a read replica) | Metrics, database provider | Developer | Reports already read the main database by themselves. Repair the replica, or empty `DATABASE_READ_URL` |
 | Disk | Above **80 %** on the server, database or search volume | Host, database provider | Developer, owner | Free space or grow the disk the same day |
+| Missing partitions | `freya_partitions_missing` above 0 for 24 hours | Metrics | Developer | Is `beat` running? Worker log of `maintenance.partitions`. Then `scripts.db_partitions create`. Orders and logs keep working meanwhile |
 | Kept tasks | Oldest `deferred_tasks` row older than **10 minutes** | `freya_deferred_tasks_oldest_seconds` above 600 | Developer | Is the queue's Redis up? Are `beat` and the worker running? |
 | Task queue | Above 500 for 10 minutes | `freya_celery_queue_length` | Developer | Add worker concurrency, look for a stuck task |
 | SMS failures | More than **10 %** failed in 15 minutes (and at least 10 texts) | `freya_sms_messages{window="15m"}` | Developer, support, owner | Runbook: SMS is down. The admin page already warns at 5 % |
@@ -128,6 +130,8 @@ Run it as the read only database role, which may see every query ([db-setup](../
 - [ ] **Table growth:** which tables grew most? Any with many dead rows and no recent vacuum?
 - [ ] **Capacity against traffic:** orders, connections, cache hit rate and disk. At this growth,
       what runs out first, and in how many months?
+- [ ] **Old months:** `uv run python -m scripts.db_partitions status`, then `archive --dry-run`, then
+      `archive` ([db-partitioning](../../docs/db-partitioning.md)). Rows in a default partition?
 - [ ] Look at the month's alerts. Change a threshold that cried wolf or stayed silent.
 - [ ] After the review, reset the query counts so next month stands alone (database owner):
       `SELECT pg_stat_statements_reset();`

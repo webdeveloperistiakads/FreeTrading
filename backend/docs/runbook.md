@@ -83,6 +83,8 @@ Rules:
   `with op.get_context().autocommit_block(): op.create_index(..., postgresql_concurrently=True)`).
 - Before a migration that changes data, take a snapshot of the database.
 - Try it on staging first, with a copy of real data when there is one.
+- **Migrations 0020 to 0024** (monthly partitions) are an exception to "expand, then contract":
+  read [db-partitioning.md](../../docs/db-partitioning.md), "Moving an existing database", first.
 - `alembic downgrade` is for development. On a live system prefer a new migration that fixes it.
 
 ## Backups

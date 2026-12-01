@@ -130,6 +130,11 @@ async def grant_rights(admin_url: str, database: str, roles: Roles = Roles()) ->
                 roles.owner,
                 name,
             )
+        # the one change of structure the application may ask for: the next month of a log table
+        function = "public.freya_create_partition(text, date)"
+        if await conn.fetchval("SELECT to_regprocedure($1)::text", function):
+            await conn.execute(f"REVOKE ALL ON FUNCTION {function} FROM PUBLIC")
+            await _statement(conn, f"GRANT EXECUTE ON FUNCTION {function} TO %I", roles.app)
         for table in (*APPEND_ONLY, "alembic_version"):
             if await conn.fetchval("SELECT to_regclass('public.' || $1::text)::text", table):
                 what = "UPDATE, DELETE, TRUNCATE" + (

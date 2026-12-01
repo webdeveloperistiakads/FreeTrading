@@ -6,7 +6,7 @@ Customer reads always filter by user_id inside the query.
 """
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import ColumnElement, func, or_, select, tuple_, union
 from sqlalchemy.exc import IntegrityError
@@ -95,9 +95,18 @@ class OrdersRepository:
     async def events(self, seller_order_ids: list[uuid.UUID]) -> list[OrderStatusEvent]:
         if not seller_order_ids:
             return []
+        # no event is older than its parcel (a day of slack): older months are not looked at
+        since = (
+            select(func.min(SellerOrder.created_at) - timedelta(days=1))
+            .where(SellerOrder.id.in_(seller_order_ids))
+            .scalar_subquery()
+        )
         result = await self.session.execute(
             select(OrderStatusEvent)
-            .where(OrderStatusEvent.seller_order_id.in_(seller_order_ids))
+            .where(
+                OrderStatusEvent.seller_order_id.in_(seller_order_ids),
+                OrderStatusEvent.created_at >= since,
+            )
             .order_by(OrderStatusEvent.created_at, OrderStatusEvent.id)
         )
         return list(result.scalars())
@@ -342,7 +351,11 @@ class OrdersRepository:
                 OrderStatusEvent.seller_order_id.label("parcel"),
                 func.min(OrderStatusEvent.created_at).label("at"),
             )
-            .where(OrderStatusEvent.to_status == "handed_to_courier")
+            .where(
+                OrderStatusEvent.to_status == "handed_to_courier",
+                # an order placed since then was handed over after that too
+                OrderStatusEvent.created_at >= since - timedelta(days=1),
+            )
             .group_by(OrderStatusEvent.seller_order_id)
             .subquery()
         )

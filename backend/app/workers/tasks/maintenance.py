@@ -4,9 +4,13 @@ Phase: 1
 """
 
 import asyncio
+from typing import Any
 
+from app.core.config import get_settings
 from app.core.db_limits import long_job
 from app.core.idempotency import delete_expired_keys
+from app.core.partition_archive import archive
+from app.core.partitions import create_ahead
 from app.workers.celery_app import celery_app
 from app.workers.db import task_session
 
@@ -35,3 +39,24 @@ async def _cleanup_sessions() -> int:
 def cleanup_sessions() -> int:
     """Delete login sessions that ended long ago. Runs every day (see schedules.py)."""
     return asyncio.run(_cleanup_sessions())
+
+
+async def _partitions() -> dict[str, Any]:
+    async with task_session() as session:
+        made, failed = await create_ahead(session)
+    settings = get_settings()
+    archived: list[dict[str, Any]] = []
+    # removing old months needs the owner of the tables; off unless somebody switched it on
+    if settings.PARTITION_AUTO_ARCHIVE and settings.DATABASE_MIGRATE_URL:
+        archived = await archive(settings.DATABASE_MIGRATE_URL)
+    failed += [item["partition"] for item in archived if "failed" in item]
+    if failed:  # the task shows as failed; what could be done is done
+        raise RuntimeError(f"partitions not looked after: {', '.join(failed)}")
+    return {"created": made, "archived": [i["partition"] for i in archived if "rows" in i]}
+
+
+@celery_app.task(name="maintenance.partitions")
+def partitions() -> dict[str, Any]:
+    """Make the next months of the partitioned tables (and archive old ones where switched on).
+    Runs every day (see schedules.py)."""
+    return asyncio.run(_partitions())

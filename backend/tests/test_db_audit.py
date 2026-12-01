@@ -109,6 +109,53 @@ async def test_the_audit_notices_each_broken_rule(db_engine: AsyncEngine) -> Non
     assert "indexes were never used" in text
 
 
+SPLIT = """
+CREATE SCHEMA audit_split;
+CREATE TABLE audit_split.parents (id uuid PRIMARY KEY, created_at timestamptz,
+    updated_at timestamptz);
+CREATE TABLE audit_split.good (id uuid, created_at timestamptz, updated_at timestamptz,
+    parent_id uuid REFERENCES audit_split.parents (id), PRIMARY KEY (id, created_at))
+    PARTITION BY RANGE (created_at);
+CREATE INDEX good_parent ON audit_split.good (parent_id);
+CREATE TABLE audit_split.good_default PARTITION OF audit_split.good DEFAULT;
+CREATE TABLE audit_split.good_one PARTITION OF audit_split.good
+    FOR VALUES FROM ('2001-01-01') TO ('2001-02-01');
+CREATE TABLE audit_split.bad (id bigint, created_at timestamptz, updated_at timestamptz,
+    parent_id uuid REFERENCES audit_split.parents (id), PRIMARY KEY (id, created_at))
+    PARTITION BY RANGE (created_at);
+CREATE TABLE audit_split.bad_default PARTITION OF audit_split.bad DEFAULT;
+CREATE TABLE audit_split.only_time (created_at timestamptz PRIMARY KEY, updated_at timestamptz)
+    PARTITION BY RANGE (created_at);
+CREATE TABLE audit_split.audit_logs_unpartitioned (x int);
+INSERT INTO audit_split.good (id, created_at) VALUES (gen_random_uuid(), '2001-01-05'),
+    (gen_random_uuid(), '2030-01-01');
+"""
+
+
+async def test_a_partitioned_table_is_checked_as_one_table(db_engine: AsyncEngine) -> None:
+    conn = await connect()
+    transaction = conn.transaction()
+    await transaction.start()
+    try:
+        await conn.execute(SPLIT)
+        found = await findings(conn, "audit_split")
+        sizes = await table_sizes(conn, "audit_split")
+    finally:
+        await transaction.rollback()
+        await conn.close()
+    errors = {(f.rule, f.where) for f in found if f.level == "error"}
+    # the partition column may be in the key; the rest must be the UUID; once each, no partitions
+    assert errors == {
+        ("primary key not UUID", "bad"),
+        ("primary key not UUID", "only_time"),
+        ("foreign key without index", "bad.parent_id"),
+    }, errors
+    assert [f.where for f in found if f.rule == "old copy kept"] == ["audit_logs_unpartitioned"]
+    rows = {t["table"]: t["rows"] for t in sizes}
+    assert rows["good"] == 2 and "good_default" not in rows and "good_one" not in rows
+    assert next(t for t in sizes if t["table"] == "good")["total"] > 0
+
+
 @pytest.mark.parametrize("name", ["amount_poisha", "commission_bps", "paid_at", "refund_method"])
 def test_names_that_are_not_money_are_left_alone(name: str) -> None:
     from scripts.db_audit import check_money

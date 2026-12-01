@@ -4,7 +4,7 @@ Phase: 1, 5
 """
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -105,9 +105,15 @@ class ShippingRepository:
         await self.session.flush()
 
     async def events(self, shipment_id: uuid.UUID) -> list[ShipmentEvent]:
+        # no event is older than its parcel (a day of slack): older months are not looked at
+        since = (
+            select(Shipment.created_at - timedelta(days=1))
+            .where(Shipment.id == shipment_id)
+            .scalar_subquery()
+        )
         result = await self.session.execute(
             select(ShipmentEvent)
-            .where(ShipmentEvent.shipment_id == shipment_id)
+            .where(ShipmentEvent.shipment_id == shipment_id, ShipmentEvent.created_at >= since)
             .order_by(ShipmentEvent.occurred_at, ShipmentEvent.id)
         )
         return list(result.scalars())

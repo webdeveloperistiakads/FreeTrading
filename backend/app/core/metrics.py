@@ -74,6 +74,10 @@ FAMILIES: dict[str, tuple[str, str]] = {
     "freya_deferred_tasks_oldest_seconds": ("gauge", "Age of the oldest kept task."),
     "freya_celery_queue_length": ("gauge", "Tasks waiting in the Celery queue."),
     "freya_sms_messages": ("gauge", "Texts logged in the last window, by status."),
+    "freya_partitions_missing": (
+        "gauge",
+        "Monthly partitions of this month and the next 3 that do not exist.",
+    ),
     "freya_replica_usable": ("gauge", "1 when reports read the replica, 0 when the main database."),
     "freya_replica_lag_seconds": ("gauge", "How far behind the replica may be, when known."),
 }

@@ -302,7 +302,8 @@ browse p95 70 ms, checkout p95 110 ms.
 
 ### Log-like tables and when to partition them
 
-Database 2.2 GB. Nothing is partitioned now (that is D9). The limits are rules of thumb, not
+Database 2.2 GB. This was measured before D9; what is split into months since then, and what that
+changed, is in [db-partitioning.md](db-partitioning.md). Nothing was partitioned at the time. The limits are rules of thumb, not
 measurements: well before them, check how long vacuum and index builds take and whether the
 indexes still fit in the server's memory.
 

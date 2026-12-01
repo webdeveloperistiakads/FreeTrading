@@ -17,6 +17,8 @@ What the database enforces by itself, whatever the application does. Tests:
 | One invoice for an order | unique index `ix_invoices_order_id` |
 | One idempotency key for each user | unique `uq_idempotency_keys_user_key` |
 | One ledger line for each cause | unique `seller_ledger_entries.ref` |
+| One webhook for each provider event | unique `webhook_event_keys (provider, event_id)`, filled by a trigger on `webhooks_inbox` ([db-partitioning.md](db-partitioning.md)) |
+| One SMS log row for one id | trigger `sms_id_once` on `sms_messages` |
 | The ledger is append only | trigger `ledger_entries_are_final` refuses UPDATE and DELETE for **everyone**; the app role also has no right to UPDATE, DELETE or TRUNCATE |
 
 Deliberately without a rule:

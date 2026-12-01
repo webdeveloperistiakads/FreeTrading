@@ -34,6 +34,14 @@ import asyncpg
 from sqlalchemy.engine import make_url
 
 from app.core.config import get_settings
+from app.core.partitions import (
+    MONTHS_AHEAD,
+    TABLES,
+    create_partition_sql,
+    months,
+    name_of,
+    this_month,
+)
 from app.core.security import hash_password
 from scripts.with_database import is_throwaway
 
@@ -162,6 +170,22 @@ class Loader:
         self.brands = [r[0] for r in await self.conn.fetch("SELECT id FROM brands ORDER BY slug")]
         if not self.places or not self.categories:
             raise SystemExit("Run scripts.import_locations and scripts.seed first.")
+
+    async def past_months(self) -> None:
+        """The data is spread over the last year: give each monthly table those months, so the
+        rows do not all wait in the default partition."""
+        now = this_month()
+        for table in TABLES:
+            split = await self.conn.fetchval(
+                "SELECT relkind = 'p' FROM pg_class WHERE oid = to_regclass('public.' || $1)",
+                table,
+            )
+            if not split:
+                continue
+            for month in months(now.plus(-12), now.plus(MONTHS_AHEAD)):
+                name = name_of(table, month)
+                if not await self.conn.fetchval("SELECT to_regclass('public.' || $1)::text", name):
+                    await self.conn.execute(create_partition_sql(table, month))
 
     async def copy(self, table: str, columns: str, rows: list[tuple[Any, ...]]) -> None:
         if rows:
@@ -597,6 +621,7 @@ async def fill(url: str, sizes: Sizes) -> None:
     try:
         loader = Loader(conn, sizes)
         await loader.prepare()
+        await loader.past_months()
         began = time.perf_counter()
         await loader.stage("users", sizes.users, loader.users)
         await loader.stage("sellers", sizes.sellers, loader.shops)

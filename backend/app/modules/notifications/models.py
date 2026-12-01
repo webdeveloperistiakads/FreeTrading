@@ -13,6 +13,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    PrimaryKeyConstraint,
     String,
     Text,
     text,
@@ -21,6 +22,7 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base, IdTimestampMixin
+from app.core.partitions import BY_RANGE, MonthlyPartitioned, prepare_new_table
 
 CHANNELS = ("sms", "email", "in_app")
 STATUSES = ("queued", "sent", "failed")
@@ -53,15 +55,17 @@ class Notification(IdTimestampMixin, Base):
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-class SmsMessage(IdTimestampMixin, Base):
+class SmsMessage(MonthlyPartitioned, IdTimestampMixin, Base):
     """One text we tried to send. The message itself is never stored: it can hold a login code.
-    The id is the id of the Celery task that sends it."""
+    The id is the id of the Celery task that sends it, and one id has one row (a trigger)."""
 
     __tablename__ = "sms_messages"
     __table_args__ = (
         CheckConstraint("status IN ('queued', 'sent', 'failed')", name="status_valid"),
         Index("ix_sms_messages_created", "created_at", "id"),
         Index("ix_sms_messages_status_created", "status", "created_at", "id"),
+        PrimaryKeyConstraint("id", "created_at"),
+        BY_RANGE,
     )
 
     to_phone: Mapped[str] = mapped_column(String(20), nullable=False)
@@ -73,6 +77,9 @@ class SmsMessage(IdTimestampMixin, Base):
     error: Mapped[str | None] = mapped_column(Text)
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+prepare_new_table(SmsMessage.__table__)  # type: ignore[arg-type]
 
 
 class DeferredTask(IdTimestampMixin, Base):

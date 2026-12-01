@@ -8,9 +8,12 @@ from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, AsyncSessionTransaction
 
 from app.modules.webhooks.models import WebhookInbox
+
+ONCE = "uq_webhook_event_keys_provider_event"
 
 
 class WebhooksRepository:
@@ -19,14 +22,16 @@ class WebhooksRepository:
 
     async def add_if_new(self, **values: Any) -> WebhookInbox | None:
         """Insert the event. Returns None when this provider already sent this event_id."""
-        result = await self.session.execute(
-            insert(WebhookInbox)
-            .values(**values)
-            .on_conflict_do_nothing(constraint="uq_webhooks_inbox_provider_event")
-            .returning(WebhookInbox.id)
-        )
-        new_id = result.scalar_one_or_none()
-        return None if new_id is None else await self.session.get(WebhookInbox, new_id)
+        try:
+            async with self.session.begin_nested():  # a repeat must not undo the caller's work
+                result = await self.session.execute(
+                    insert(WebhookInbox).values(**values).returning(WebhookInbox.id)
+                )
+        except IntegrityError as exc:
+            if ONCE not in str(exc.orig):
+                raise
+            return None
+        return await self.session.get(WebhookInbox, result.scalar_one())
 
     async def get(self, inbox_id: uuid.UUID) -> WebhookInbox | None:
         return await self.session.get(WebhookInbox, inbox_id)

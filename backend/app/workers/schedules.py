@@ -20,6 +20,8 @@ beat_schedule: dict[str, Any] = {
     },
     "expire-carts": {"task": "cart.expire", "schedule": crontab(hour=4, minute=0)},
     "poll-couriers": {"task": "couriers.poll", "schedule": crontab(minute="*/30")},
+    # the next months of the monthly tables, long before they are needed
+    "partitions": {"task": "maintenance.partitions", "schedule": crontab(hour=0, minute=45)},
     "cleanup-sessions": {
         "task": "maintenance.cleanup_sessions",
         "schedule": crontab(hour=3, minute=30),

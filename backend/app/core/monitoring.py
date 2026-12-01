@@ -14,9 +14,9 @@ from typing import Any
 
 from redis.asyncio import Redis
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from app.core import database, metrics
+from app.core import database, metrics, partitions
 from app.core.config import get_settings
 
 VERSION = "0.1.0"
@@ -78,6 +78,9 @@ async def _database_numbers(engine: AsyncEngine) -> dict[str, Any]:
             counted = {str(status): int(number) for status, number in rows}
             sms[window] = {status: counted.get(status, 0) for status in SMS_STATUSES}
         found["sms"] = sms
+        async with AsyncSession(bind=conn) as session:
+            present = await partitions.attached(session)
+        found["partitions_missing"] = len(partitions.missing(present, partitions.this_month()))
         # last: on a database without migrations (the tests') this fails the transaction
         try:
             found["revision"] = (
@@ -198,6 +201,7 @@ async def metrics_text() -> str:
         if found["revision"] is not None:
             samples["freya_migration_up_to_date"] = int(found["revision"] == newest_migration())
         samples["freya_deferred_tasks"] = found["deferred"]
+        samples["freya_partitions_missing"] = found["partitions_missing"]
         samples["freya_deferred_tasks_oldest_seconds"] = round(found["oldest_seconds"])
         for window, counted in found["sms"].items():
             for status, number in counted.items():

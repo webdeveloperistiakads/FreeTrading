@@ -43,11 +43,20 @@ SLOW_QUERIES = """
       AND query ~* '^\\s*(select|insert|update|delete|with)\\M'
     ORDER BY total_exec_time DESC LIMIT $1"""
 
+# A table split into partitions is reported once: its indexes and sizes are the sums.
 UNUSED_INDEXES = """
-    SELECT s.relname AS table, s.indexrelname AS index, pg_relation_size(s.indexrelid) AS bytes
-    FROM pg_stat_user_indexes s
-    JOIN pg_index x ON x.indexrelid = s.indexrelid
-    WHERE s.idx_scan = 0 AND NOT x.indisunique AND NOT x.indisprimary
+    SELECT t.relname AS table, i.relname AS index, sum(pg_relation_size(p.id))::bigint AS bytes
+    FROM pg_index x
+    JOIN pg_class i ON i.oid = x.indexrelid AND NOT i.relispartition
+    JOIN pg_class t ON t.oid = x.indrelid
+    JOIN pg_namespace n ON n.oid = t.relnamespace AND n.nspname = 'public'
+    CROSS JOIN LATERAL (
+        SELECT i.oid AS id UNION SELECT relid FROM pg_partition_tree(i.oid)
+    ) p
+    LEFT JOIN pg_stat_user_indexes s ON s.indexrelid = p.id
+    WHERE NOT x.indisunique AND NOT x.indisprimary
+    GROUP BY t.relname, i.relname
+    HAVING coalesce(sum(s.idx_scan), 0) = 0
     ORDER BY bytes DESC, 1, 2"""
 
 # An estimate: the pages a freshly built B-tree would need (90 percent full, from the planner's
@@ -76,13 +85,20 @@ BLOATED_INDEXES = """
     ORDER BY share DESC, bytes DESC"""
 
 TABLES = """
-    SELECT c.relname AS table, pg_total_relation_size(c.oid) AS bytes,
-           greatest(c.reltuples, 0)::bigint AS rows,
-           coalesce(s.n_dead_tup, 0) AS dead_rows, s.last_autovacuum
+    SELECT c.relname AS table, sum(pg_total_relation_size(p.id))::bigint AS bytes,
+           coalesce(sum(greatest(part.reltuples, 0)) FILTER (WHERE part.relkind <> 'p'), 0)
+               ::bigint AS rows,
+           coalesce(sum(s.n_dead_tup), 0)::bigint AS dead_rows,
+           max(s.last_autovacuum) AS last_autovacuum
     FROM pg_class c
     JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'
-    LEFT JOIN pg_stat_user_tables s ON s.relid = c.oid
-    WHERE c.relkind IN ('r', 'p')
+    CROSS JOIN LATERAL (
+        SELECT c.oid AS id UNION SELECT relid FROM pg_partition_tree(c.oid)
+    ) p
+    JOIN pg_class part ON part.oid = p.id
+    LEFT JOIN pg_stat_user_tables s ON s.relid = p.id
+    WHERE c.relkind IN ('r', 'p') AND NOT c.relispartition
+    GROUP BY c.relname
     ORDER BY bytes DESC, 1"""
 
 CAPACITY = """
