@@ -1,19 +1,23 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { EmptyState, Skeleton, StatusChip } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/overlays";
 import type { ParcelStatus, ProductStatus } from "@/lib/api/seller";
 
+/** What the Seller Center adds to every page's top row (the theme switch). Empty everywhere else. */
+export const HeadExtra = createContext<React.ReactNode>(null);
+
 export function PageHead({ title, text, action }: { title: string; text?: string; action?: React.ReactNode }) {
+  const extra = useContext(HeadExtra);
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="text-[1.75rem] md:text-[2rem]">{title}</h1>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="min-w-0">
+        <h1 className="break-words text-[1.75rem] md:text-[2rem]">{title}</h1>
         {text && <p className="text-muted">{text}</p>}
       </div>
-      {action}
+      {extra ? <div className="flex flex-wrap items-center gap-3">{action}{extra}</div> : action}
     </div>
   );
 }
@@ -42,7 +46,7 @@ export function useLoad<T>(load: () => Promise<T>) {
   useEffect(() => void reload(), [reload]);
   const placeholder =
     data !== null ? null : error ? <EmptyState title="Could not load this" body={error} action={<Button onClick={() => void reload()}>Try again</Button>} /> : <Skeleton className="h-56" />;
-  return { data, setData, reload, placeholder };
+  return { data, setData, reload, placeholder, error };
 }
 
 /** Runs one change at a time, shows the server's message when it fails. */

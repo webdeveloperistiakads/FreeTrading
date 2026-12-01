@@ -3,22 +3,27 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Link } from "@/lib/view-transitions";
-import { ArrowCounterClockwise, Question, Star, Bank, ChartBar, Coins, IdentificationCard, ListDashes, Package, SealCheck, SignOut, Stack, Storefront, Tag, Users, Wallet, WarningCircle } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, ArrowSquareOut, Question, Star, Bank, Coins, IdentificationCard, ListDashes, Package, SealCheck, SignOut, SquaresFour, Stack, Storefront, Tag, Users, Wallet, WarningCircle, type Icon } from "@phosphor-icons/react";
 import { LogoMark } from "@/components/brand/Logo";
+import { ThemeSwitch } from "@/components/theme/ThemeSwitch";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { EmptyState, Skeleton } from "@/components/ui/primitives";
-import { fetchShop, type Shop } from "@/lib/api/seller";
+import { EmptyState } from "@/components/ui/primitives";
+import { fetchSellerStats, fetchShop, type Shop } from "@/lib/api/seller";
 import { ApiError } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { getSession } from "@/lib/auth/api";
 import { useAuthStore } from "@/lib/auth/store";
 import type { User } from "@/lib/auth/types";
 import { cn } from "@/lib/utils";
+import { HeadExtra } from "./parts";
+import { ErrorState, Loading } from "./ui";
 
 interface ShopState {
   shop: Shop;
   setShop: (shop: Shop) => void;
   reload: () => Promise<void>;
+  /** Reads the count of new orders again, after an order changed. */
+  refreshCounts: () => void;
 }
 const ShopContext = createContext<ShopState | null>(null);
 
@@ -30,25 +35,85 @@ export function useShop(): ShopState {
 }
 
 type Need = "owner" | "products" | "orders" | "money" | null;
-const NAV: { href: string; label: string; icon: typeof ChartBar; need: Need }[] = [
-  { href: "/seller", label: "Dashboard", icon: ChartBar, need: null },
+interface NavItem {
+  href: string;
+  label: string;
+  icon: Icon;
+  need: Need;
+}
+const MAIN: NavItem[] = [
+  { href: "/seller", label: "Dashboard", icon: SquaresFour, need: null },
   { href: "/seller/orders", label: "Orders", icon: Package, need: "orders" },
   { href: "/seller/products", label: "Products", icon: Tag, need: "products" },
-  { href: "/seller/inventory", label: "Inventory", icon: Stack, need: "products" },
+  { href: "/seller/payouts", label: "Payouts", icon: Wallet, need: "money" },
   { href: "/seller/returns", label: "Returns", icon: ArrowCounterClockwise, need: "orders" },
+];
+const MORE: NavItem[] = [
+  { href: "/seller/inventory", label: "Inventory", icon: Stack, need: "products" },
   { href: "/seller/reviews", label: "Reviews", icon: Star, need: "products" },
   { href: "/seller/questions", label: "Questions", icon: Question, need: "products" },
   { href: "/seller/shop", label: "Shop profile", icon: Storefront, need: null },
   { href: "/seller/kyc", label: "Documents", icon: IdentificationCard, need: "owner" },
-  { href: "/seller/balance", label: "Balance", icon: Wallet, need: "money" },
+  { href: "/seller/balance", label: "Balance", icon: Coins, need: "money" },
   { href: "/seller/ledger", label: "Ledger", icon: ListDashes, need: "money" },
-  { href: "/seller/payouts", label: "Payouts", icon: Coins, need: "money" },
   { href: "/seller/payout-accounts", label: "Payout accounts", icon: Bank, need: "money" },
   { href: "/seller/my-plan", label: "Plan", icon: SealCheck, need: null },
   { href: "/seller/team", label: "Team", icon: Users, need: "owner" },
 ];
+const NAV = [...MAIN, ...MORE];
 
 export const allowed = (shop: Shop, need: Need) => need === null || shop.my_role === "owner" || (need !== "owner" && Boolean(shop.my_permissions[need]));
+
+const SHOP_STATE: Record<Shop["status"], string> = { active: "Verified", pending_kyc: "Not verified yet", in_review: "Being checked", rejected: "Not approved", suspended: "Suspended" };
+
+const LINK = "flex min-h-11 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium hover:bg-page";
+
+function NavLink({ item, current, count }: { item: NavItem; current: boolean; count?: number }) {
+  return (
+    <Link href={item.href} aria-current={current ? "page" : undefined} className={cn(LINK, current && "bg-brand-soft font-semibold text-brand")}>
+      <item.icon size="1.25rem" weight={current ? "fill" : "regular"} aria-hidden="true" />
+      {item.label}
+      {Boolean(count) && (
+        <span className="ml-auto rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-white">
+          {count}
+          <span className="sr-only"> new</span>
+        </span>
+      )}
+    </Link>
+  );
+}
+
+/** The left rail (a scrollable bar of links on phones): brand mark, pages, the shop card. */
+export function SellerRail({ shop, path, newOrders, onSignOut }: { shop: Shop; path: string; newOrders: number; onSignOut: () => void }) {
+  const is = (href: string) => path === href || (href !== "/seller" && path.startsWith(`${href}/`));
+  const verified = shop.status === "active";
+  return (
+    <aside className="min-w-0 border-b border-line bg-surface lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:gap-4 lg:overflow-y-auto lg:border-b-0 lg:border-r lg:p-4">
+      <Link href="/seller" className="flex min-h-11 items-center gap-2.5 px-4 pt-2 lg:px-2 lg:pt-0">
+        <LogoMark size="2rem" />
+        <b className="text-[1rem]"><span className="text-brand">Freya</span> Seller Center</b>
+      </Link>
+      <nav aria-label="Seller Center" className="no-scrollbar flex gap-1 overflow-x-auto p-2 lg:flex-col lg:overflow-visible lg:p-0">
+        {MAIN.filter((n) => allowed(shop, n.need)).map((n) => <NavLink key={n.href} item={n} current={is(n.href)} count={n.href === "/seller/orders" ? newOrders : undefined} />)}
+        <p className="hidden px-3 pb-1 pt-4 text-xs font-semibold text-muted lg:block">More</p>
+        {MORE.filter((n) => allowed(shop, n.need)).map((n) => <NavLink key={n.href} item={n} current={is(n.href)} />)}
+        <Link href="/" className={cn(LINK, "lg:hidden")}><ArrowSquareOut size="1.25rem" aria-hidden="true" />View store</Link>
+        <button type="button" onClick={onSignOut} className={cn(LINK, "lg:hidden")}><SignOut size="1.25rem" aria-hidden="true" />Sign out</button>
+      </nav>
+      <div data-shop-card className="mt-auto hidden shrink-0 rounded-card border border-line bg-page p-3 lg:block">
+        <p className="break-words text-sm font-bold">{shop.shop_name}</p>
+        <p className={cn("mt-1 inline-flex items-center gap-1 text-xs font-semibold", verified ? "text-success" : "text-warning")}>
+          {verified ? <SealCheck size="1rem" weight="fill" aria-hidden="true" /> : <WarningCircle size="1rem" weight="fill" aria-hidden="true" />}
+          {SHOP_STATE[shop.status]}
+        </p>
+        <div className="mt-2 flex flex-col">
+          <Link href="/" className="flex min-h-11 items-center gap-2 text-sm text-muted hover:text-ink"><ArrowSquareOut size="1rem" aria-hidden="true" />View store</Link>
+          <button type="button" onClick={onSignOut} className="flex min-h-11 items-center gap-2 text-sm text-muted hover:text-ink"><SignOut size="1rem" aria-hidden="true" />Sign out</button>
+        </div>
+      </div>
+    </aside>
+  );
+}
 
 function Banner({ shop }: { shop: Shop }) {
   if (shop.status === "active") return null;
@@ -78,6 +143,20 @@ export function SellerShell({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<"loading" | "none" | "ready" | "error">("loading");
   const [message, setMessage] = useState("");
   const registering = path === "/seller/register";
+  const [newOrders, setNewOrders] = useState(0);
+  const [countTick, setCountTick] = useState(0);
+  const refreshCounts = useCallback(() => setCountTick((n) => n + 1), []);
+  const seesOrders = shop !== null && allowed(shop, "orders");
+
+  // The number beside "Orders". A failed read keeps the last number: the pages themselves show errors.
+  useEffect(() => {
+    if (!seesOrders) return;
+    let live = true;
+    void fetchSellerStats().then((stats) => live && setNewOrders(stats.pending_to_confirm), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [seesOrders, path, countTick]);
 
   const reload = useCallback(async () => {
     try {
@@ -115,12 +194,14 @@ export function SellerShell({ children }: { children: React.ReactNode }) {
   }, [state, registering, shop, router]);
 
   const current = NAV.find((n) => path === n.href || (n.href !== "/seller" && path.startsWith(`${n.href}/`)));
-  let body: React.ReactNode = <div className="space-y-4"><Skeleton className="h-10 w-64" /><Skeleton className="h-64" /></div>;
-  if (state === "error") body = <EmptyState title="We could not load your shop" body={message} action={<Button onClick={() => void reload()}>Try again</Button>} />;
-  else if (state === "none" && registering) body = <ShopContext.Provider value={{ shop: null as unknown as Shop, setShop: (s) => { setShop(s); setState("ready"); }, reload }}>{children}</ShopContext.Provider>;
-  else if (state === "ready" && shop && !registering) {
+  const ready = state === "ready" && shop !== null && !registering;
+  const signOut = () => void logout().then(() => router.push("/seller/login"));
+  let body: React.ReactNode = <Loading tiles={4} />;
+  if (state === "error") body = <ErrorState message={message} onRetry={() => void reload()} />;
+  else if (state === "none" && registering) body = <ShopContext.Provider value={{ shop: null as unknown as Shop, setShop: (s) => { setShop(s); setState("ready"); }, reload, refreshCounts }}>{children}</ShopContext.Provider>;
+  else if (ready) {
     body = (
-      <ShopContext.Provider value={{ shop, setShop, reload }}>
+      <ShopContext.Provider value={{ shop, setShop, reload, refreshCounts }}>
         <Banner shop={shop} />
         {current && !allowed(shop, current.need) ? <EmptyState title="Not allowed" body="Your shop account cannot open this page. Ask the shop owner." /> : children}
       </ShopContext.Provider>
@@ -128,27 +209,21 @@ export function SellerShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-page">
-      <header className="flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3 lg:px-6">
-        <Link href="/seller" className="flex items-center gap-2.5"><LogoMark size="1.875rem" /><b className="text-[1rem]"><span className="text-brand">Freya</span> Seller Center</b></Link>
-        <div className="flex items-center gap-3 text-sm">
-          {shop && <span className="hidden font-semibold sm:inline">{shop.shop_name}</span>}
-          <Link href="/" className="text-muted hover:text-ink">View store</Link>
-          {user && <Button variant="ghost" size="sm" onClick={() => void logout().then(() => router.push("/seller/login"))}><SignOut size="1rem" aria-hidden="true" />Sign out</Button>}
-        </div>
-      </header>
-      <div className={cn("mx-auto grid max-w-[80rem] items-start gap-6 p-4 lg:p-6", state === "ready" && !registering && "lg:grid-cols-[14rem_minmax(0,1fr)]")}>
-        {state === "ready" && shop && !registering && (
-          <nav aria-label="Seller Center" className="no-scrollbar flex gap-1 overflow-x-auto rounded-card border border-line bg-surface p-2 lg:flex-col">
-            {NAV.filter((n) => allowed(shop, n.need)).map((n) => (
-              <Link key={n.href} href={n.href} aria-current={current?.href === n.href ? "page" : undefined} className={cn("flex items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-page", current?.href === n.href && "bg-brand-soft font-semibold text-brand")}>
-                <n.icon size="1.125rem" aria-hidden="true" />{n.label}
-              </Link>
-            ))}
-          </nav>
-        )}
-        <main id="main" className="min-w-0 space-y-6">{body}</main>
-      </div>
+    <div className={cn("min-h-screen bg-page", ready && "lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start")}>
+      {ready ? (
+        <SellerRail shop={shop} path={path} newOrders={newOrders} onSignOut={signOut} />
+      ) : (
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-4 py-2">
+          <Link href="/seller" className="flex min-h-11 items-center gap-2.5"><LogoMark size="2rem" /><b className="text-[1rem]"><span className="text-brand">Freya</span> Seller Center</b></Link>
+          <div className="flex items-center gap-3">
+            <ThemeSwitch />
+            {user && <Button variant="ghost" onClick={signOut}><SignOut size="1rem" aria-hidden="true" />Sign out</Button>}
+          </div>
+        </header>
+      )}
+      <main id="main" className="mx-auto w-full min-w-0 max-w-[80rem] space-y-6 p-4 lg:p-6">
+        <HeadExtra.Provider value={ready ? <ThemeSwitch /> : null}>{body}</HeadExtra.Provider>
+      </main>
     </div>
   );
 }
