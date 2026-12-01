@@ -21,6 +21,13 @@ while the database is down; an admin login does not. Keep it secret like any pas
 `degraded` means: a kept task is older than 10 minutes, the queue's Redis does not answer, or the
 database is not at the migration this code expects.
 
+**Limit by address:** in nginx, allow `/metrics` and `/health/deep` only from the monitoring
+server's address. This is not switched on: the block is commented out in
+[nginx.production.conf.example](../docker/nginx.production.conf.example). Once the server exists,
+put its address there, remove the `#` marks, and do the same in the server's
+`docker/nginx.production.conf`. Admins at other addresses are then refused too. `/health` and
+`/health/ready` stay open to the uptime check.
+
 ## Metrics
 
 | Metric | Meaning |

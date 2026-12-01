@@ -36,6 +36,26 @@ server {
     gzip_types application/json text/plain text/csv;
     gzip_min_length 1024;
 
+    # Allow /metrics and /health/deep only from the monitoring server's address. Once that server
+    # exists, put its address in place of 203.0.113.10 and remove the "#" from the block below.
+    # The API still asks for the token or an admin login. Admins at other addresses are refused too.
+    # Behind a CDN or load balancer nginx sees its address: set up nginx's real_ip module first.
+    #
+    # location ~ ^/(metrics|health/deep)$ {
+    #     allow 203.0.113.10;
+    #     deny all;
+    #     proxy_pass http://freya_api;
+    #     proxy_http_version 1.1;
+    #     proxy_set_header Connection "";
+    #     proxy_set_header Host $host;
+    #     proxy_set_header X-Real-IP $remote_addr;
+    #     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    #     proxy_set_header X-Forwarded-Proto $scheme;
+    #     proxy_set_header X-Request-ID $request_id;
+    #     proxy_connect_timeout 3s;
+    #     proxy_read_timeout 65s;
+    # }
+
     location / {
         proxy_pass http://freya_api;
         proxy_http_version 1.1;
