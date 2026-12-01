@@ -1,57 +1,14 @@
 "use client";
 
-/** Seller Center, Phase 7: returns, reviews (one reply) and questions (answer). */
+/** Seller Center, Phase 7: reviews (one reply) and questions (answer). */
 import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/primitives";
 import { TextArea } from "@/components/forms";
-import { Table, usePages, when } from "@/components/admin/kit";
-import { ReturnChip, ReturnPanel } from "@/components/returns/ReturnPanel";
+import { usePages, when } from "@/components/admin/kit";
 import { answerQuestion, fetchShopQuestions, fetchShopReviews, replyToReview } from "@/lib/api/engagement";
-import { approveShopReturn, bookReturnPickup, fetchShopReturn, fetchShopReturns, REASONS, receiveShopReturn, rejectShopReturn, type ReturnStatus } from "@/lib/api/returns";
 import { Link } from "@/lib/view-transitions";
-import { PageHead, useAction, useLoad } from "./parts";
-
-const TABS: Record<string, ReturnStatus | undefined> = {
-  "To decide": "requested",
-  Approved: "approved",
-  "Pickup booked": "pickup_booked",
-  Refunded: "refunded",
-  All: undefined,
-};
-
-export function SellerReturnsView() {
-  const [tab, setTab] = useState("To decide");
-  const load = useCallback((cursor?: string) => fetchShopReturns(TABS[tab], cursor), [tab]);
-  const { items, placeholder, moreButton } = usePages(load);
-  return (
-    <>
-      <PageHead title="Returns" text="Approve or reject within 48 hours. After that Freya decides." />
-      <SegmentedControl label="Filter returns" options={Object.keys(TABS)} value={tab} onChange={setTab} />
-      {placeholder ?? (
-        <Table rows={items} rowKey={(r) => r.number} empty="No returns here." columns={[
-          { head: "Return", cell: (r) => <Link href={`/seller/returns/${r.number}`} className="font-semibold text-brand">{r.number}</Link> },
-          { head: "Item", cell: (r) => <>{r.items.map((i) => `${i.name} × ${i.qty}`).join(", ")}<span className="block text-xs text-muted">{r.seller_order_number}</span></> },
-          { head: "Why", cell: (r) => REASONS[r.reason] },
-          { head: "Decide until", cell: (r) => (r.status === "requested" ? when(r.seller_deadline) : "–") },
-          { head: "Status", cell: (r) => <ReturnChip status={r.status} /> },
-        ]} />
-      )}
-      {moreButton}
-    </>
-  );
-}
-
-export function SellerReturnView({ number }: { number: string }) {
-  const load = useCallback(() => fetchShopReturn(number), [number]);
-  const { data, placeholder, reload } = useLoad(load);
-  return (
-    <>
-      <Link href="/seller/returns" className="text-sm font-semibold text-brand">← All returns</Link>
-      {data ? <ReturnPanel data={data} onChange={reload} actions={{ approve: approveShopReturn, reject: rejectShopReturn, receive: receiveShopReturn, bookPickup: bookReturnPickup }} /> : placeholder}
-    </>
-  );
-}
+import { PageHead, useAction } from "./parts";
 
 /** A reply box under one review or question. */
 function Answer({ label, button, max, onSend }: { label: string; button: string; max: number; onSend: (text: string) => Promise<unknown> }) {

@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { fetchBalance, fetchLedger, fetchMyPlans, fetchPayouts, subscribeToPlan, type EntryType, type Plan } from "@/lib/api/seller";
-import { Chip, Table, usePages, when } from "@/components/admin/kit";
+import { fetchBalance, fetchLedger, fetchMyPlans, subscribeToPlan, type EntryType, type Plan } from "@/lib/api/seller";
+import { Table, usePages, when } from "@/components/admin/kit";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Modal } from "@/components/ui/overlays";
 import { Link } from "@/lib/view-transitions";
@@ -24,7 +24,7 @@ export function BalanceView() {
   const { data, placeholder } = useLoad(fetchBalance);
   return (
     <>
-      <PageHead title="Balance" text="What Freya owes your shop. Money is paid out every week." action={<ButtonLink href="/seller/ledger" variant="outline">See every entry</ButtonLink>} />
+      <PageHead title="Balance" text="What Freya owes your shop. Money moves here after each delivery." action={<ButtonLink href="/seller/ledger" variant="outline">See every entry</ButtonLink>} />
       {placeholder}
       {data && (
         <>
@@ -35,7 +35,7 @@ export function BalanceView() {
           </div>
           {data.available_poisha < 0 && <p role="status" className="rounded-card border border-danger/30 bg-danger-soft p-4 text-sm text-danger">Your balance is below zero, usually after a refund. The next payout happens once new sales cover it.</p>}
           <Card title="When you are paid">
-            <p className="text-sm">Every week, if your available balance is at least <b>{data.minimum_payout_display}</b> and one of your <Link href="/seller/payout-accounts" className="au-link">payout accounts</Link> is verified. Payments are sent by hand to that account.</p>
+            <p className="text-sm">You can be paid when your available balance is at least <b>{data.minimum_payout_display}</b> and one of your <Link href="/seller/payout-accounts" className="au-link">payout accounts</Link> is verified. Payments are sent by hand to that account.</p>
           </Card>
         </>
       )}
@@ -60,25 +60,6 @@ export function LedgerView() {
           { head: "Amount", className: "text-right", cell: (e) => <b data-entry={e.type} className={e.amount_poisha < 0 ? "text-danger" : "text-success"}>{e.amount_display}</b> },
           { head: "Balance after", className: "text-right", cell: (e) => e.balance_after_display },
           { head: "Available", cell: (e) => (e.is_available ? <StatusChip tone="success">Yes</StatusChip> : <StatusChip tone="warning">{`From ${when(e.available_at).split(",")[0]}`}</StatusChip>) },
-        ]} />
-      )}
-      {moreButton}
-    </>
-  );
-}
-
-export function PayoutHistoryView() {
-  const { items, placeholder, moreButton } = usePages(fetchPayouts);
-  return (
-    <>
-      <PageHead title="Payouts" text="Money sent to you." action={<ButtonLink href="/seller/payout-accounts" variant="outline">Payout accounts</ButtonLink>} />
-      {placeholder ?? (
-        <Table rows={items} rowKey={(p) => p.id} empty="No payouts yet." columns={[
-          { head: "Date", cell: (p) => p.run_date },
-          { head: "Amount", cell: (p) => <b>{p.amount_display}</b> },
-          { head: "To", cell: (p) => `${p.method} ${p.account_number}` },
-          { head: "Status", cell: (p) => <Chip status={p.status} /> },
-          { head: "Reference", cell: (p) => p.reference ?? p.failure_reason ?? "–" },
         ]} />
       )}
       {moreButton}
