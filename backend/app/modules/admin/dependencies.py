@@ -24,6 +24,11 @@ def get_admin_service(session: DbSession) -> AdminService:
     return build_admin_service(session)
 
 
+def get_audit_reader(session: ReadDbSession) -> AdminService:
+    """For the audit log page, which only reads: it may be a few seconds behind."""
+    return build_admin_service(session)
+
+
 async def get_reports_service(session: ReadDbSession) -> "ReportsService":
     """Reports only read, from the replica when there is one. They may take longer than a page."""
     from app.modules.admin.reports_service import ReportsService

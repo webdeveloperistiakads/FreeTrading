@@ -185,6 +185,11 @@ async def metrics_text() -> str:
     samples["freya_redis_up"] = 1 if redis_ms is not None else 0
     if waiting is not None:
         samples["freya_celery_queue_length"] = waiting
+    if database.replica is not None:  # only where DATABASE_READ_URL is set
+        verdict = await database.replica.look()
+        samples["freya_replica_usable"] = int(verdict.usable)
+        if verdict.lag_seconds is not None:
+            samples["freya_replica_lag_seconds"] = round(verdict.lag_seconds, 3)
     if found:
         samples["freya_database_connections"] = found["connections"]
         samples["freya_database_max_connections"] = found["max_connections"]

@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Query
 
 from app.api.deps import AdminStaff
 from app.core.pagination import CursorPage
-from app.modules.notifications.dependencies import get_notifications_service
+from app.modules.notifications.dependencies import get_sms_log_reader
 from app.modules.notifications.schemas import SmsMessageOut, SmsStatus, SmsSummary
 from app.modules.notifications.service import NotificationsService
 
@@ -17,7 +17,7 @@ router = APIRouter()
 
 # Endpoints only read the request, call the service and return a schema. No database code here.
 
-Notices = Annotated[NotificationsService, Depends(get_notifications_service)]
+Notices = Annotated[NotificationsService, Depends(get_sms_log_reader)]
 
 
 @router.get(

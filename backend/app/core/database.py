@@ -6,7 +6,7 @@ Phase: 1
 import uuid
 from collections.abc import AsyncIterator
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import Depends
 from sqlalchemy import DateTime, MetaData, func
@@ -23,6 +23,7 @@ from app.core import events
 from app.core.config import get_settings
 from app.core.db_limits import connect_args
 from app.core.metrics import CountingPool
+from app.core.replica import ReadSession, ReplicaGate
 
 NAMING_CONVENTION = {
     "ix": "ix_%(column_0_label)s",
@@ -49,7 +50,7 @@ class IdTimestampMixin:
     )
 
 
-def _make_engine(url: str) -> AsyncEngine:
+def _make_engine(url: str, **connect: Any) -> AsyncEngine:
     s = get_settings()
     return create_async_engine(
         url,
@@ -58,7 +59,23 @@ def _make_engine(url: str) -> AsyncEngine:
         max_overflow=s.DB_MAX_OVERFLOW,
         pool_pre_ping=True,
         hide_parameters=True,  # error messages and logs never show the values of a query
-        connect_args=connect_args(s),
+        connect_args={**connect_args(s), **connect},
+    )
+
+
+def make_read_engine(url: str) -> AsyncEngine:
+    """An engine for the replica. It gives up connecting quickly: the main database can answer."""
+    return _make_engine(url, timeout=get_settings().DB_REPLICA_TIMEOUT_SECONDS)
+
+
+def read_sessions(
+    replica_engine: AsyncEngine, primary_engine: AsyncEngine, gate: ReplicaGate
+) -> async_sessionmaker[ReadSession]:
+    return async_sessionmaker(
+        replica_engine,
+        class_=ReadSession,
+        expire_on_commit=False,
+        info={"gate": gate, "fallback": primary_engine},
     )
 
 
@@ -89,16 +106,27 @@ async def get_db() -> AsyncIterator[AsyncSession]:
 DbSession = Annotated[AsyncSession, Depends(get_db, scope="function")]
 
 
-# Reports read from a replica when DATABASE_READ_URL is set.
-_read_url = get_settings().DATABASE_READ_URL
-ReadSessionLocal = (
-    async_sessionmaker(_make_engine(_read_url), expire_on_commit=False) if _read_url else None
-)
+# Reports and history lists read from a replica when DATABASE_READ_URL is set and the replica is
+# close enough behind (core/replica.py, docs/db-replica.md). Everything else reads and writes the
+# main database, so nobody misses what they just did.
+replica: ReplicaGate | None = None
+ReadSessionLocal: async_sessionmaker[ReadSession] | None = None
+if get_settings().DATABASE_READ_URL:
+    _settings = get_settings()
+    _read_engine = make_read_engine(_settings.DATABASE_READ_URL)
+    replica = ReplicaGate(
+        _read_engine,
+        engine,
+        max_lag_seconds=_settings.DB_REPLICA_MAX_LAG_SECONDS,
+        check_seconds=_settings.DB_REPLICA_CHECK_SECONDS,
+        timeout_seconds=_settings.DB_REPLICA_TIMEOUT_SECONDS,
+    )
+    ReadSessionLocal = read_sessions(_read_engine, engine, replica)
 
 
 async def get_read_db(db: DbSession) -> AsyncIterator[AsyncSession]:
-    """A session for reading only: the replica when there is one, else the request's own."""
-    if ReadSessionLocal is None:
+    """A session for reading only: the replica when it may be used, else the request's own."""
+    if ReadSessionLocal is None or (replica is not None and not await replica.usable()):
         yield db
         return
     async with ReadSessionLocal() as session:

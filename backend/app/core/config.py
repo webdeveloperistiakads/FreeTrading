@@ -32,6 +32,11 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str = "postgresql+asyncpg://freya:freya@localhost:5432/freya"
     DATABASE_READ_URL: str = ""
+    # The replica is read only while it is at most this far behind and answers in time
+    # (core/replica.py, docs/db-replica.md). It is asked at most once in CHECK_SECONDS.
+    DB_REPLICA_MAX_LAG_SECONDS: float = Field(default=30, gt=0)
+    DB_REPLICA_CHECK_SECONDS: float = Field(default=5, ge=0)
+    DB_REPLICA_TIMEOUT_SECONDS: float = Field(default=2, gt=0)
     DB_POOL_SIZE: int = 10
     DB_MAX_OVERFLOW: int = 20
     # 0 behind a pooler in transaction mode (docs/db-pooling.md)

@@ -45,6 +45,7 @@ put its address there, remove the `#` marks, and do the same in the server's
 | `freya_celery_queue_length` | Tasks waiting in the queue |
 | `freya_payout_run_duration_seconds`, `_started_timestamp_seconds`, `_finished_timestamp_seconds`, `_ok` | The last payout run. `started` is 0 unless one is going on |
 | `freya_sms_messages{status,window}` | Texts of the last `15m` and `24h`, by status |
+| `freya_replica_usable`, `freya_replica_lag_seconds` | Only with a read replica: 1 while reports read it, and how far behind it may be ([db-replica](../../docs/db-replica.md)) |
 
 - Labels never hold anything about a person: a route is its pattern (`/api/v1/orders/{number}`).
 - The totals are kept in Redis, so every API process and worker adds to the same numbers. Each
@@ -91,7 +92,7 @@ see CPU, disk or replica lag.
 | CPU | Above **60 %** for 15 minutes (API or database) | Host, database provider | Developer | Which process? Add an API host, or find the expensive query |
 | Slow queries | More than 10 queries over **200 ms** in 5 minutes | `freya_db_slow_queries_total` | Developer | `pg_stat_statements`: top queries by total time |
 | Cache hit rate | Under **99 %** for an hour | `freya_database_cache_hit_ratio` | Developer | New heavy query? Otherwise more database memory |
-| Replica lag | Above 30 seconds for 5 minutes (only with a read replica) | Database provider | Developer | Empty `DATABASE_READ_URL` and restart, so reports read the main database |
+| Replica lag | `freya_replica_usable` 0 for 5 minutes (only with a read replica) | Metrics, database provider | Developer | Reports already read the main database by themselves. Repair the replica, or empty `DATABASE_READ_URL` |
 | Disk | Above **80 %** on the server, database or search volume | Host, database provider | Developer, owner | Free space or grow the disk the same day |
 | Kept tasks | Oldest `deferred_tasks` row older than **10 minutes** | `freya_deferred_tasks_oldest_seconds` above 600 | Developer | Is the queue's Redis up? Are `beat` and the worker running? |
 | Task queue | Above 500 for 10 minutes | `freya_celery_queue_length` | Developer | Add worker concurrency, look for a stuck task |

@@ -529,6 +529,7 @@ async def test_reports_read_from_the_replica_when_there_is_one(
             return None
 
     monkeypatch.setattr(database, "ReadSessionLocal", lambda: Replica())
+    monkeypatch.setattr(database, "replica", None)  # the gate has its own tests
     assert [s async for s in database.get_read_db(db_session)] == ["replica"]
     assert get_settings().DATABASE_READ_URL == ""
 

@@ -92,6 +92,8 @@ async def long_job(session: AsyncSession, name: str) -> None:
     await _for_this_transaction(
         session, "statement_timeout", get_settings().DB_JOB_STATEMENT_TIMEOUT_MS
     )
+    # a read that moves from the replica to the main database asks for this again
+    session.info["long_job"] = name
 
 
 async def outside_wait(session: AsyncSession) -> None:

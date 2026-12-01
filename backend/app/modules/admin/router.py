@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, Query, Response
 
 from app.api.deps import AdminStaff, AdminUser
 from app.core.pagination import CursorPage
-from app.modules.admin.dependencies import get_admin_service, get_reports_service
+from app.modules.admin.dependencies import get_audit_reader, get_reports_service
 from app.modules.admin.reports_service import ReportsService
 from app.modules.admin.schemas import AuditLogOut, ReportSummary
 from app.modules.admin.service import AdminService
@@ -22,7 +22,7 @@ router = APIRouter()
 
 # Endpoints only read the request, call the service and return a schema. No database code here.
 
-Audit = Annotated[AdminService, Depends(get_admin_service)]
+Audit = Annotated[AdminService, Depends(get_audit_reader)]
 Reports = Annotated[ReportsService, Depends(get_reports_service)]
 Since = Annotated[date | None, Query(alias="from")]
 Until = Annotated[date | None, Query(alias="to")]

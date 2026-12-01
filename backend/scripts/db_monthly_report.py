@@ -5,7 +5,9 @@
     uv run python -m scripts.db_monthly_report --url postgresql://...
 
 It connects with DATABASE_READ_URL, else DATABASE_URL, and every transaction is read only. The
-only thing it can write is the file named by --save (table sizes, to compare next month).
+only thing it can write is the file named by --save (table sizes, to compare next month). When
+DATABASE_READ_URL is a real replica it uses DATABASE_URL instead: a replica counts only its own
+queries and index uses, and the report is about the main database.
 
 The slow query list needs the pg_stat_statements extension and, to see the queries of other
 database users, the pg_read_all_stats role. Run it as the read only role (docs/db-setup.md).
@@ -264,6 +266,21 @@ async def report(url: str, previous: dict[str, Any] | None = None) -> tuple[str,
     return "\n".join(lines), kept
 
 
+async def report_url(read_url: str, primary_url: str) -> str:
+    """The read address, unless it leads to a standby."""
+    if not read_url:
+        return primary_url
+    try:
+        conn = await asyncpg.connect(read_url.replace("+asyncpg", ""), timeout=5)
+    except (OSError, asyncpg.PostgresError, TimeoutError):
+        return primary_url
+    try:
+        standby = await conn.fetchval("SELECT pg_is_in_recovery()")
+    finally:
+        await conn.close()
+    return primary_url if standby else read_url
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Monthly database report (read only).")
     parser.add_argument("--url", default="")
@@ -271,7 +288,7 @@ def main() -> None:
     parser.add_argument("--previous", type=Path, help="a file kept with --save")
     args = parser.parse_args()
     settings = get_settings()
-    url = args.url or settings.DATABASE_READ_URL or settings.DATABASE_URL
+    url = args.url or asyncio.run(report_url(settings.DATABASE_READ_URL, settings.DATABASE_URL))
     previous = json.loads(args.previous.read_text(encoding="utf-8")) if args.previous else None
     text, kept = asyncio.run(report(url, previous))
     # a Windows console may not know every character of a query
