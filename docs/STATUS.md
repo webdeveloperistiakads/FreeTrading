@@ -1,6 +1,6 @@
 # Freya Trading: where we are
 
-For the owner. As of 30 November 2026.
+For the owner. As of 1 December 2026.
 
 ## In short
 
@@ -33,9 +33,24 @@ which are **switched off**.
 | D1 | The structure was checked and its faults fixed |
 | D2 | Tried with a large amount of made-up data and made faster |
 | D3 | The database itself refuses wrong data, such as negative stock or a shop paid twice |
+| D4 | Backups, a restore test, and going back to a chosen moment. Practised here only (see below) |
 | D5 | Written notes for handling many connections later. Not tried |
 | D6 | A second large data test, and a fix for the flash sale and for many logins at once |
+| D8 | A second, read only copy of the database for reports. Practised here only |
+| D9 | The record-keeping tables are split by month, and old months are moved to files. Practised here only |
 | D10 | The system can report its own health, and a list of warnings to set up |
+
+### Backups, second copy and monthly tables: what is proven and what is not
+
+| Step | Proven on one development computer | Still needs the real server |
+| --- | --- | --- |
+| D4 Backup and recovery | A backup of 4.5 million made-up rows took 33 seconds and came back complete, with the same money totals, in about 1.5 minutes. Data damaged on purpose was brought back to the moment before, in 10 seconds. When the database disk was destroyed, **the last 44 seconds of records were lost**; the aim is never more than 60 seconds. [Details](db-recovery.md) | Backups on the managed database switched on, a copy kept elsewhere, a nightly run with a warning when it fails, and a restore test there. **No real backup exists** |
+| D8 Second copy for reports | With the copy stopped for a minute or running late, every report still answered (138 requests, none failed). Orders and money always use the main database. [Details](db-replica.md) | Renting a real second copy, if and when reports slow the shop. Switching to it when the main database dies is **not built** |
+| D9 Monthly tables | Moving 2.5 million rows took about 1.5 minutes with nothing lost; during it, some saves waited up to 9 seconds. Old months were written to files, checked, then removed. 200 orders at once made no mistake. [Details](db-partitioning.md) | A private place to keep the old files, a monthly run to move old months, the warning if a month is missing, and a look at real size. Confirm how long each record is kept |
+
+How long records are kept for now: admin actions 2 years, text message log 1 year, courier and
+payment company messages 6 months, order and parcel history 3 years. The money records are never
+removed.
 
 ## What was tested, and the numbers
 
@@ -45,20 +60,20 @@ works, not how fast your shop will be.
 
 | Test | Result |
 | --- | --- |
-| Automatic checks of the system behind the website | All 1,163 pass |
+| Automatic checks of the system behind the website | All 1,227 pass |
 | 50 shoppers using the shop (without search) for 2 minutes, with 300,000 made-up orders stored | 3,711 requests, **none failed**. 95 of 100 browsing requests answered within 0.07 seconds, checkout within 0.11 seconds |
 | 500 people buying 50 pieces at the same moment | Exactly **50 sold, never more**. The others were told it was sold out. Some waited 4 to 6 seconds |
 | 200 orders at once, while shops were being paid and refunds made | No stock or money mistake. A few were told "busy" and worked on the next try |
 | 200 people logging in at the same moment | **All got in** (before the fix many were refused). 95 of 100 within about 4 to 5 seconds. **Our aim of 1 second was not reached** on this computer |
 | The helper service for speed and limits (Redis) stops working | Orders still go through, in about 2 seconds. Logging in does not work until it is back |
 | Sales reports on the large data | About 1 to 2.5 seconds |
-| Practice restore of a backup | A small copy came back complete in about 2 seconds. This was practice only |
+| Practice restore of a backup | The development data came back complete in about 7 seconds, and 4.5 million made-up rows in about 1.5 minutes. This was practice only |
 
 ## What is NOT done, and why
 
 | Not done | Why | What it means |
 | --- | --- | --- |
-| Backups and recovery | Need a real server | **Do not take real orders** before a backup has been made and restored there |
+| Real backups and recovery | The tools are ready and practised; they need a real server | **Do not take real orders** before a backup has been made and restored there |
 | A staging server (a private copy for testing) | Needs a hosting account | The server setup files have never been run |
 | Real text messages | Need your SMS company account | Nobody can receive a login code yet |
 | Real emails | Need an email service, and a developer to connect it | No email is sent |
