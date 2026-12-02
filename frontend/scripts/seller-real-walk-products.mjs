@@ -1,0 +1,42 @@
+/** Real API walk: products. Creates two products in the development database. */
+import { chromium, open, WEB } from "./seller-real-lib.mjs";
+const T = (process.env.PICS ?? "").split(String.fromCharCode(92)).join("/");
+const b = await chromium.launch();
+const { page, problems } = await open(b, { width: 1280, theme: "light" });
+const say = (...a) => console.log(...a);
+const main = async () => (await page.locator("main").innerText()).replace(/\s+/g, " ");
+await page.goto(WEB + "/seller/products", { waitUntil: "networkidle" }); await page.waitForSelector("tbody tr");
+for (const f of ["All", "Active", "Low stock", "Drafts"]) { await page.getByRole("button", { name: new RegExp("^" + f) }).click(); say("filter", f, await page.locator("tbody tr").count()); }
+await page.getByRole("button", { name: /^All/ }).click();
+await page.locator("tbody tr", { hasText: "Bean bag" }).click(); await page.waitForURL(/\/seller\/products\/[0-9a-f-]+/); await page.waitForTimeout(1500);
+say("edit url", page.url());
+say("fields", await page.getByLabel("Name", { exact: true }).inputValue(), await page.getByLabel(/^Price/).inputValue(), await page.getByLabel("Stock", { exact: true }).inputValue(), await page.getByLabel(/^SKU/).inputValue());
+say("earnings @ price", await page.locator("[data-earn=price]").innerText(), await page.locator("[data-earn=commission]").innerText(), await page.locator("[data-earn=receive]").innerText());
+await page.getByLabel(/^Price/).fill("2000"); await page.waitForTimeout(300);
+say("earnings @ 2000", await page.locator("[data-earn=price]").innerText(), await page.locator("[data-earn=commission]").innerText(), await page.locator("[data-earn=receive]").innerText());
+await page.screenshot({ path: "../docs/seller-center/real/_explore/product-edit.png", fullPage: true });
+say("edit page text", (await main()).slice(0, 900));
+await page.getByLabel(/^Price/).fill("1130");
+// new product
+await page.goto(WEB + "/seller/products/new", { waitUntil: "networkidle" }); await page.waitForTimeout(1000);
+await page.getByLabel("Name", { exact: true }).fill("Walkthrough lamp");
+await page.getByRole("combobox", { name: /Category/ }).click(); await page.getByRole("option").first().click(); await page.waitForTimeout(700);
+await page.getByLabel(/^SKU/).fill("WALK-001");
+await page.getByLabel(/^Price/).fill("1250"); await page.getByLabel("Stock", { exact: true }).fill("7");
+await page.getByLabel("Description").fill("A lamp made for the walkthrough.");
+const input = page.locator('input[type=file]').first();
+await input.setInputFiles(`${T}/small.jpg`); await page.waitForTimeout(800); say("after small photo:", (await main()).match(/[^.]*800[^.]*\./)?.[0] ?? "(no message)");
+await input.setInputFiles([`${T}/wide1.jpg`, `${T}/wide2.jpg`]); await page.waitForTimeout(800);
+say("photos listed:", await page.locator("[data-photo], [data-cover]").count(), (await main()).includes("Cover"));
+await page.screenshot({ path: "../docs/seller-center/real/_explore/product-new-filled.png", fullPage: true });
+await page.getByRole("button", { name: "Save draft" }).click(); await page.waitForTimeout(4000);
+say("after save draft url:", page.url(), "toast/text:", (await main()).slice(0, 200));
+say("problems", problems.splice(0));
+await page.goto(WEB + "/seller/products", { waitUntil: "networkidle" }); await page.waitForSelector("tbody tr");
+const row = page.locator("tbody tr", { hasText: "Walkthrough lamp" }); say("new row:", (await row.innerText()).replace(/\s+/g, " "));
+await row.click(); await page.waitForTimeout(1500);
+await page.getByRole("button", { name: "Submit for review" }).click(); await page.waitForTimeout(3500);
+say("after review submit:", page.url(), (await main()).slice(0, 300), problems.splice(0));
+await page.goto(WEB + "/seller/products", { waitUntil: "networkidle" }); await page.waitForSelector("tbody tr");
+say("row now:", (await page.locator("tbody tr", { hasText: "Walkthrough lamp" }).innerText()).replace(/\s+/g, " "));
+await b.close();
