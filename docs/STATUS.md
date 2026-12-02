@@ -41,6 +41,8 @@ The earlier pictures made with made-up answers are in [seller-center](seller-cen
   "Low stock"; the return panel showed its title twice and the shop's own name instead of the customer;
   money held until the return period ended was shown nowhere; saved photos could not be put in order.
 - Nothing here changes money rules, the ledger or the order flow. Every new answer only reads.
+- Still to clean on the development computer: its database holds 6 older test admin accounts that are
+  active and have passwords, and the demo shop has 3 extra test products (11 instead of 8).
 
 ### What the system gave the Seller Center since (filled gaps)
 
@@ -106,7 +108,7 @@ works, not how fast your shop will be.
 
 | Test | Result |
 | --- | --- |
-| Automatic checks of the system behind the website | All 1,227 pass |
+| Automatic checks of the system behind the website | All 1,252 pass |
 | 50 shoppers using the shop (without search) for 2 minutes, with 300,000 made-up orders stored | 3,711 requests, **none failed**. 95 of 100 browsing requests answered within 0.07 seconds, checkout within 0.11 seconds |
 | 500 people buying 50 pieces at the same moment | Exactly **50 sold, never more**. The others were told it was sold out. Some waited 4 to 6 seconds |
 | 200 orders at once, while shops were being paid and refunds made | No stock or money mistake. A few were told "busy" and worked on the next try |

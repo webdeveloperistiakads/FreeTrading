@@ -294,6 +294,8 @@ async def book(session: AsyncSession, context: Any, number: str, courier: str = 
         n=number,
     )
     request = await shipments.claim_booking(shipment_id)
+    if request is None:
+        raise Refusal(f"The courier booking of {number} could not be claimed.")
     from app.integrations.couriers import get_courier
 
     await shipments.record_booking(shipment_id, await get_courier(courier).book(request))
@@ -344,7 +346,7 @@ async def build(session: AsyncSession) -> dict[str, Any]:
         done.setdefault(kind, []).append(number)
 
     # delivered long ago: paid out in the first payout
-    for k, (v, days) in enumerate(((0, 20), (1, 19), (2, 18))):
+    for k, (v, days) in enumerate(((0, 20.0), (1, 19.0), (2, 18.0))):
         number = await place(session, *buy(k), [(variants[v], 2)])
         await age(session, number, days)
         await deliver(session, number, days)
