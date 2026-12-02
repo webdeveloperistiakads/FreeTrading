@@ -1,5 +1,5 @@
 /** How products are shown, filtered and priced on the Seller Center screens. */
-import type { ProductSummary, SellerProduct } from "@/lib/api/seller";
+import type { ProductSummary } from "@/lib/api/seller";
 import type { Tone } from "./orders";
 
 /** Below this many available units a product counts as running low (the server uses the same number). */
@@ -21,7 +21,7 @@ export const countProducts = (list: ProductSummary[]) =>
   Object.fromEntries(Object.entries(PRODUCT_FILTERS).map(([name, test]) => [name, list.filter(test).length])) as Record<ProductFilter, number>;
 
 export const productPill = (p: Pick<ProductSummary, "status" | "stock_available">): [string, Tone] =>
-  p.status !== "active" ? ["Hidden", "neutral"] : isLow(p) ? ["Low stock", "warning"] : ["Live", "success"];
+  p.status !== "active" ? ["Hidden", "neutral"] : p.stock_available <= 0 ? ["Out of stock", "danger"] : isLow(p) ? ["Low stock", "warning"] : ["Live", "success"];
 
 /** Why a hidden product is hidden. */
 export const HIDDEN_REASON: Record<ProductSummary["status"], string | null> = {
@@ -31,8 +31,6 @@ export const HIDDEN_REASON: Record<ProductSummary["status"], string | null> = {
   rejected: "Rejected",
   archived: "Off sale",
 };
-
-export type ProductExtra = Pick<SellerProduct, "category_name" | "variants">;
 
 /** What the seller receives for one unit. Commission is rounded half up, as the server does it. */
 export function earnings(pricePoisha: number, commissionBps: number) {

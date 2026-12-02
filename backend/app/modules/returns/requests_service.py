@@ -48,6 +48,7 @@ from app.modules.returns.schemas import (
     ReturnIn,
     ReturnLineOut,
     ReturnOut,
+    ReturnSummary,
 )
 from app.modules.returns.service import RETURN_CHANGED, ReturnsService
 from app.modules.sellers.schemas import SellerContext
@@ -242,6 +243,14 @@ class ReturnRequestsService:
     ) -> CursorPage[ReturnOut]:
         require_permission(context, "orders")
         return await self._page(cursor, limit, seller_id=context.seller_id, status=status)
+
+    async def seller_summary(self, context: SellerContext) -> ReturnSummary:
+        """Two numbers for the dashboard, counted by the database: no need to read every return."""
+        require_permission(context, "orders")
+        waiting, recent = await self.repo.shop_counts(
+            context.seller_id, utcnow() - timedelta(days=30)
+        )
+        return ReturnSummary(waiting_for_decision=waiting, last_30_days=recent)
 
     async def _of_shop(
         self, context: SellerContext, number: str, *, lock: bool = False
@@ -493,6 +502,7 @@ class ReturnRequestsService:
                     number=r.number,
                     order_number=first.order_number,
                     seller_order_number=first.seller_order_number,
+                    customer_name=first.customer_name,
                     shop_name=shops[r.seller_id].shop_name if r.seller_id in shops else "",
                     status=r.status,
                     reason=r.reason,

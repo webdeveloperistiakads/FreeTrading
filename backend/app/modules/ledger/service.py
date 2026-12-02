@@ -36,6 +36,7 @@ from app.core.idempotency import with_idempotency_key
 from app.core.metrics import timed_payout_run
 from app.core.money import format_tk
 from app.core.pagination import CursorPage, decode_keyset, encode_keyset
+from app.core.payout_schedule import next_payout_date
 from app.modules.admin.schemas import Staff
 from app.modules.admin.service import AdminService
 from app.modules.ledger.exceptions import InvalidPayoutMove, PayoutNotFound, ZeroAdjustment
@@ -181,9 +182,17 @@ class LedgerService:
 
     # ------------------------------------------------------------------ reading
     async def balance(self, seller_id: uuid.UUID) -> BalanceOut:
-        total, available = await self.repo.sums(seller_id, datetime.now(UTC))
-        minimum = get_settings().MIN_PAYOUT_POISHA
+        now = datetime.now(UTC)
+        total, available = await self.repo.sums(seller_id, now)
+        settings = get_settings()
+        minimum = settings.MIN_PAYOUT_POISHA
+        open_orders, on_the_way = await self.orders.open_earnings(seller_id)
         return BalanceOut(
+            on_the_way_poisha=on_the_way,
+            on_the_way_display=format_tk(on_the_way),
+            on_the_way_orders=open_orders,
+            payout_weekday=settings.PAYOUT_WEEKDAY,
+            next_payout_date=next_payout_date(now, settings.PAYOUT_WEEKDAY, settings.TIMEZONE),
             total_poisha=total,
             total_display=format_tk(total),
             available_poisha=available,

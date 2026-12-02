@@ -55,6 +55,22 @@ class ReturnsRepository:
         return set((await self.session.execute(query)).scalars())
 
     # ------------------------------------------------------------------ return requests
+    async def shop_counts(self, seller_id: uuid.UUID, since: datetime) -> tuple[int, int]:
+        """(requests waiting for the shop's decision, requests since then that were not rejected)."""
+        waiting = await self.session.scalar(
+            select(func.count()).where(
+                ReturnRequest.seller_id == seller_id, ReturnRequest.status == "requested"
+            )
+        )
+        recent = await self.session.scalar(
+            select(func.count()).where(
+                ReturnRequest.seller_id == seller_id,
+                ReturnRequest.status != "rejected",
+                ReturnRequest.created_at >= since,
+            )
+        )
+        return int(waiting or 0), int(recent or 0)
+
     async def next_number(self) -> int:
         return int(await self.session.scalar(select(return_number_seq.next_value())) or 0)
 

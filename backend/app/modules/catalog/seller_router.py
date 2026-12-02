@@ -17,6 +17,7 @@ from app.core.rate_limit import limit
 from app.modules.catalog.dependencies import get_seller_catalog
 from app.modules.catalog.seller_schemas import (
     ImageAccepted,
+    ImageOrderIn,
     InventoryItem,
     InventoryUpdateIn,
     ProductStatus,
@@ -143,6 +144,17 @@ async def add_image(
 ) -> ImageAccepted:
     await service.add_image(ctx, product_id, body)
     return ImageAccepted()
+
+
+@router.put(
+    "/products/{product_id}/images/order",
+    response_model=SellerProductOut,
+    summary="Put the pictures in order (the first is the cover)",
+)
+async def order_images(
+    product_id: uuid.UUID, body: ImageOrderIn, ctx: SellerCtx, service: Service
+) -> SellerProductOut:
+    return await service.order_images(ctx, product_id, body.image_ids)
 
 
 @router.delete(

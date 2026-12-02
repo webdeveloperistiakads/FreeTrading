@@ -48,11 +48,18 @@ async def stats(ctx: SellerCtx, service: OrdersSvc) -> SellerStats:
 async def list_orders(
     ctx: SellerCtx,
     service: OrdersSvc,
-    status: SellerOrderStatus | None = None,
+    status: Annotated[
+        list[SellerOrderStatus] | None,
+        Query(description="One or more statuses, for example status=confirmed&status=packed."),
+    ] = None,
+    q: Annotated[
+        str | None,
+        Query(max_length=60, description="Words in the order number or the customer's name."),
+    ] = None,
     cursor: str | None = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> CursorPage[SellerOrderSummary]:
-    return await service.seller_list(ctx, status, cursor, limit)
+    return await service.seller_list(ctx, status, cursor, limit, q)
 
 
 @router.get("/orders/{number}", response_model=SellerOrderDetail, summary="One of my orders")

@@ -1,12 +1,6 @@
 /** The Payouts screen: words and sums made only from what the money calls answer. */
-import type { LedgerEntry, ParcelStatus, Payout } from "@/lib/api/seller";
+import type { LedgerEntry, Payout } from "@/lib/api/seller";
 import type { Tone } from "./orders";
-
-/** Parcels whose money is still coming. */
-export const NOT_DELIVERED: readonly ParcelStatus[] = ["pending", "confirmed", "packed", "handed_to_courier", "out_for_delivery"];
-
-/** Most orders read one by one to add up the expected money. Above this only the count is shown. */
-export const WAY_DETAIL_LIMIT = 100;
 
 const WHAT: Record<LedgerEntry["type"], string> = {
   sale: "Sale",
@@ -32,3 +26,6 @@ export const PAYOUT_PILL: Record<Payout["status"], [string, Tone]> = {
   paid: ["Paid", "success"],
   failed: ["Failed", "danger"],
 };
+
+/** "sunday" -> "Sunday": the day the weekly payout is made, as the server's setting says it. */
+export const payoutDay = (weekday: string) => weekday.charAt(0).toUpperCase() + weekday.slice(1);

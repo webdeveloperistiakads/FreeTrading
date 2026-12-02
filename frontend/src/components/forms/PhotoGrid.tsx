@@ -10,9 +10,11 @@ export interface SavedPhoto {
 }
 
 export interface PhotoGridProps extends FieldProps {
-  /** Already stored on the server, in their order. They can be removed but not moved. */
+  /** Already stored on the server, in their order. They can be removed, and moved when `onMoveSaved` is given. */
   saved?: SavedPhoto[];
   onRemoveSaved?: (id: string) => void;
+  /** Move the saved photo at `from` to place `to` (the server keeps the new order). */
+  onMoveSaved?: (from: number, to: number) => void;
   /** Chosen but not sent yet, in the order they will be sent. */
   files: File[];
   onChange: (files: File[]) => void;
@@ -53,12 +55,14 @@ function Preview({ file }: { file: File }) {
 const BUTTON = "grid size-11 place-items-center rounded-full bg-surface/90 text-ink shadow disabled:opacity-40";
 
 /** Several photos: drop or browse, the first one marked as the cover, new ones reordered by drag or by the arrows. */
-export function PhotoGrid({ saved = [], onRemoveSaved, files, onChange, max = 8, check, disabled, label, optional, required, hint, error }: PhotoGridProps) {
+export function PhotoGrid({ saved = [], onRemoveSaved, onMoveSaved, files, onChange, max = 8, check, disabled, label, optional, required, hint, error }: PhotoGridProps) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const [problem, setProblem] = useState("");
   const dragged = useRef<number | null>(null);
+  /** Which saved photo is being dragged. */
+  const draggedSaved = useRef<number | null>(null);
   const room = max - saved.length - files.length;
 
   const add = async (picked: FileList | null) => {
@@ -82,12 +86,26 @@ export function PhotoGrid({ saved = [], onRemoveSaved, files, onChange, max = 8,
         {(saved.length > 0 || files.length > 0) && (
           <ol className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-3">
             {saved.map((photo, i) => (
-              <li key={photo.id} className="relative aspect-square overflow-hidden rounded-card border border-line bg-page">
+              <li
+                key={photo.id}
+                draggable={Boolean(onMoveSaved) && !disabled && saved.length > 1}
+                onDragStart={(e) => { draggedSaved.current = i; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(i)); }}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => { e.preventDefault(); const from = draggedSaved.current; draggedSaved.current = null; if (from !== null && from !== i) onMoveSaved?.(from, i); }}
+                onDragEnd={() => (draggedSaved.current = null)}
+                className={`relative aspect-square overflow-hidden rounded-card border border-line bg-page ${onMoveSaved && saved.length > 1 ? "cursor-grab" : ""}`}
+              >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={photo.url} alt={`Photo ${i + 1}`} className="size-full object-cover" />
-                {i === 0 && <span data-cover className="absolute bottom-1.5 left-1.5 rounded-full bg-strong px-2 py-0.5 text-xs font-bold text-white">Cover</span>}
+                <img src={photo.url} alt={`Photo ${i + 1}`} className="size-full object-cover" draggable={false} />
+                {i === 0 && <span data-cover className="absolute left-1.5 top-1.5 rounded-full bg-strong px-2 py-0.5 text-xs font-bold text-white">Cover</span>}
                 {onRemoveSaved && (
                   <button type="button" className={`${BUTTON} absolute right-1 top-1`} aria-label={`Remove photo ${i + 1}`} disabled={disabled} onClick={() => onRemoveSaved(photo.id)}><X size="1rem" aria-hidden="true" /></button>
+                )}
+                {onMoveSaved && saved.length > 1 && (
+                  <span className="absolute inset-x-1 bottom-1 flex justify-between">
+                    <button type="button" className={BUTTON} aria-label={`Move photo ${i + 1} earlier`} disabled={disabled || i === 0} onClick={() => onMoveSaved(i, i - 1)}><CaretLeft size="1rem" aria-hidden="true" /></button>
+                    <button type="button" className={BUTTON} aria-label={`Move photo ${i + 1} later`} disabled={disabled || i === saved.length - 1} onClick={() => onMoveSaved(i, i + 1)}><CaretRight size="1rem" aria-hidden="true" /></button>
+                  </span>
                 )}
               </li>
             ))}

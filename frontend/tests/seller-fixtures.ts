@@ -14,6 +14,9 @@ export const order = (over: Partial<SellerOrderRow> = {}): SellerOrderRow => ({
   cod_amount_poisha: 131_000,
   cod_amount_display: "Tk 1,310",
   paid_online: false,
+  total_poisha: 131_000,
+  total_display: "Tk 1,310",
+  item_lines: 1,
   ...over,
 });
 

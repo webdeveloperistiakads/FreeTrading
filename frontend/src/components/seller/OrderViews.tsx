@@ -8,14 +8,15 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/primitives";
 import { TextInput } from "@/components/forms";
 import { formatDateTime } from "@/lib/format";
-import { readPages, type Pages } from "@/lib/seller/fetch";
-import { findOrders, ORDER_FILTERS, ORDER_PILL, type OrderFilter } from "@/lib/seller/orders";
+import { ORDER_FILTERS, ORDER_PILL, type OrderFilter } from "@/lib/seller/orders";
 import { useShop } from "./SellerShell";
 import { PageHead, useAction, useLoad } from "./parts";
 import { OrderDrawer } from "./OrderDrawer";
 import { ErrorState, FilterPills, Loading, Pill, Thumb } from "./ui";
 
-const load = () => readPages((c) => listSellerOrders(undefined, c));
+/** How many orders one read brings. The filter and the words are the server's work. */
+const PAGE = 50;
+const SEARCH_DELAY_MS = 300;
 
 export function OrdersTable({ orders, onOpen }: { orders: SellerOrderRow[]; onOpen: (number: string) => void }) {
   return (
@@ -44,10 +45,10 @@ export function OrdersTable({ orders, onOpen }: { orders: SellerOrderRow[]; onOp
               <td data-label="Item">
                 <span className="flex min-w-0 items-center gap-3">
                   <Thumb url={o.first_item_image_url} className="size-10" />
-                  <span className="min-w-0"><span className="line-clamp-2">{o.first_item_name}</span><span className="block text-xs text-muted">Qty {o.item_count}{o.item_count > 1 ? " in this order" : ""}</span></span>
+                  <span className="min-w-0"><span className="line-clamp-2">{o.first_item_name}{o.item_lines > 1 && <span className="text-muted"> and {o.item_lines - 1} more</span>}</span><span className="block text-xs text-muted">Qty {o.item_count}{o.item_count > 1 ? " in this order" : ""}</span></span>
                 </span>
               </td>
-              <td data-label="Total" className="sc-num font-bold">{o.paid_online ? "Paid online" : o.cod_amount_display}</td>
+              <td data-label="Total" className="sc-num font-bold">{o.total_display}{o.paid_online && <span className="block text-xs font-normal text-muted">Paid online</span>}</td>
               <td data-label="Status"><Pill pill={ORDER_PILL[o.status]} /></td>
               <td data-label="Placed" className="whitespace-nowrap">{formatDateTime(o.placed_at)}</td>
             </tr>
@@ -58,19 +59,19 @@ export function OrdersTable({ orders, onOpen }: { orders: SellerOrderRow[]; onOp
   );
 }
 
+/** `orders` are the ones the server found for this filter and these words. */
 export function OrdersBody({ orders, filter, search, onFilter, onSearch, onOpen }: { orders: SellerOrderRow[]; filter: OrderFilter; search: string; onFilter: (f: OrderFilter) => void; onSearch: (s: string) => void; onOpen: (number: string) => void }) {
-  const shown = findOrders(orders, filter, search);
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <FilterPills label="Filter orders" options={Object.keys(ORDER_FILTERS) as OrderFilter[]} value={filter} onChange={onFilter} />
-        <div className="w-full sm:w-80">
+        <div className="w-full sm:w-[24rem]">
           <TextInput type="search" icon={MagnifyingGlass} aria-label="Search orders" placeholder="Order number or customer" value={search} onChange={(e) => onSearch(e.target.value)} />
         </div>
       </div>
-      {shown.length > 0 ? (
-        <OrdersTable orders={shown} onOpen={onOpen} />
-      ) : orders.length === 0 ? (
+      {orders.length > 0 ? (
+        <OrdersTable orders={orders} onOpen={onOpen} />
+      ) : filter === "All" && !search.trim() ? (
         <EmptyState title="No orders yet" body="New orders appear here as customers place them." />
       ) : (
         <EmptyState title="No orders match" body="Try another filter or search." />
@@ -87,10 +88,17 @@ const filterFromAddress = (): OrderFilter => {
 export function SellerOrdersView({ openNumber }: { openNumber?: string }) {
   const router = useRouter();
   const { refreshCounts } = useShop();
-  const { data, setData, reload, error } = useLoad<Pages<SellerOrderRow>>(load);
   const { busy, run } = useAction();
   const [filter, setFilter] = useState<OrderFilter>("All");
   const [search, setSearch] = useState("");
+  /** The words once typing has paused: one read for the whole word, not one for each letter. */
+  const [words, setWords] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setWords(search.trim()), SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [search]);
+  const asked = useCallback(() => listSellerOrders({ statuses: ORDER_FILTERS[filter] ?? undefined, q: words, limit: PAGE }), [filter, words]);
+  const { data, setData, reload, error } = useLoad(asked);
   const [open, setOpen] = useState<string | null>(openNumber ?? null);
   useEffect(() => setFilter(filterFromAddress()), []);
 
@@ -112,10 +120,10 @@ export function SellerOrdersView({ openNumber }: { openNumber?: string }) {
           <OrdersBody orders={data.items} filter={filter} search={search} onFilter={setFilter} onSearch={setSearch} onOpen={setOpen} />
           {data.next_cursor && (
             <div className="space-y-2">
-              <p className="text-sm text-muted">Search and filters look at the {data.items.length} newest orders.</p>
+              <p className="text-sm text-muted">Showing the {data.items.length} newest orders.</p>
               <Button variant="outline" loading={busy === "more"} onClick={() => void run("more", async () => {
-                const more = await readPages((c) => listSellerOrders(undefined, c), { from: data.next_cursor! });
-                setData({ items: [...data.items, ...more.items], next_cursor: more.next_cursor });
+                const more = await listSellerOrders({ statuses: ORDER_FILTERS[filter] ?? undefined, q: words, cursor: data.next_cursor!, limit: PAGE });
+                setData({ items: [...data.items, ...more.items], next_cursor: more.next_cursor ?? null });
               })}>Load older orders</Button>
             </div>
           )}

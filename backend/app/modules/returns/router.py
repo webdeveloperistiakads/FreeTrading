@@ -25,6 +25,7 @@ from app.modules.returns.schemas import (
     ReturnIn,
     ReturnOut,
     ReturnStatus,
+    ReturnSummary,
 )
 
 router = APIRouter()
@@ -81,6 +82,13 @@ async def seller_list(
     size: Limit = 20,
 ) -> CursorPage[ReturnOut]:
     return await service.seller_list(ctx, status, cursor, size)
+
+
+@seller_router.get(
+    "/summary", response_model=ReturnSummary, summary="Waiting for a decision, and the last 30 days"
+)
+async def seller_summary(ctx: SellerCtx, service: ReturnRequests) -> ReturnSummary:
+    return await service.seller_summary(ctx)
 
 
 @seller_router.get("/{number}", response_model=ReturnDetail, summary="One return with photos")

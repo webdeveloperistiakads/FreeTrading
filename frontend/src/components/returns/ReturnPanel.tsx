@@ -31,7 +31,8 @@ export interface ReturnActions {
   bookPickup?: (number: string) => Promise<unknown>;
 }
 
-export function ReturnPanel({ data, actions = {}, onChange }: { data: ReturnDetail; actions?: ReturnActions; onChange?: () => unknown }) {
+/** `inDrawer`: the drawer already has the title, and the reader is the shop, so the shop's own name gives way to the customer's (`customer`). */
+export function ReturnPanel({ data, actions = {}, onChange, inDrawer, customer }: { data: ReturnDetail; actions?: ReturnActions; onChange?: () => unknown; inDrawer?: boolean; customer?: string }) {
   const { busy, run } = useAction();
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
@@ -41,8 +42,8 @@ export function ReturnPanel({ data, actions = {}, onChange }: { data: ReturnDeta
     <article className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-[1.5rem]">Return {data.number}</h2>
-          <p className="text-sm text-muted">Order {data.seller_order_number} · {data.shop_name} · asked {when(data.created_at)}</p>
+          {!inDrawer && <h2 className="text-[1.5rem]">Return {data.number}</h2>}
+          <p className="text-sm text-muted">Order {data.seller_order_number} · {inDrawer ? customer ?? "" : data.shop_name}{inDrawer && !customer ? "" : " · "}asked {when(data.created_at)}</p>
         </div>
         <ReturnChip status={data.status} />
       </header>

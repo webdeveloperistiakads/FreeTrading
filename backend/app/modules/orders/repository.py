@@ -6,13 +6,25 @@ Customer reads always filter by user_id inside the query.
 """
 
 import uuid
-from datetime import datetime, timedelta
+from collections.abc import Sequence
+from datetime import date, datetime, timedelta
 
 from sqlalchemy import ColumnElement, func, or_, select, tuple_, union
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.orders.models import Order, OrderItem, OrderStatusEvent, SellerOrder
+
+# The parcel is with the shop or on its way: not delivered, not cancelled, not failed.
+OPEN_PARCEL_STATUSES = ("pending", "confirmed", "packed", "handed_to_courier", "out_for_delivery")
+LIKE_ESCAPE = "\\"
+
+
+def contains(words: str) -> str:
+    """The words as a LIKE pattern that finds them anywhere: % and _ typed by a person mean themselves."""
+    safe = words.replace(LIKE_ESCAPE, LIKE_ESCAPE * 2)
+    safe = safe.replace("%", LIKE_ESCAPE + "%").replace("_", LIKE_ESCAPE + "_")
+    return f"%{safe}%"
 
 
 def _paid_or_cash() -> ColumnElement[bool]:
@@ -159,18 +171,28 @@ class OrdersRepository:
     async def seller_page(
         self,
         seller_id: uuid.UUID,
-        status: str | None,
+        statuses: Sequence[str] | None,
         after: tuple[datetime, uuid.UUID] | None,
         limit: int,
+        search: str | None = None,
     ) -> list[tuple[SellerOrder, Order]]:
-        """Newest first. The shop filter is part of the query itself."""
+        """Newest first. The shop filter is part of the query itself. `search` looks for the words
+        in the parcel number and the customer's name."""
         query = (
             select(SellerOrder, Order)
             .join(Order, Order.id == SellerOrder.order_id)
             .where(SellerOrder.seller_id == seller_id, _paid_or_cash())
         )
-        if status:
-            query = query.where(SellerOrder.status == status)
+        if statuses:
+            query = query.where(SellerOrder.status.in_(statuses))
+        if search:
+            like = contains(search)
+            query = query.where(
+                or_(
+                    SellerOrder.number.ilike(like, escape=LIKE_ESCAPE),
+                    Order.ship_name.ilike(like, escape=LIKE_ESCAPE),
+                )
+            )
         if after is not None:
             query = query.where(tuple_(Order.placed_at, SellerOrder.id) < after)
         query = query.order_by(Order.placed_at.desc(), SellerOrder.id.desc()).limit(limit)
@@ -217,6 +239,57 @@ class OrdersRepository:
                 SellerOrder.seller_id == seller_id,
                 SellerOrder.status != "cancelled",
                 Order.placed_at >= since,
+                _paid_or_cash(),
+            )
+        )
+        count, total = (await self.session.execute(query)).one()
+        return int(count), int(total)
+
+    async def seller_sales_by_day(
+        self, seller_id: uuid.UUID, since: datetime, timezone: str
+    ) -> dict[date, tuple[int, int]]:
+        """{local day: (parcels, goods value after discount)} placed since then, cancelled left out."""
+        day = func.date(func.timezone(timezone, Order.placed_at)).label("day")
+        query = (
+            select(
+                day,
+                func.count(),
+                func.coalesce(
+                    func.sum(SellerOrder.subtotal_poisha - SellerOrder.discount_poisha), 0
+                ),
+            )
+            .select_from(SellerOrder)
+            .join(Order, Order.id == SellerOrder.order_id)
+            .where(
+                SellerOrder.seller_id == seller_id,
+                SellerOrder.status != "cancelled",
+                Order.placed_at >= since,
+                _paid_or_cash(),
+            )
+            .group_by(day)
+        )
+        return {d: (int(c), int(t)) for d, c, t in (await self.session.execute(query)).all()}
+
+    async def seller_open_earnings(self, seller_id: uuid.UUID) -> tuple[int, int]:
+        """(parcels not yet delivered, what the shop gets from them after commission). Cancelled
+        and failed parcels are not open."""
+        query = (
+            select(
+                func.count(),
+                func.coalesce(
+                    func.sum(
+                        SellerOrder.subtotal_poisha
+                        - SellerOrder.discount_poisha
+                        - SellerOrder.commission_poisha
+                    ),
+                    0,
+                ),
+            )
+            .select_from(SellerOrder)
+            .join(Order, Order.id == SellerOrder.order_id)
+            .where(
+                SellerOrder.seller_id == seller_id,
+                SellerOrder.status.in_(OPEN_PARCEL_STATUSES),
                 _paid_or_cash(),
             )
         )

@@ -18,6 +18,7 @@ import logging
 import re
 import secrets
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 from functools import partial
 from typing import Any
@@ -27,7 +28,7 @@ from app.core import events
 from app.core.config import get_settings
 from app.core.money import format_tk
 from app.core.pagination import CursorPage, decode_keyset, encode_keyset
-from app.core.phone import normalize_phone
+from app.core.phone import mask_phone, normalize_phone
 from app.core.storage_urls import public_url
 from app.modules.admin.schemas import Staff
 from app.modules.admin.service import AdminService
@@ -48,6 +49,7 @@ from app.modules.orders.schemas import (
     AdminOrderDetail,
     AdminOrderRow,
     AdminParcel,
+    DayFigures,
     DeliveredItem,
     InvoiceLinkOut,
     ItemLabel,
@@ -452,10 +454,12 @@ class OrdersService:
         ]
 
     @staticmethod
-    def _address(order: Order) -> AddressSnapshotOut:
+    def _address(order: Order, *, hide_phone: bool = False) -> AddressSnapshotOut:
+        """The delivery address as written on the order. `hide_phone`: a shop sees the whole number
+        only while it hands the parcel to the courier (a packed parcel)."""
         return AddressSnapshotOut(
             name=order.ship_name,
-            phone=order.ship_phone,
+            phone=mask_phone(order.ship_phone) if hide_phone else order.ship_phone,
             division=order.ship_division,
             district=order.ship_district,
             upazila=order.ship_upazila,
@@ -897,14 +901,21 @@ class OrdersService:
 
     # ------------------------------------------------------------------ the shop's side
     async def seller_list(
-        self, context: SellerContext, status: str | None, cursor: str | None, limit: int
+        self,
+        context: SellerContext,
+        statuses: Sequence[str] | None,
+        cursor: str | None,
+        limit: int,
+        search: str | None = None,
     ) -> CursorPage[SellerOrderSummary]:
         require_permission(context, "orders")
         after = None
         if cursor:
             value, last_id = decode_keyset(cursor)
             after = (datetime.fromisoformat(value), uuid.UUID(last_id))
-        rows = await self.repo.seller_page(context.seller_id, status, after, limit + 1)
+        rows = await self.repo.seller_page(
+            context.seller_id, statuses, after, limit + 1, (search or "").strip() or None
+        )
         page, more = rows[:limit], len(rows) > limit
         items = await self.repo.items([parcel.id for parcel, _ in page])
         summaries = []
@@ -926,6 +937,9 @@ class OrdersService:
                     cod_amount_poisha=amount,
                     cod_amount_display=format_tk(amount),
                     paid_online=prepaid(order),
+                    total_poisha=self.cod_amount(parcel),
+                    total_display=format_tk(self.cod_amount(parcel)),
+                    item_lines=len(lines),
                 )
             )
         next_cursor = (
@@ -962,7 +976,7 @@ class OrdersService:
             status=parcel.status,
             status_label=PARCEL_LABELS[parcel.status],
             placed_at=order.placed_at,
-            address=self._address(order),
+            address=self._address(order, hide_phone=parcel.status != "packed"),
             note=order.note,
             delivery_zone=order.delivery_zone,
             items=[self._item_out(i) for i in items],
@@ -1234,6 +1248,7 @@ class OrdersService:
                 seller_id=parcel.seller_id,
                 name=f"{item.product_name} ({item.variant_name})",
                 paid_online=prepaid(order),
+                customer_name=order.ship_name,
             )
             for item, parcel, order in await self.repo.item_labels(item_ids)
         }
@@ -1465,6 +1480,10 @@ class OrdersService:
         )
 
     # ------------------------------------------------------------------ dashboard
+    async def open_earnings(self, seller_id: uuid.UUID) -> tuple[int, int]:
+        """(parcels not yet delivered, what the shop gets from them after commission)."""
+        return await self.repo.seller_open_earnings(seller_id)
+
     async def seller_stats(self, context: SellerContext) -> SellerStats:
         now = _local(datetime.now(UTC))
         today = now.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -1481,9 +1500,25 @@ class OrdersService:
                 average_order_display=format_tk(average) if money else None,
             )
 
+        zone = get_settings().TIMEZONE
+        first = today - timedelta(days=6)
+        by_day = await self.repo.seller_sales_by_day(context.seller_id, first, zone)
+        week = []
+        for offset in range(7):
+            day = (first + timedelta(days=offset)).date()
+            count, total = by_day.get(day, (0, 0))
+            week.append(
+                DayFigures(
+                    day=day,
+                    orders=count,
+                    sales_poisha=total if money else None,
+                    sales_display=format_tk(total) if money else None,
+                )
+            )
         return SellerStats(
             today=await figures(today),
             last_30_days=await figures(today - timedelta(days=29)),
+            last_7_days=week,
             pending_to_confirm=await self.repo.seller_count(context.seller_id, "pending"),
             low_stock_count=await self.catalog.low_stock_count(context.seller_id),
         )

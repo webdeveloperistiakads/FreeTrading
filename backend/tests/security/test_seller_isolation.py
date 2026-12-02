@@ -45,6 +45,11 @@ ATTEMPTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("PATCH", "/products/{product_id}/variants/{variant_id}", {"price_poisha": 1}),
     ("DELETE", "/products/{product_id}/variants/{variant_id}", None),
     ("POST", "/products/{product_id}/images", {"key": "uploads/x/abcdefgh.jpg"}),
+    (
+        "PUT",
+        "/products/{product_id}/images/order",
+        {"image_ids": ["00000000-0000-4000-8000-000000000001"]},
+    ),
     ("DELETE", "/products/{product_id}/images/{image_id}", None),
     ("PATCH", "/inventory/{variant_id}", {"stock": 0}),
     ("GET", "/orders/{number}", None),
@@ -66,7 +71,7 @@ ATTEMPTS: list[tuple[str, str, dict[str, Any] | None]] = [
 LISTS = (
     "orders", "products", "inventory", "reviews", "questions", "returns", "members",
     "payout-accounts", "ledger", "payouts", "notifications", "stats", "balance", "shop", "kyc",
-    "plans",
+    "plans", "returns/summary",
 )  # fmt: skip
 
 

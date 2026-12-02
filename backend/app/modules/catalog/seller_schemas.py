@@ -107,6 +107,9 @@ class SellerProductSummary(BaseModel):
     id: uuid.UUID
     name: str
     slug: str
+    category_name: str = ""
+    # The code of the first variant (a product with more variants has more codes in its detail).
+    sku: str | None = None
     status: ProductStatus
     rejection_reason: str | None
     price_poisha: int
@@ -119,7 +122,6 @@ class SellerProductSummary(BaseModel):
 
 class SellerProductOut(SellerProductSummary):
     category_id: uuid.UUID
-    category_name: str
     brand_id: uuid.UUID | None
     description: str
     is_medicine: bool
@@ -130,6 +132,12 @@ class SellerProductOut(SellerProductSummary):
     attributes: list[AttributeOut]
     variants: list[SellerVariantOut]
     images: list[SellerImageOut]
+
+
+class ImageOrderIn(BaseModel):
+    """Every picture of the product, in the order wanted. The first one is the cover."""
+
+    image_ids: list[uuid.UUID] = Field(min_length=1, max_length=20)
 
 
 class ImageAccepted(BaseModel):

@@ -34,6 +34,7 @@ export async function uploadReturnPhoto(file: File, onProgress?: (percent: numbe
 }
 
 const at = (number: string) => ({ params: { path: { number } } });
+export const fetchReturnSummary = () => send(() => api.GET("/api/v1/seller/returns/summary"));
 export const fetchShopReturns = (status?: ReturnStatus, cursor?: string) => send(() => api.GET("/api/v1/seller/returns", { params: { query: { status, cursor } } }));
 export const fetchShopReturn = (number: string) => send(() => api.GET("/api/v1/seller/returns/{number}", at(number)));
 export const approveShopReturn = (number: string) => send(() => api.POST("/api/v1/seller/returns/{number}/approve", at(number)));

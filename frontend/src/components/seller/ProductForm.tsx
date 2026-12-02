@@ -87,9 +87,11 @@ export interface ProductFormProps {
   /** Throws to keep what was typed; the message is shown under the form. */
   onSave: (intent: Intent, values: ProductValues, photos: File[], sent: (file: File) => void) => Promise<void>;
   onRemovePhoto?: (id: string) => void;
+  /** Saved photos can be moved: the first is the cover. */
+  onMovePhoto?: (from: number, to: number) => void;
 }
 
-export function ProductForm({ product, categories, commissionBps, delivery, shopApproved, busy, onSave, onRemovePhoto }: ProductFormProps) {
+export function ProductForm({ product, categories, commissionBps, delivery, shopApproved, busy, onSave, onRemovePhoto, onMovePhoto }: ProductFormProps) {
   const [photos, setPhotos] = useState<File[]>([]);
   const [failure, setFailure] = useState("");
   const [pressed, setPressed] = useState<Intent>("draft");
@@ -136,9 +138,10 @@ export function ProductForm({ product, categories, commissionBps, delivery, shop
               <PhotoGrid
                 label="Photos"
                 optional
-                hint="Up to 8. The first is the cover. Drag new photos to reorder them before saving."
+                hint="Up to 8. The first is the cover. Drag photos, or use the arrows, to put them in order."
                 saved={product?.images.map((i) => ({ id: i.id, url: toPath(i.thumb_url) ?? i.thumb_url }))}
                 onRemoveSaved={onRemovePhoto}
+                onMoveSaved={onMovePhoto}
                 files={photos}
                 onChange={setPhotos}
                 max={MAX_PHOTOS}

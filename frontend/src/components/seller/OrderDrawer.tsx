@@ -33,7 +33,8 @@ export interface OrderActions {
   cancel: (reason: string) => void;
   book: (courier: Courier, note: string | null) => void;
   slip: () => void;
-  copy: (code: string) => void;
+  /** The tracking page link, or when the courier has none, its code. */
+  copy: (text: string, what: "link" | "code") => void;
 }
 
 const heading = "text-xs font-semibold uppercase tracking-wide text-muted";
@@ -48,6 +49,8 @@ export function OrderDrawerBody({ order, busy, failure, actions }: { order: Sell
   const bookable = can("book_courier") && (!shipment || shipment.status === "booking_failed" || shipment.status === "cancelled");
   const courierName = shipment?.courier ?? order.courier_name;
   const tracking = shipment?.tracking_code ?? order.tracking_code;
+  /** The courier's own page for this parcel, when the server could make one from the code. */
+  const link = shipment?.tracking_url ?? null;
   const shipped = order.status === "handed_to_courier" || order.status === "out_for_delivery";
   const stopped = order.status === "cancelled" || order.status === "delivery_failed" || order.status === "returned_to_seller";
   const locked = busy !== null;
@@ -119,6 +122,7 @@ export function OrderDrawerBody({ order, busy, failure, actions }: { order: Sell
             {shipment && <StatusChip tone={shipment.status === "booking_failed" || shipment.status === "failed" ? "danger" : "brand"}>{BOOKING[shipment.status]}</StatusChip>}
           </p>
           {tracking && <p className="break-all">Tracking code {tracking}</p>}
+          {link && <p><a href={link} target="_blank" rel="noopener noreferrer" className="au-link sc-link">Open the tracking page</a></p>}
           {shipment?.error && <p role="alert" className="text-danger">{shipment.error}</p>}
           {shipment?.status === "booking_failed" && bookable && (
             <>
@@ -153,7 +157,8 @@ export function OrderDrawerBody({ order, busy, failure, actions }: { order: Sell
         {can("confirm") && <Button loading={busy === "confirm"} disabled={locked} onClick={actions.confirm}>Confirm order</Button>}
         {can("pack") && <Button loading={busy === "pack"} disabled={locked} onClick={actions.pack}>Mark as packed</Button>}
         {bookable && <Button loading={busy === "book"} disabled={locked} onClick={() => actions.book(courier, note.trim() || null)}>Book courier pickup</Button>}
-        {shipped && tracking && <Button disabled={locked} onClick={() => actions.copy(tracking)}><Copy size="1.125rem" aria-hidden="true" />Copy tracking code</Button>}
+        {shipped && link && <Button disabled={locked} onClick={() => actions.copy(link, "link")}><Copy size="1.125rem" aria-hidden="true" />Copy tracking link</Button>}
+        {shipped && tracking && !link && <Button disabled={locked} onClick={() => actions.copy(tracking, "code")}><Copy size="1.125rem" aria-hidden="true" />Copy tracking code</Button>}
         {can("cancel") && !cancelling && <Button variant="outline" disabled={locked} onClick={() => setCancelling(true)}>Cannot fulfil</Button>}
         <Button variant="outline" loading={busy === "slip"} disabled={locked} onClick={actions.slip}><Printer size="1.125rem" aria-hidden="true" />Packing slip</Button>
       </div>
@@ -251,7 +256,7 @@ function OrderContent({ number, load, onChanged }: DrawerProps & { number: strin
       if (order?.shipment?.has_label && order.status !== "cancelled") void act("slip", () => downloadLabel(number));
       else printSlip();
     },
-    copy: (code) => void navigator.clipboard.writeText(code).then(() => push("Tracking code copied"), () => setFailure(`Copy did not work. The tracking code is ${code}`)),
+    copy: (text, what) => void navigator.clipboard.writeText(text).then(() => push(what === "link" ? "Tracking link copied" : "Tracking code copied"), () => setFailure(`Copy did not work. The tracking ${what} is ${text}`)),
   };
 
   return order ? (

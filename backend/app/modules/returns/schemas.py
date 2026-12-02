@@ -101,6 +101,8 @@ class ReturnOut(BaseModel):
     number: str
     order_number: str
     seller_order_number: str
+    # The name on the order's delivery address.
+    customer_name: str = ""
     shop_name: str
     status: ReturnStatus
     reason: ReturnReason
@@ -119,6 +121,14 @@ class ReturnOut(BaseModel):
     created_at: datetime
     received_at: datetime | None
     photo_count: int
+
+
+class ReturnSummary(BaseModel):
+    """What the shop's dashboard needs about returns."""
+
+    waiting_for_decision: int
+    # Requests of the last 30 days that were not rejected (the top of the return rate).
+    last_30_days: int
 
 
 class ReturnDetail(ReturnOut):

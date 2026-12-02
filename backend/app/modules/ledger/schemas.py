@@ -43,6 +43,13 @@ class BalanceOut(BaseModel):
     pending_display: str
     minimum_payout_poisha: int
     minimum_payout_display: str
+    # Orders not yet delivered: what the shop will have after commission when they are.
+    on_the_way_poisha: int = 0
+    on_the_way_display: str = "Tk 0"
+    on_the_way_orders: int = 0
+    # The weekly payout run: its day (for example "sunday") and the date of the next one.
+    payout_weekday: str = ""
+    next_payout_date: date | None = None
 
 
 class PayoutOut(BaseModel):

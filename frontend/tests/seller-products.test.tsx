@@ -1,5 +1,6 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { PhotoGrid } from "@/components/forms/PhotoGrid";
 import { EarningsCard, ProductForm, productSchema, productValues } from "@/components/seller/ProductForm";
 import { changes, ProductsTable } from "@/components/seller/ProductViews";
 import type { ProductSummary, SellerProduct } from "@/lib/api/seller";
@@ -9,11 +10,10 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({}), usePathname: () => "/
 vi.mock("@/lib/view-transitions", () => ({ Link: (props: React.ComponentProps<"a">) => <a {...props} /> }));
 
 const clean = (page: string) => page.replaceAll("<!-- -->", "");
-const summary = (over: Partial<ProductSummary> = {}): ProductSummary => ({ id: "p1", name: "Leather wallet", slug: "wallet", status: "active", rejection_reason: null, price_poisha: 62_500, price_display: "Tk 625", stock_available: 12, variant_count: 1, image_url: null, created_at: "2026-11-01T00:00:00Z", ...over });
+const summary = (over: Partial<ProductSummary> = {}): ProductSummary => ({ id: "p1", name: "Leather wallet", slug: "wallet", category_name: "Fashion", sku: "WAL-1", status: "active", rejection_reason: null, price_poisha: 62_500, price_display: "Tk 625", stock_available: 12, variant_count: 1, image_url: null, created_at: "2026-11-01T00:00:00Z", ...over });
 const product: SellerProduct = {
   ...summary(),
   category_id: "c1",
-  category_name: "Fashion",
   brand_id: null,
   description: "Soft leather.",
   is_medicine: false,
@@ -31,12 +31,14 @@ describe("products list", () => {
   it("counts the filters and names the status", () => {
     expect(countProducts(list)).toEqual({ All: 3, Active: 2, "Low stock": 1, Drafts: 1 });
     expect(list.map((p) => productPill(p)[0])).toEqual(["Live", "Low stock", "Hidden"]);
+    // found with the real API: a product with nothing left said "Low stock"
+    expect(productPill(summary({ stock_available: 0 }))).toEqual(["Out of stock", "danger"]);
   });
 
   it("shows category, SKU, price, low stock in red and a status word", () => {
-    const page = clean(renderToString(<ProductsTable products={list} extras={{ p1: product }} onOpen={() => undefined} />));
+    const page = clean(renderToString(<ProductsTable products={list} onOpen={() => undefined} />));
     expect(page.match(/<th scope="col"/g)).toHaveLength(5);
-    expect(page).toContain("Fashion");
+    expect(page).toContain("Fashion"); // category and code come with the list: no read for each product
     expect(page).toContain("WAL-1");
     expect(page).toContain('href="/seller/products/p2"');
     expect(page.match(/data-low/g)).toHaveLength(2);
@@ -92,5 +94,29 @@ describe("product form", () => {
     expect(photoProblem(file, 799)).toContain("at least 800 px");
     expect(photoProblem({ ...file, type: "image/gif" }, 900)).toContain("JPG");
     expect(move(["a", "b", "c"], 2, 0)).toEqual(["c", "a", "b"]);
+  });
+});
+
+describe("saved photos can be put in order (the server keeps the order, the first is the cover)", () => {
+  const saved = [{ id: "a", url: "/a.jpg" }, { id: "b", url: "/b.jpg" }, { id: "c", url: "/c.jpg" }];
+  const grid = (extra: Partial<React.ComponentProps<typeof PhotoGrid>> = {}) =>
+    clean(renderToString(<PhotoGrid label="Photos" saved={saved} files={[]} onChange={() => undefined} check={() => null} {...extra} />));
+
+  it("offers the arrows and the drag only when moving is possible", () => {
+    const movable = grid({ onMoveSaved: () => undefined });
+    expect(movable).toContain('aria-label="Move photo 2 earlier"');
+    expect(movable).toContain('aria-label="Move photo 2 later"');
+    expect(movable).toMatch(/aria-label="Move photo 1 earlier"[^>]*disabled/); // the cover cannot go earlier
+    expect(movable).toMatch(/aria-label="Move photo 3 later"[^>]*disabled/);
+    expect(movable.match(/draggable="true"/g)).toHaveLength(3);
+    expect(grid()).not.toContain("Move photo");
+    expect(grid({ onMoveSaved: () => undefined, saved: [saved[0]!] })).not.toContain("Move photo");
+  });
+
+  it("marks only the first as the cover, and moves one place", () => {
+    expect(grid({ onMoveSaved: () => undefined }).match(/data-cover/g)).toHaveLength(1);
+    const order = (list: string[], from: number, to: number) => move(list, from, to);
+    expect(order(["a", "b", "c"], 2, 0)).toEqual(["c", "a", "b"]);
+    expect(order(["a", "b", "c"], 0, 1)).toEqual(["b", "a", "c"]);
   });
 });

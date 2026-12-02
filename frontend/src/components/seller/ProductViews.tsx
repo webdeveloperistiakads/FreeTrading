@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Link } from "@/lib/view-transitions";
 import {
   addProductPicture, addVariant, changeProduct, changeVariant, createProduct, deleteProduct, fetchSellerProduct, listProducts,
-  removePicture, setStock, submitProduct, type ProductChange, type ProductSummary, type SellerProduct, type SellerVariant, type VariantChange,
+  orderPictures, removePicture, setStock, submitProduct, type ProductChange, type ProductSummary, type SellerProduct, type SellerVariant, type VariantChange,
 } from "@/lib/api/seller";
 import { fetchCategoryOptions } from "@/lib/api/catalog";
 import { TextInput } from "@/components/forms";
@@ -13,8 +13,8 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Modal, useToast } from "@/components/ui/overlays";
 import { EmptyState, StatusChip } from "@/components/ui/primitives";
 import { useSiteInfo } from "@/components/site-info";
-import { mapLimit, readPages } from "@/lib/seller/fetch";
-import { countProducts, HIDDEN_REASON, isLow, PRODUCT_FILTERS, productPill, type ProductExtra, type ProductFilter } from "@/lib/seller/products";
+import { readPages } from "@/lib/seller/fetch";
+import { countProducts, HIDDEN_REASON, isLow, move, PRODUCT_FILTERS, productPill, type ProductFilter } from "@/lib/seller/products";
 import { useShop } from "./SellerShell";
 import { ProductForm, productValues, type CategoryChoice, type Intent, type ProductValues } from "./ProductForm";
 import { Card, PageHead, fromPoisha, toPoisha, useAction, useLoad } from "./parts";
@@ -22,7 +22,7 @@ import { ErrorState, FilterPills, Loading, Pill, Thumb } from "./ui";
 
 /* ------------------------------------------------------------------ the list */
 
-export function ProductsTable({ products, extras, onOpen }: { products: ProductSummary[]; extras: Record<string, ProductExtra>; onOpen: (id: string) => void }) {
+export function ProductsTable({ products, onOpen }: { products: ProductSummary[]; onOpen: (id: string) => void }) {
   return (
     <div className="sc-table-box">
       <table className="sc-table">
@@ -37,8 +37,6 @@ export function ProductsTable({ products, extras, onOpen }: { products: ProductS
         </thead>
         <tbody>
           {products.map((p) => {
-            const extra = extras[p.id];
-            const first = extra?.variants[0];
             return (
               <tr key={p.id} data-click data-row={p.id} onClick={() => onOpen(p.id)}>
                 <td data-main data-label="Product">
@@ -46,12 +44,12 @@ export function ProductsTable({ products, extras, onOpen }: { products: ProductS
                     <Thumb url={p.image_url} />
                     <span className="min-w-0">
                       <a href={`/seller/products/${p.id}`} className="sc-open" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) e.stopPropagation(); else e.preventDefault(); }}><span className="line-clamp-2">{p.name}</span>
-                        <span className="text-xs font-normal text-muted">{extra?.category_name ?? "…"}</span>
+                        <span className="text-xs font-normal text-muted">{p.category_name}</span>
                       </a>
                     </span>
                   </span>
                 </td>
-                <td data-label="SKU">{first ? <span className="break-all">{first.sku}{p.variant_count > 1 && <span className="block text-xs text-muted">+{p.variant_count - 1} more</span>}</span> : "…"}</td>
+                <td data-label="SKU">{p.sku ? <span className="break-all">{p.sku}{p.variant_count > 1 && <span className="block text-xs text-muted">+{p.variant_count - 1} more</span>}</span> : "–"}</td>
                 <td data-label="Price" className="sc-num font-bold">{p.price_display}</td>
                 <td data-label="Stock" className="sc-num">{isLow(p) ? <span data-low className="font-bold text-danger">{p.stock_available}<span className="sr-only"> (low)</span></span> : p.stock_available}</td>
                 <td data-label="Status">
@@ -77,25 +75,8 @@ export function ProductsView() {
   const { data, error, reload } = useLoad(loadProducts);
   const [filter, setFilter] = useState<ProductFilter>("All");
   const [shown, setShown] = useState(PAGE);
-  const [extras, setExtras] = useState<Record<string, ProductExtra>>({});
-  const asked = useRef(new Set<string>());
   const matching = data ? data.items.filter(PRODUCT_FILTERS[filter]) : [];
   const visible = matching.slice(0, shown);
-  const wanted = visible.map((p) => p.id).join(",");
-
-  // The list does not carry category or SKU: read them for the rows on screen.
-  useEffect(() => {
-    const ids = wanted.split(",").filter((id) => id && !asked.current.has(id));
-    ids.forEach((id) => asked.current.add(id));
-    void mapLimit(ids, 4, async (id) => {
-      try {
-        const product = await fetchSellerProduct(id);
-        setExtras((all) => ({ ...all, [id]: { category_name: product.category_name, variants: product.variants } }));
-      } catch {
-        asked.current.delete(id); // the row keeps its dots; asked again next time
-      }
-    });
-  }, [wanted]);
 
   const counts = data ? countProducts(data.items) : undefined;
   return (
@@ -106,7 +87,7 @@ export function ProductsView() {
       ) : (
         <>
           <FilterPills label="Filter products" options={Object.keys(PRODUCT_FILTERS) as ProductFilter[]} value={filter} counts={data.next_cursor ? undefined : counts} onChange={(f) => { setFilter(f); setShown(PAGE); }} />
-          {matching.length === 0 ? <EmptyState title="No products here" body="Try another filter." /> : <ProductsTable products={visible} extras={extras} onOpen={(id) => router.push(`/seller/products/${id}`)} />}
+          {matching.length === 0 ? <EmptyState title="No products here" body="Try another filter." /> : <ProductsTable products={visible} onOpen={(id) => router.push(`/seller/products/${id}`)} />}
           {matching.length > shown && <Button variant="outline" onClick={() => setShown((n) => n + PAGE)}>Show more</Button>}
           {data.next_cursor && <p className="text-sm text-muted">Only your {data.items.length} newest products are listed here.</p>}
         </>
@@ -334,6 +315,7 @@ export function EditProductView({ id }: { id: string }) {
           busy={busy !== null}
           onSave={save}
           onRemovePhoto={(imageId) => void run("photo", async () => setData(await removePicture(id, imageId)), "Photo removed")}
+          onMovePhoto={(from, to) => void run("photo", async () => setData(await orderPictures(id, move(product.images.map((i) => i.id), from, to))), "Photo order saved")}
         />
       )}
       <Variants product={product} onSaved={(next) => setData(next)} />

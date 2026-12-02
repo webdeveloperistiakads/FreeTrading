@@ -53,6 +53,8 @@ class ShipmentOut(BaseModel):
     picked_at: datetime | None
     delivered_at: datetime | None
     has_label: bool
+    # The courier's public page for this parcel, when it has one that needs only the code.
+    tracking_url: str | None = None
 
 
 class LabelLinkOut(BaseModel):

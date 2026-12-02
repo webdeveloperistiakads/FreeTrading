@@ -27,34 +27,49 @@ which are **switched off**.
 
 ## Seller Center redesign
 
-The Seller Center is now designed and rebuilt: a new menu, Dashboard, Orders with a side panel,
-Products with a new product form, Payouts and Returns. Every older page is still there at the same
-address. Only the website changed, not the system behind it or the database.
+The Seller Center is designed, rebuilt and now **checked against the real system** (2 December): a
+real shop with a seller, 8 products, orders in every status, a payout and a return, walked in a real
+browser. Pictures of every screen at 1280 and 360 wide, light and dark: [seller-center/real](seller-center/real/).
+The earlier pictures made with made-up answers are in [seller-center](seller-center/).
 
-- **The design file was not on this computer**, so the screens follow the written description. Their
-  look has not been compared with the design. Please compare before launch.
-- Checked with made-up answers in place of the real system: 23 views at four screen widths, light and
-  dark. **Not yet tried with the real system.** Pictures: [seller-center](seller-center/).
+- **The design file was not on this computer**, so the screens follow the written description and
+  were compared with the first pictures instead. Please compare with the design before launch.
+- The demo shop is made by `uv run python -m scripts.seed_seller_demo` (development only, after
+  `scripts.seed`). Sign in as the seller with phone 01711000001 and a one time code.
+- The real walk found 7 faults, all fixed: the dashboard listed every text message as it was sent; the
+  order search box cut its words; the phone number showed `+88•••••••••11`; a product with no stock said
+  "Low stock"; the return panel showed its title twice and the shop's own name instead of the customer;
+  money held until the return period ended was shown nowhere; saved photos could not be put in order.
+- Nothing here changes money rules, the ledger or the order flow. Every new answer only reads.
 
-### What the system does not yet give the Seller Center (gaps)
+### What the system gave the Seller Center since (filled gaps)
 
-| Screen | Missing | What the screen does now |
+| Screen | Was missing | Now |
 | --- | --- | --- |
-| Dashboard | Sales per day or week | Adds up each order of the last 7 days. Hidden above 100 orders |
-| Dashboard | Return rate | Return requests (rejected left out) for every 100 orders, last 30 days |
-| Orders | Search; status groups | Looks through the newest orders loaded (200 at first) |
-| Orders | Total of an order paid online; names and numbers of further items | Says "Paid online"; shows the first item and the total quantity |
-| Orders | A tracking link | Copies the tracking code, when the courier gave one |
-| Orders | A packing slip before the courier label exists | The browser prints one from the order |
-| Orders | A hidden phone number | The screen hides it; the system still sends the whole number |
-| Products | Category and code (SKU) in the list | Read product by product |
-| Products | Changing the order or cover of saved photos | Only new photos can be reordered |
-| Products | Commission rate per category | Uses the shop's own rate |
-| Payouts | Payout day, next payout date | Not shown. Only the minimum payout is |
-| Payouts | Statement PDF | Not shown |
-| Payouts | Total of money on the way | Adds up each open order. Only the count above 100 orders |
-| Payouts | Return number on a money movement | Shows the order number |
-| Returns | Customer name | Read from the order |
+| Dashboard | Sales per day | `/seller/stats` has the last 7 days, counted by the database |
+| Dashboard | Return rate | `/seller/returns/summary` counts them; no list is read |
+| Orders | Search; status groups | `/seller/orders` takes `q` and several `status` values |
+| Orders | Total of a prepaid order; further items | Each row has the customer's total and the number of product lines |
+| Orders | A tracking link | `shipment.tracking_url`, for Steadfast and RedX in live mode |
+| Orders | A hidden phone number | The system hides it too, except while the parcel is packed |
+| Products | Category and code in the list | In the list answer |
+| Products | Order of saved photos | `PUT /seller/products/{id}/images/order`; the first is the cover |
+| Payouts | Payout day, next payout date | In `/seller/balance`, from the weekly schedule setting |
+| Payouts | Money on the way | In `/seller/balance`, with the number of orders |
+| Returns | Customer name | In the list and in the detail |
+
+### What the system still does not give (and why)
+
+| Screen | Missing | Why | What the screen does |
+| --- | --- | --- | --- |
+| Orders | A packing slip before the courier label exists | Needs a printable PDF made by the system | The browser prints one from the order |
+| Orders | Tracking link for Pathao, "my own delivery", and in fake mode | Pathao's page also needs the receiver's phone; the others have no page | Copies the tracking code, when the courier gave one |
+| Products | Commission rate per category | Commission is set for each shop (or plan), not for each category: a money rule | Shows the shop's own rate |
+| Payouts | Statement PDF | No payout statement exists yet | Not shown |
+| Payouts | Return number on a money movement | The ledger knows the refund, not the return; the two modules would have to ask each other | Shows the order number |
+
+Backend tasks for these: payout statement (PDF per payout, made when it is paid); the return number
+written in the note of a refund entry; a commission rate per category if the owner wants one.
 
 ### Database work
 

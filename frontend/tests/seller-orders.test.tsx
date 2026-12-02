@@ -1,13 +1,15 @@
 import { renderToString } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { OrderDrawerBody, type OrderActions } from "@/components/seller/OrderDrawer";
 import { OrdersBody } from "@/components/seller/OrderViews";
-import { findOrders, progress, shownPhone } from "@/lib/seller/orders";
-import type { SellerOrderDetail } from "@/lib/api/seller";
+import { ORDER_FILTERS, progress, shownPhone } from "@/lib/seller/orders";
+import { api } from "@/lib/api/client";
+import { listSellerOrders, type SellerOrderDetail } from "@/lib/api/seller";
 import { order, orderDetail } from "./seller-fixtures";
 
 const none = () => undefined;
 const actions: OrderActions = { confirm: none, pack: none, cancel: none, book: none, slip: none, copy: none };
+const shippedWith = (shipment: Partial<NonNullable<SellerOrderDetail["shipment"]>>) => orderDetail({ status: "handed_to_courier", actions: [], courier_name: "steadfast", tracking_code: "SF-9", shipment: { courier: "steadfast", status: "booked", consignment_id: "C1", tracking_code: "SF-9", cod_amount_poisha: 0, cod_amount_display: "Tk 0", delivery_charge_poisha: 0, weight_grams: 300, error: null, booked_at: null, picked_at: null, delivered_at: null, has_label: true, tracking_url: null, ...shipment } });
 const clean = (page: string) => page.replaceAll("<!-- -->", "");
 const drawer = (o: SellerOrderDetail, failure: string | null = null) => clean(renderToString(<OrderDrawerBody order={o} busy={null} failure={failure} actions={actions} />));
 
@@ -18,11 +20,17 @@ const list = [
 ];
 
 describe("orders list", () => {
-  it("filters by pill and searches number or customer", () => {
-    expect(findOrders(list, "To pack", "").map((o) => o.number)).toEqual(["FT-101-A"]);
-    expect(findOrders(list, "Shipped", "").map((o) => o.number)).toEqual(["FT-102-A"]);
-    expect(findOrders(list, "All", "karim").map((o) => o.number)).toEqual(["FT-101-A"]);
-    expect(findOrders(list, "All", "102").map((o) => o.number)).toEqual(["FT-102-A"]);
+  it("asks the server for the pill's statuses and the words (the screen no longer filters what it has loaded)", async () => {
+    const get = vi.spyOn(api, "GET").mockResolvedValue({ data: { items: [], next_cursor: null }, error: undefined, response: new Response() } as never);
+    await listSellerOrders({ statuses: ORDER_FILTERS["To pack"], q: "karim", limit: 50 });
+    expect(get).toHaveBeenLastCalledWith("/api/v1/seller/orders", { params: { query: { status: ["confirmed", "packed"], q: "karim", cursor: undefined, limit: 50 } } });
+    await listSellerOrders();
+    expect(get).toHaveBeenLastCalledWith("/api/v1/seller/orders", { params: { query: { status: undefined, q: undefined, cursor: undefined, limit: 20 } } });
+    get.mockRestore();
+  });
+
+  it("has the four groups of the design, and All asks for none", () => {
+    expect(ORDER_FILTERS).toEqual({ All: null, New: ["pending"], "To pack": ["confirmed", "packed"], Shipped: ["handed_to_courier", "out_for_delivery"], Delivered: ["delivered"] });
   });
 
   it("shows pills, search and a labelled table", () => {
@@ -38,13 +46,19 @@ describe("orders list", () => {
 
   it("says when there is nothing, or nothing matches", () => {
     expect(renderToString(<OrdersBody orders={[]} filter="All" search="" onFilter={none} onSearch={none} onOpen={none} />)).toContain("No orders yet");
-    expect(renderToString(<OrdersBody orders={list} filter="Delivered" search="" onFilter={none} onSearch={none} onOpen={none} />)).toContain("No orders match");
+    // the server already filtered: an empty answer to a filter or a search is "no match"
+    expect(renderToString(<OrdersBody orders={[]} filter="Delivered" search="" onFilter={none} onSearch={none} onOpen={none} />)).toContain("No orders match");
+    expect(renderToString(<OrdersBody orders={[]} filter="All" search="zzz" onFilter={none} onSearch={none} onOpen={none} />)).toContain("No orders match");
   });
 });
 
 describe("order drawer", () => {
   it("masks the phone except while the parcel is handed to the courier", () => {
     expect(shownPhone("01712345678", "pending")).toBe("017••••••78");
+    // the API sends +880…: the mask follows the same shape, and a number the server hid is left as it came
+    expect(shownPhone("+8801711000011", "pending")).toBe("017••••••11");
+    expect(shownPhone("+88017•••••678", "confirmed")).toBe("+88017•••••678");
+    expect(shownPhone("+8801711000011", "packed")).toBe("01711000011");
     expect(drawer(orderDetail())).not.toContain("01712345678");
     expect(drawer(orderDetail({ status: "packed", actions: ["book_courier", "cancel"] }))).toContain("01712345678");
   });
@@ -69,6 +83,27 @@ describe("order drawer", () => {
   it("To pack: pack first, then book the courier pickup", () => {
     expect(drawer(orderDetail({ status: "confirmed", actions: ["pack", "cancel"] }))).toContain("Mark as packed");
     expect(drawer(orderDetail({ status: "packed", actions: ["book_courier", "cancel"] }))).toContain("Book courier pickup");
+  });
+
+  it("shows the customer's total, and the other products of the parcel", () => {
+    const page = clean(renderToString(<OrdersBody orders={[order({ item_lines: 3, item_count: 5, total_display: "Tk 3,060", paid_online: true, cod_amount_display: "Tk 0" })]} filter="All" search="" onFilter={none} onSearch={none} onOpen={none} />));
+    expect(page).toContain("Tk 3,060"); // a prepaid order shows what it came to, not only "Paid online"
+    expect(page).toContain("Paid online");
+    expect(page).toContain("and 2 more");
+    expect(page).toContain("Qty 5 in this order");
+    expect(clean(renderToString(<OrdersBody orders={[order()]} filter="All" search="" onFilter={none} onSearch={none} onOpen={none} />))).not.toContain(" more");
+  });
+
+  it("Shipped: copies the tracking link when the courier has a page for it, else only a code the API returned", () => {
+    const withLink = drawer(shippedWith({ tracking_url: "https://steadfast.com.bd/t/SF-9" }));
+    expect(withLink).toContain("Copy tracking link");
+    expect(withLink).not.toContain("Copy tracking code");
+    expect(withLink).toContain('href="https://steadfast.com.bd/t/SF-9"');
+    expect(withLink).toContain("Tracking code SF-9");
+    const codeOnly = drawer(shippedWith({ tracking_url: null }));
+    expect(codeOnly).toContain("Copy tracking code");
+    expect(codeOnly).not.toContain("Copy tracking link");
+    expect(codeOnly).not.toContain("Open the tracking page");
   });
 
   it("Shipped: copies only a tracking code the API returned", () => {

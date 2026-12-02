@@ -25,6 +25,7 @@ from app.core.db_limits import outside_wait
 from app.core.money import format_tk
 from app.integrations.couriers import CourierError, get_courier
 from app.integrations.couriers.base import Booking, CourierUpdate, Place, ShipmentRequest
+from app.integrations.couriers.tracking import tracking_url
 from app.integrations.pdf import get_pdf_renderer
 from app.integrations.storage import get_storage
 from app.modules.sellers.schemas import SellerContext
@@ -170,6 +171,7 @@ class ShipmentsService:
             picked_at=row.picked_at,
             delivered_at=row.delivered_at,
             has_label=row.tracking_code is not None,
+            tracking_url=tracking_url(row.courier, row.tracking_code),
         )
 
     async def summary(self, seller_id: uuid.UUID, number: str) -> ShipmentOut | None:

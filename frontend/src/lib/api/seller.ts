@@ -133,6 +133,9 @@ export const submitProduct = (id: string) => send(() => api.POST("/api/v1/seller
 export const addVariant = (id: string, body: VariantInput) => send(() => api.POST("/api/v1/seller/products/{product_id}/variants", { ...product(id), body }));
 export const changeVariant = (id: string, variantId: string, body: VariantChange) =>
   send(() => api.PATCH("/api/v1/seller/products/{product_id}/variants/{variant_id}", { params: { path: { product_id: id, variant_id: variantId } }, body }));
+/** Puts every picture of the product in this order; the first is the cover. */
+export const orderPictures = (id: string, imageIds: string[]) =>
+  send(() => api.PUT("/api/v1/seller/products/{product_id}/images/order", { ...product(id), body: { image_ids: imageIds } }));
 export const removePicture = (id: string, imageId: string) =>
   send(() => api.DELETE("/api/v1/seller/products/{product_id}/images/{image_id}", { params: { path: { product_id: id, image_id: imageId } } }));
 export const listInventory = (cursor?: string) => send(() => api.GET("/api/v1/seller/inventory", { params: { query: { cursor, limit: 30 } } }));
@@ -140,8 +143,9 @@ export const setStock = (variantId: string, stock: number, reason: "manual" | "r
   send(() => api.PATCH("/api/v1/seller/inventory/{variant_id}", { params: { path: { variant_id: variantId } }, body: { stock, reason } }));
 
 /* ---------------------------------------------------------------- orders */
-export const listSellerOrders = (status?: ParcelStatus, cursor?: string) =>
-  send(() => api.GET("/api/v1/seller/orders", { params: { query: { status, cursor, limit: 20 } } }));
+/** `statuses`: any of these (a group of the screen's pills); `q`: words in the order number or the customer's name. The server does both. */
+export const listSellerOrders = (opts: { statuses?: readonly ParcelStatus[]; q?: string; cursor?: string; limit?: number } = {}) =>
+  send(() => api.GET("/api/v1/seller/orders", { params: { query: { status: opts.statuses?.length ? [...opts.statuses] : undefined, q: opts.q || undefined, cursor: opts.cursor, limit: opts.limit ?? 20 } } }));
 const parcel = (number: string) => ({ params: { path: { number } } });
 export const fetchSellerOrder = (number: string) => send(() => api.GET("/api/v1/seller/orders/{number}", parcel(number)));
 export const confirmOrder = (number: string) => send(() => api.POST("/api/v1/seller/orders/{number}/confirm", parcel(number)));

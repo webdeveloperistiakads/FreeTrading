@@ -1,55 +1,37 @@
 "use client";
 
 import { useCallback } from "react";
-import { fetchBalance, fetchLedger, fetchPayouts, fetchSellerOrder, listPayoutAccounts, listSellerOrders, type Balance, type LedgerEntry, type Payout, type PayoutAccount, type Shop } from "@/lib/api/seller";
+import { fetchBalance, fetchLedger, fetchPayouts, listPayoutAccounts, type Balance, type LedgerEntry, type Payout, type PayoutAccount } from "@/lib/api/seller";
 import { Link } from "@/lib/view-transitions";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
-import { mapLimit, readPages, type Pages } from "@/lib/seller/fetch";
+import { readPages, type Pages } from "@/lib/seller/fetch";
 import { tk } from "@/lib/seller/format";
-import { movementName, NOT_DELIVERED, paidSoFar, PAYOUT_PILL, signed, WAY_DETAIL_LIMIT } from "@/lib/seller/money";
-import { allowed, useShop } from "./SellerShell";
+import { movementName, paidSoFar, PAYOUT_PILL, payoutDay, signed } from "@/lib/seller/money";
 import { PageHead, useAction, useLoad } from "./parts";
 import { ErrorState, Loading, Pill, Tile } from "./ui";
 
 export interface Payouts {
+  /** The server adds up the money: what can be paid, what is held, what is on its way, the schedule. */
   balance: Balance;
   /** The default account, else the first. Null when there is none. */
   account: PayoutAccount | null;
-  /** Orders not yet delivered. Null without access to orders. `poisha` is null when it cannot be added up. */
-  onTheWay: { count: number; more: boolean; poisha: number | null } | null;
   /** Null when there are too many payouts to add them all up. */
   paid: number | null;
   movements: Pages<LedgerEntry>;
   payouts: Pages<Payout>;
 }
 
-export async function loadPayouts(shop: Shop): Promise<Payouts> {
-  const orders = allowed(shop, "orders");
-  const [balance, accounts, movements, payouts, lists] = await Promise.all([
+export async function loadPayouts(): Promise<Payouts> {
+  const [balance, accounts, movements, payouts] = await Promise.all([
     fetchBalance(),
     listPayoutAccounts(),
     readPages((c) => fetchLedger(undefined, c), { maxPages: 1 }),
     readPages(fetchPayouts, { maxPages: 25 }),
-    orders ? Promise.all(NOT_DELIVERED.map((status) => readPages((c) => listSellerOrders(status, c)))) : null,
   ]);
-
-  let onTheWay: Payouts["onTheWay"] = null;
-  if (lists) {
-    const open = lists.flatMap((l) => l.items);
-    const more = lists.some((l) => l.next_cursor);
-    let poisha: number | null = null;
-    if (!more && open.length <= WAY_DETAIL_LIMIT) {
-      const details = await mapLimit(open, 5, (o) => fetchSellerOrder(o.number));
-      if (details.every((d) => d.earnings_poisha !== null)) poisha = details.reduce((sum, d) => sum + d.earnings_poisha!, 0);
-    }
-    onTheWay = { count: open.length, more, poisha };
-  }
-
   return {
     balance,
     account: accounts.find((a) => a.is_default) ?? accounts[0] ?? null,
-    onTheWay,
     paid: payouts.next_cursor ? null : paidSoFar(payouts.items),
     movements,
     payouts,
@@ -57,10 +39,11 @@ export async function loadPayouts(shop: Shop): Promise<Payouts> {
 }
 
 const ACCOUNT = { bkash: "bKash", nagad: "Nagad", bank: "Bank" } as const;
-const orderCount = (n: number, more: boolean) => `${n}${more ? "+" : ""} ${n === 1 && !more ? "order" : "orders"} not yet delivered`;
+const orderCount = (n: number) => `${n} ${n === 1 ? "order" : "orders"} not yet delivered`;
 
 export function PayoutsBody({ data, onMoreMovements, onMorePayouts, busy }: { data: Payouts; onMoreMovements: () => void; onMorePayouts: () => void; busy: string | null }) {
-  const { balance, account, onTheWay, paid, movements, payouts } = data;
+  const { balance, account, paid, movements, payouts } = data;
+  const next = balance.next_payout_date ? formatDate(balance.next_payout_date) : null;
   return (
     <>
       <div className="grid gap-3 md:grid-cols-3">
@@ -69,15 +52,20 @@ export function PayoutsBody({ data, onMoreMovements, onMorePayouts, busy }: { da
           dark
           label="Available to pay out"
           value={balance.available_display}
-          note={account ? <>To {ACCOUNT[account.type]} {account.account_number_masked}{account.verified ? "" : " (not verified yet)"}</> : <>No payout account yet</>}
+          note={
+            <>
+              {account ? <>To {ACCOUNT[account.type]} {account.account_number_masked}{account.verified ? "" : " (not verified yet)"}</> : <>No payout account yet</>}
+              {next && <span className="block">Next payout {next}</span>}
+              {balance.pending_poisha > 0 && <span className="block">{balance.pending_display} more when the return period ends</span>}
+            </>
+          }
         />
-        {onTheWay && (
-          <Tile name="on-the-way" label="On the way" value={onTheWay.poisha !== null ? tk(onTheWay.poisha) : onTheWay.count} note={onTheWay.poisha !== null ? `${orderCount(onTheWay.count, onTheWay.more)}, after commission` : orderCount(onTheWay.count, onTheWay.more)} />
-        )}
+        <Tile name="on-the-way" label="On the way" value={balance.on_the_way_display} note={`${orderCount(balance.on_the_way_orders)}, after commission`} />
         {paid !== null && <Tile name="paid" label="Paid so far" value={tk(paid)} note="All payouts that reached you" />}
       </div>
       <p className="text-sm text-muted">
         Minimum payout: <b className="text-ink">{balance.minimum_payout_display}</b>.{" "}
+        {balance.payout_weekday && <>Payouts are made every {payoutDay(balance.payout_weekday)}.{" "}</>}
         <Link href="/seller/payout-accounts" className="au-link sc-link">{account ? "Manage payout accounts" : "Add a payout account"}</Link>
       </p>
       {balance.available_poisha < 0 && <p role="status" className="rounded-card border border-danger/30 bg-danger-soft p-4 text-sm text-danger">Your balance is below zero, usually after a refund. The next payout happens once new sales cover it.</p>}
@@ -130,8 +118,7 @@ export function PayoutsBody({ data, onMoreMovements, onMorePayouts, busy }: { da
 }
 
 export function PayoutsPage() {
-  const { shop } = useShop();
-  const load = useCallback(() => loadPayouts(shop), [shop]);
+  const load = useCallback(() => loadPayouts(), []);
   const { data, setData, error, reload } = useLoad(load);
   const { busy, run } = useAction();
   return (

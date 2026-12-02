@@ -1158,6 +1158,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/seller/products/{product_id}/images/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put the pictures in order (the first is the cover) */
+        put: operations["order_images_api_v1_seller_products__product_id__images_order_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/seller/products/{product_id}/images/{image_id}": {
         parameters: {
             query?: never;
@@ -1783,6 +1800,23 @@ export interface paths {
         };
         /** Returns of my shop */
         get: operations["seller_list_api_v1_seller_returns_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/returns/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Waiting for a decision, and the last 30 days */
+        get: operations["seller_summary_api_v1_seller_returns_summary_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4144,6 +4178,28 @@ export interface components {
             minimum_payout_poisha: number;
             /** Minimum Payout Display */
             minimum_payout_display: string;
+            /**
+             * On The Way Poisha
+             * @default 0
+             */
+            on_the_way_poisha: number;
+            /**
+             * On The Way Display
+             * @default Tk 0
+             */
+            on_the_way_display: string;
+            /**
+             * On The Way Orders
+             * @default 0
+             */
+            on_the_way_orders: number;
+            /**
+             * Payout Weekday
+             * @default
+             */
+            payout_weekday: string;
+            /** Next Payout Date */
+            next_payout_date?: string | null;
         };
         /** BannerAdminOut */
         BannerAdminOut: {
@@ -4846,6 +4902,24 @@ export interface components {
             /** Next Cursor */
             next_cursor?: string | null;
         };
+        /**
+         * DayFigures
+         * @description One Dhaka day of the last seven (oldest first, today last): parcels placed that day, cancelled
+         *     ones left out, and their goods value after discount.
+         */
+        DayFigures: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Orders */
+            orders: number;
+            /** Sales Poisha */
+            sales_poisha: number | null;
+            /** Sales Display */
+            sales_display: string | null;
+        };
         /** DeliveryEstimate */
         DeliveryEstimate: {
             /** Fee Poisha */
@@ -5113,6 +5187,14 @@ export interface components {
              * @constant
              */
             status: "processing";
+        };
+        /**
+         * ImageOrderIn
+         * @description Every picture of the product, in the order wanted. The first one is the cover.
+         */
+        ImageOrderIn: {
+            /** Image Ids */
+            image_ids: string[];
         };
         /** ImageOut */
         ImageOut: {
@@ -6689,6 +6771,11 @@ export interface components {
             order_number: string;
             /** Seller Order Number */
             seller_order_number: string;
+            /**
+             * Customer Name
+             * @default
+             */
+            customer_name: string;
             /** Shop Name */
             shop_name: string;
             /**
@@ -6826,6 +6913,11 @@ export interface components {
             order_number: string;
             /** Seller Order Number */
             seller_order_number: string;
+            /**
+             * Customer Name
+             * @default
+             */
+            customer_name: string;
             /** Shop Name */
             shop_name: string;
             /**
@@ -6875,6 +6967,16 @@ export interface components {
             received_at: string | null;
             /** Photo Count */
             photo_count: number;
+        };
+        /**
+         * ReturnSummary
+         * @description What the shop's dashboard needs about returns.
+         */
+        ReturnSummary: {
+            /** Waiting For Decision */
+            waiting_for_decision: number;
+            /** Last 30 Days */
+            last_30_days: number;
         };
         /** ReturnableItem */
         ReturnableItem: {
@@ -7361,6 +7463,21 @@ export interface components {
              * @default false
              */
             paid_online: boolean;
+            /**
+             * Total Poisha
+             * @default 0
+             */
+            total_poisha: number;
+            /**
+             * Total Display
+             * @default
+             */
+            total_display: string;
+            /**
+             * Item Lines
+             * @default 1
+             */
+            item_lines: number;
         };
         /** SellerProductIn */
         SellerProductIn: {
@@ -7416,6 +7533,13 @@ export interface components {
             /** Slug */
             slug: string;
             /**
+             * Category Name
+             * @default
+             */
+            category_name: string;
+            /** Sku */
+            sku?: string | null;
+            /**
              * Status
              * @enum {string}
              */
@@ -7442,8 +7566,6 @@ export interface components {
              * Format: uuid
              */
             category_id: string;
-            /** Category Name */
-            category_name: string;
             /** Brand Id */
             brand_id: string | null;
             /** Description */
@@ -7476,6 +7598,13 @@ export interface components {
             name: string;
             /** Slug */
             slug: string;
+            /**
+             * Category Name
+             * @default
+             */
+            category_name: string;
+            /** Sku */
+            sku?: string | null;
             /**
              * Status
              * @enum {string}
@@ -7524,6 +7653,11 @@ export interface components {
         SellerStats: {
             today: components["schemas"]["SalesFigures"];
             last_30_days: components["schemas"]["SalesFigures"];
+            /**
+             * Last 7 Days
+             * @default []
+             */
+            last_7_days: components["schemas"]["DayFigures"][];
             /** Pending To Confirm */
             pending_to_confirm: number;
             /** Low Stock Count */
@@ -7699,6 +7833,8 @@ export interface components {
             delivered_at: string | null;
             /** Has Label */
             has_label: boolean;
+            /** Tracking Url */
+            tracking_url?: string | null;
         };
         /** ShopOut */
         ShopOut: {
@@ -16300,6 +16436,104 @@ export interface operations {
             };
         };
     };
+    order_images_api_v1_seller_products__product_id__images_order_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImageOrderIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerProductOut"];
+                };
+            };
+            /** @description Bad input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict (duplicate or wrong state) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Rate limited (see Retry-After) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unknown error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     remove_image_api_v1_seller_products__product_id__images__image_id__delete: {
         parameters: {
             query?: never;
@@ -16683,7 +16917,10 @@ export interface operations {
     list_orders_api_v1_seller_orders_get: {
         parameters: {
             query?: {
-                status?: ("pending" | "confirmed" | "packed" | "handed_to_courier" | "out_for_delivery" | "delivered" | "cancelled" | "delivery_failed" | "returned_to_seller") | null;
+                /** @description One or more statuses, for example status=confirmed&status=packed. */
+                status?: ("pending" | "confirmed" | "packed" | "handed_to_courier" | "out_for_delivery" | "delivered" | "cancelled" | "delivery_failed" | "returned_to_seller")[] | null;
+                /** @description Words in the order number or the customer's name. */
+                q?: string | null;
                 cursor?: string | null;
                 limit?: number;
             };
@@ -20143,6 +20380,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CursorPage_ReturnOut_"];
+                };
+            };
+            /** @description Bad input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict (duplicate or wrong state) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Rate limited (see Retry-After) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unknown error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    seller_summary_api_v1_seller_returns_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnSummary"];
                 };
             };
             /** @description Bad input */

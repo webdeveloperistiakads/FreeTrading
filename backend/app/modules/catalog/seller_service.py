@@ -21,6 +21,7 @@ from app.modules.catalog.exceptions import (
     CategoryNotFound,
     DuplicateSku,
     ImageNotFound,
+    ImageOrderMismatch,
     LastVariant,
     ProductNotFound,
     TooMany,
@@ -116,7 +117,10 @@ class SellerCatalogService:
 
     @staticmethod
     def _summary(
-        product: Product, variants: list[ProductVariant], images: list[ProductImage]
+        product: Product,
+        variants: list[ProductVariant],
+        images: list[ProductImage],
+        category_name: str = "",
     ) -> dict[str, Any]:
         live = [v for v in variants if v.is_active]
         first = next((i for i in images if i.variant_id is None), None)
@@ -124,6 +128,8 @@ class SellerCatalogService:
             "id": product.id,
             "name": product.name,
             "slug": product.slug,
+            "category_name": category_name,
+            "sku": (live or variants)[0].sku if (live or variants) else None,
             "status": product.status,
             "rejection_reason": product.rejection_reason,
             "price_poisha": product.min_price_poisha,
@@ -144,12 +150,16 @@ class SellerCatalogService:
         ids = [p.id for p in page]
         variants = await self.repo.variants_for(ids, only_active=False)
         images = await self.repo.images_for(ids)
+        names = {
+            c.id: c.name for c in await self.repo.categories_by_ids([p.category_id for p in page])
+        }
         items = [
             SellerProductSummary(
                 **self._summary(
                     p,
                     [v for v in variants if v.product_id == p.id],
                     [i for i in images if i.product_id == p.id],
+                    names.get(p.category_id, ""),
                 )
             )
             for p in page
@@ -169,9 +179,8 @@ class SellerCatalogService:
         images = await self.repo.images_for([product.id])
         category = await self.repo.categories_by_ids([product.category_id])
         return SellerProductOut(
-            **self._summary(product, variants, images),
+            **self._summary(product, variants, images, category[0].name if category else ""),
             category_id=product.category_id,
-            category_name=category[0].name if category else "",
             brand_id=product.brand_id,
             description=product.description,
             is_medicine=product.is_medicine,
@@ -383,6 +392,22 @@ class SellerCatalogService:
         if image is None:
             raise ImageNotFound
         await self.repo.session.delete(image)
+        await self.repo.session.flush()
+        await self.catalog.product_changed(product.id)
+        return await self.get_product(context, product_id)
+
+    async def order_images(
+        self, context: SellerContext, product_id: uuid.UUID, image_ids: list[uuid.UUID]
+    ) -> SellerProductOut:
+        """Put the pictures in the order given: the first is the cover (what the shop window shows)."""
+        require_permission(context, "products")
+        product = await self._own(context, product_id)
+        images = await self.repo.images_for([product.id])
+        if sorted(image_ids) != sorted(i.id for i in images):
+            raise ImageOrderMismatch
+        by_id = {i.id: i for i in images}
+        for place, image_id in enumerate(image_ids):
+            by_id[image_id].sort_order = place
         await self.repo.session.flush()
         await self.catalog.product_changed(product.id)
         return await self.get_product(context, product_id)

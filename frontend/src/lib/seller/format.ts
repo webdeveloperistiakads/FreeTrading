@@ -15,6 +15,18 @@ export const dhakaDay = (moment: string | Date): string =>
 export const dayName = (day: string, style: "short" | "long" = "short"): string =>
   new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: style }).format(new Date(`${day}T00:00:00Z`));
 
+/** A text message the shop got, as a short line: no sender, no web address. "Freya Trading: new order X. Confirm it at https://..." -> "New order X." */
+export function tidyMessage(text: string): string {
+  const plain = text
+    .replace(/^Freya Trading:\s*/i, "")
+    .replace(/\s*(?:Confirm|Open) it at\s*https?:\/\/\S+/gi, "")
+    .replace(/:\s*https?:\/\/\S+/gi, ".")
+    .replace(/\s*https?:\/\/\S+/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return plain.charAt(0).toUpperCase() + plain.slice(1);
+}
+
 export function greeting(now: Date): string {
   const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", hourCycle: "h23" }).format(now));
   return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";

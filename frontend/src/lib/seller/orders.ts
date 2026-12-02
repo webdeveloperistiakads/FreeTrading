@@ -1,5 +1,5 @@
 /** How a parcel of the API is shown on the Orders screens. */
-import type { Courier, ParcelStatus, SellerOrderDetail, SellerOrderRow } from "@/lib/api/seller";
+import type { Courier, ParcelStatus, SellerOrderDetail } from "@/lib/api/seller";
 
 export type Tone = "neutral" | "warning" | "success" | "danger" | "brand";
 
@@ -24,15 +24,6 @@ export const ORDER_FILTERS = {
 } as const satisfies Record<string, readonly ParcelStatus[] | null>;
 export type OrderFilter = keyof typeof ORDER_FILTERS;
 
-/** The filter pill, then the search words against the order number and the customer's name. */
-export function findOrders(orders: SellerOrderRow[], filter: OrderFilter, search: string): SellerOrderRow[] {
-  const statuses: readonly ParcelStatus[] | null = ORDER_FILTERS[filter];
-  const words = search.trim().toLowerCase();
-  return orders.filter(
-    (o) => (!statuses || statuses.includes(o.status)) && (!words || o.number.toLowerCase().includes(words) || o.customer_name.toLowerCase().includes(words)),
-  );
-}
-
 export const COURIERS: { value: Courier; label: string }[] = [
   { value: "pathao", label: "Pathao" },
   { value: "steadfast", label: "Steadfast" },
@@ -41,10 +32,12 @@ export const COURIERS: { value: Courier; label: string }[] = [
 ];
 export const courierLabel = (value: string) => COURIERS.find((c) => c.value === value)?.label ?? value;
 
-/** 01712345678 -> "017••••••78". The whole number is only for the courier handover (a packed parcel). */
+/** +8801712345678 or 01712345678 -> "017••••••78". The whole number is only for the courier handover (a packed parcel). A number the server already hid is shown as it came. */
 export function shownPhone(phone: string, status: ParcelStatus): string {
-  if (status === "packed") return phone;
-  return phone.length > 5 ? `${phone.slice(0, 3)}${"•".repeat(phone.length - 5)}${phone.slice(-2)}` : "•••••";
+  if (phone.includes("•")) return phone;
+  const national = phone.replace(/^\+?880/, "0");
+  if (status === "packed") return national;
+  return national.length > 5 ? `${national.slice(0, 3)}${"•".repeat(national.length - 5)}${national.slice(-2)}` : "•••••";
 }
 
 export interface Step {

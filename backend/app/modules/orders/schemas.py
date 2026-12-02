@@ -309,6 +309,11 @@ class SellerOrderSummary(BaseModel):
     cod_amount_display: str
     # paid online: the rider collects nothing
     paid_online: bool = False
+    # What the customer pays for this parcel (goods, discount and delivery), however they pay.
+    total_poisha: int = 0
+    total_display: str = ""
+    # Different products in the parcel; item_count is the quantity of everything.
+    item_lines: int = 1
 
 
 class SellerOrderDetail(BaseModel):
@@ -356,9 +361,21 @@ class SalesFigures(BaseModel):
     average_order_display: str | None
 
 
+class DayFigures(BaseModel):
+    """One Dhaka day of the last seven (oldest first, today last): parcels placed that day, cancelled
+    ones left out, and their goods value after discount."""
+
+    day: date
+    orders: int
+    # None for staff without the money permission.
+    sales_poisha: int | None
+    sales_display: str | None
+
+
 class SellerStats(BaseModel):
     today: SalesFigures
     last_30_days: SalesFigures
+    last_7_days: list[DayFigures] = []
     pending_to_confirm: int
     low_stock_count: int
 
@@ -394,6 +411,8 @@ class RefundItem(BaseModel):
 
 
 class ItemLabel(BaseModel):
+    # Who the order was for (the name on its delivery address).
+    customer_name: str = ""
     order_number: str
     seller_order_number: str
     seller_id: uuid.UUID

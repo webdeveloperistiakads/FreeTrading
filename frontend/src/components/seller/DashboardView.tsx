@@ -2,16 +2,15 @@
 
 import { useCallback } from "react";
 import { ArrowRight, ArrowUUpLeft, CheckCircle, Package, Tray, Truck, type Icon } from "@phosphor-icons/react";
-import { fetchBalance, fetchSellerNotifications, fetchSellerOrder, fetchSellerStats, listProducts, listSellerOrders, type SellerNotification, type SellerOrderRow, type Shop } from "@/lib/api/seller";
-import { fetchShopReturns } from "@/lib/api/returns";
+import { fetchBalance, fetchSellerNotifications, fetchSellerStats, listProducts, listSellerOrders, type SellerNotification, type SellerOrderRow, type Shop } from "@/lib/api/seller";
+import { fetchReturnSummary } from "@/lib/api/returns";
 import { useFirstName } from "@/lib/auth/useFirstName";
 import { Link } from "@/lib/view-transitions";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/primitives";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { olderThan, returnRate, salesByDay, weekOrders, WEEK_DETAIL_LIMIT, type DaySales } from "@/lib/seller/dashboard";
-import { mapLimit, readPages } from "@/lib/seller/fetch";
-import { dayName, greeting, tk } from "@/lib/seller/format";
+import { returnRate, salesByDay, weekOrders, type DaySales } from "@/lib/seller/dashboard";
+import { dayName, greeting, tidyMessage, tk } from "@/lib/seller/format";
 import { ORDER_PILL } from "@/lib/seller/orders";
 import { allowed, useShop } from "./SellerShell";
 import { Card, PageHead, useLoad } from "./parts";
@@ -33,43 +32,33 @@ export interface Dashboard {
   messages: SellerNotification[];
 }
 
-/** Reads the existing Seller Center calls this member may use. */
-export async function loadDashboard(shop: Shop, now = new Date()): Promise<Dashboard> {
+/** Reads the Seller Center calls this member may use. The server adds up the week, the return counts and the money. */
+export async function loadDashboard(shop: Shop): Promise<Dashboard> {
   const orders = allowed(shop, "orders");
   const money = allowed(shop, "money");
   const products = allowed(shop, "products");
-  const before7 = olderThan(7, now);
-  const before30 = olderThan(30, now);
 
-  const [stats, balance, recent, packed, returns, waiting, firstProducts, messages] = await Promise.all([
-
+  const [stats, balance, latest, packed, returns, firstProducts, messages] = await Promise.all([
     fetchSellerStats(),
     money ? fetchBalance() : null,
-    orders ? readPages((c) => listSellerOrders(undefined, c), { maxPages: 15, enough: (page) => page.some((o) => before7(o.placed_at)) }) : null,
-    orders ? readPages((c) => listSellerOrders("packed", c)) : null,
-    orders ? readPages((c) => fetchShopReturns(undefined, c), { maxPages: 15, enough: (page) => page.some((r) => before30(r.created_at)) }) : null,
-    orders ? readPages((c) => fetchShopReturns("requested", c)) : null,
+    orders ? listSellerOrders({ limit: 4 }) : null,
+    orders ? listSellerOrders({ statuses: ["packed"] }) : null,
+    orders ? fetchReturnSummary() : null,
     products ? listProducts() : null,
     fetchSellerNotifications(),
   ]);
 
-  // A list is complete for a span when it ended, or reached something older than the span.
-  const weekRead = recent !== null && (!recent.next_cursor || recent.items.some((o) => before7(o.placed_at)));
-  const thisWeek = weekRead ? weekOrders(recent.items, now) : null;
-  const week = money && thisWeek && thisWeek.length <= WEEK_DETAIL_LIMIT ? salesByDay(await mapLimit(thisWeek, 5, (o) => fetchSellerOrder(o.number)), now) : null;
-  const returnsRead = returns !== null && (!returns.next_cursor || returns.items.some((r) => before30(r.created_at)));
-
   return {
-    isNew: (firstProducts === null || firstProducts.items.length === 0) && (recent === null || recent.items.length === 0) && stats.last_30_days.orders === 0,
+    isNew: (firstProducts === null || firstProducts.items.length === 0) && (latest === null || latest.items.length === 0) && stats.last_30_days.orders === 0,
     available: balance?.available_display ?? null,
-    week,
-    weekOrders: thisWeek?.length ?? null,
-    returnRate: returnsRead ? returnRate(returns.items, stats.last_30_days.orders, now) : null,
+    week: orders && money ? salesByDay(stats.last_7_days) : null,
+    weekOrders: orders ? weekOrders(stats.last_7_days) : null,
+    returnRate: returns ? returnRate(returns.last_30_days, stats.last_30_days.orders) : null,
     newOrders: orders ? stats.pending_to_confirm : null,
     readyForCourier: packed && !packed.next_cursor ? packed.items.length : null,
     lowStock: products ? stats.low_stock_count : null,
-    returnsWaiting: waiting && !waiting.next_cursor ? waiting.items.length : null,
-    latest: recent ? recent.items.slice(0, 4) : null,
+    returnsWaiting: returns?.waiting_for_decision ?? null,
+    latest: latest ? latest.items : null,
     messages,
   };
 }
@@ -125,13 +114,16 @@ function Attention({ data }: { data: Dashboard }) {
   );
 }
 
+/** The newest few: the list is a reminder, not the whole inbox. */
+const MESSAGES_SHOWN = 5;
+
 function Messages({ list }: { list: SellerNotification[] }) {
   if (list.length === 0) return null;
   return (
     <Card title="Messages">
       <ul className="divide-y divide-line">
-        {list.map((n) => (
-          <li key={n.id} className="flex flex-wrap justify-between gap-2 py-2.5 text-sm"><span className="min-w-0 flex-1">{n.text}</span><span className="text-xs text-muted">{formatDate(n.created_at)}</span></li>
+        {list.slice(0, MESSAGES_SHOWN).map((n) => (
+          <li key={n.id} className="flex flex-wrap justify-between gap-2 py-2.5 text-sm"><span className="min-w-0 flex-1">{tidyMessage(n.text)}</span><span className="text-xs text-muted">{formatDate(n.created_at)}</span></li>
         ))}
       </ul>
     </Card>

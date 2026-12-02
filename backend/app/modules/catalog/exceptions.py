@@ -77,6 +77,15 @@ class ImageNotFound(CatalogError):
         super().__init__("image_not_found", "That picture does not exist.", 404)
 
 
+class ImageOrderMismatch(CatalogError):
+    def __init__(self) -> None:
+        super().__init__(
+            "image_order_mismatch",
+            "The list must hold every picture of the product once. Reload the product and try again.",
+            422,
+        )
+
+
 class LastVariant(CatalogError):
     def __init__(self) -> None:
         super().__init__("last_variant", "A product needs at least one variant on sale.", 409)

@@ -8,6 +8,7 @@ from typing import Any
 from celery.schedules import crontab
 
 from app.core.config import get_settings
+from app.core.payout_schedule import PAYOUT_HOUR
 
 beat_schedule: dict[str, Any] = {
     "cleanup-idempotency-keys": {
@@ -29,7 +30,9 @@ beat_schedule: dict[str, Any] = {
     # 10:00 on PAYOUT_WEEKDAY in the app's time zone (Asia/Dhaka)
     "weekly-payouts": {
         "task": "payouts.run_weekly",
-        "schedule": crontab(day_of_week=get_settings().PAYOUT_WEEKDAY[:3], hour=10, minute=0),
+        "schedule": crontab(
+            day_of_week=get_settings().PAYOUT_WEEKDAY[:3], hour=PAYOUT_HOUR, minute=0
+        ),
     },
     "shop-stats": {"task": "sellers.refresh_stats", "schedule": crontab(minute="*/10")},
     "pharmacy-daily": {"task": "pharmacy.daily", "schedule": crontab(hour=1, minute=30)},
