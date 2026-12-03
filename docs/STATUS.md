@@ -81,6 +81,20 @@ The earlier pictures made with made-up answers are in [seller-center](seller-cen
 The new PDFs were tried with the Chrome engine of the development computer only. Check them once on
 the server, which uses another PDF engine, after your company details are filled in.
 
+### Admin panel: phase 1 of 7 (roles, permissions, owner)
+
+- Six staff roles (owner, co-admin, operations, finance, support, pharmacist), with the permissions of
+  the design's screen list. Every admin address of the system checks one permission.
+- There is exactly one owner once there is one, and the database refuses to lose them. **The
+  development computer has no owner yet** (all staff accounts there are switched off): run
+  `uv run python -m scripts.create_dev_admin`, and that account becomes the owner.
+- The audit log now keeps who by name, the reason, the browser and system, and a coded form of the
+  internet address instead of the address itself. The running system cannot change or delete it.
+- Two-factor sign in is only marked as "to be set up"; phase 2 builds it. The admin pages themselves
+  are unchanged, so a co-admin still sees menu items that now answer "no permission".
+- Lists of who may do what: [before](admin/endpoint-permissions-before.md) and
+  [after](admin/endpoint-permissions-after.md).
+
 ### Commission and pricing
 
 - Every new order is charged 10 % on the price of the shop's goods, not on the delivery fee.
