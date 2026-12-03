@@ -5,12 +5,14 @@ Staff need the "money" permission; only the owner changes the plan.
 Phase: 6
 """
 
+import uuid
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Response
 
 from app.api.deps import SellerCtx
+from app.api.downloads import pdf_download
 from app.core.pagination import CursorPage
 from app.core.rate_limit import limit as rate_limit
 from app.modules.ledger.dependencies import LedgerSvc
@@ -59,6 +61,18 @@ async def payouts(
     ctx: SellerCtx, service: LedgerSvc, cursor: str | None = None, limit: Limit = 20
 ) -> CursorPage[PayoutOut]:
     return await service.seller_payouts(ctx, cursor, limit)
+
+
+@router.get(
+    "/payouts/{payout_id}/statement",
+    response_class=Response,
+    responses={200: {"content": {"application/pdf": {}}}},
+    summary="The statement PDF of one of my payouts",
+)
+async def statement(payout_id: uuid.UUID, ctx: SellerCtx, service: LedgerSvc) -> Response:
+    await rate_limit(f"seller-statement:{ctx.seller_id}", 30, 10 * 60)
+    name, pdf = await service.seller_statement(ctx, payout_id)
+    return pdf_download(name, pdf)
 
 
 @router.post(

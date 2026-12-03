@@ -109,6 +109,9 @@ class ReturnsService:
         assert parcel is not None  # noqa: S101  (a foreign key)
         # the sale must be on the books before it can be taken back
         await self.ledger.record_delivery(row.seller_order_id)
+        request = None
+        if row.return_request_id is not None:
+            request = await self.repo.request_by_id(row.return_request_id)
         await self.ledger.record_refund(
             parcel.seller_id,
             row.seller_order_id,
@@ -116,6 +119,7 @@ class ReturnsService:
             row.amount_poisha,
             f"Refund on order {parcel.number}: {row.reason}",
             user_id,
+            request.number if request else None,
         )
 
     async def create(self, data: RefundIn, staff: Staff, key: str) -> RefundOut:

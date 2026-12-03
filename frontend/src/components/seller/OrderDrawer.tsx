@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { CheckCircle, Circle, Copy, Printer, WarningCircle } from "@phosphor-icons/react";
-import { bookCourier, cancelSellerOrder, confirmOrder, downloadLabel, packOrder, type Courier, type SellerOrderDetail } from "@/lib/api/seller";
+import { CheckCircle, Circle, Copy, Printer, Tag, WarningCircle } from "@phosphor-icons/react";
+import { bookCourier, cancelSellerOrder, confirmOrder, downloadLabel, downloadPackingSlip, packOrder, type Courier, type SellerOrderDetail } from "@/lib/api/seller";
+import { ApiError } from "@/lib/api/client";
 import { Button } from "@/components/ui/button";
 import { StatusChip } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/overlays";
@@ -33,6 +34,8 @@ export interface OrderActions {
   cancel: (reason: string) => void;
   book: (courier: Courier, note: string | null) => void;
   slip: () => void;
+  /** The courier label, once a courier has given a tracking code. */
+  label: () => void;
   /** The tracking page link, or when the courier has none, its code. */
   copy: (text: string, what: "link" | "code") => void;
 }
@@ -161,13 +164,14 @@ export function OrderDrawerBody({ order, busy, failure, actions }: { order: Sell
         {shipped && tracking && !link && <Button disabled={locked} onClick={() => actions.copy(tracking, "code")}><Copy size="1.125rem" aria-hidden="true" />Copy tracking code</Button>}
         {can("cancel") && !cancelling && <Button variant="outline" disabled={locked} onClick={() => setCancelling(true)}>Cannot fulfil</Button>}
         <Button variant="outline" loading={busy === "slip"} disabled={locked} onClick={actions.slip}><Printer size="1.125rem" aria-hidden="true" />Packing slip</Button>
+        {shipment?.has_label && order.status !== "cancelled" && <Button variant="outline" loading={busy === "label"} disabled={locked} onClick={actions.label}><Tag size="1.125rem" aria-hidden="true" />Courier label</Button>}
       </div>
       {shipped && !tracking && <p className="text-sm text-muted">The courier has not given a tracking code.</p>}
     </div>
   );
 }
 
-/** The sheet printed when the courier has not made a label yet. Only what the order says. */
+/** The sheet the browser prints when the server cannot make the PDF. Only what the order says. */
 function PackingSlip({ order }: { order: SellerOrderDetail }) {
   return createPortal(
     <div className="sc-slip">
@@ -182,6 +186,16 @@ function PackingSlip({ order }: { order: SellerOrderDetail }) {
     </div>,
     document.body,
   );
+}
+
+/** The server's packing slip PDF; the browser's own print view when the server has no PDF engine. */
+export async function packingSlip(number: string, print: () => void = printSlip): Promise<void> {
+  try {
+    await downloadPackingSlip(number);
+  } catch (e) {
+    if (!(e instanceof ApiError) || e.code !== "pdf_unavailable") throw e;
+    print();
+  }
 }
 
 function printSlip() {
@@ -252,10 +266,8 @@ function OrderContent({ number, load, onChanged }: DrawerProps & { number: strin
     pack: () => void act("pack", () => packOrder(number), "Marked as packed"),
     cancel: (reason) => void act("cancel", () => cancelSellerOrder(number, reason), "Order cancelled"),
     book: (courier, note) => void act("book", async () => { await bookCourier(number, { courier, note }); await read(); }, "Courier requested"),
-    slip: () => {
-      if (order?.shipment?.has_label && order.status !== "cancelled") void act("slip", () => downloadLabel(number));
-      else printSlip();
-    },
+    slip: () => void act("slip", () => packingSlip(number)),
+    label: () => void act("label", () => downloadLabel(number)),
     copy: (text, what) => void navigator.clipboard.writeText(text).then(() => push(what === "link" ? "Tracking link copied" : "Tracking code copied"), () => setFailure(`Copy did not work. The tracking ${what} is ${text}`)),
   };
 

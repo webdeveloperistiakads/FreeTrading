@@ -22,6 +22,7 @@ Entries are never changed. Every automatic entry has a "ref", so the same cause 
 """
 
 import logging
+import re
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
@@ -31,15 +32,21 @@ from sqlalchemy.exc import DBAPIError
 
 from app.core.company import get_company
 from app.core.config import get_settings
-from app.core.db_limits import BUSY_SQLSTATES, long_job
+from app.core.db_limits import BUSY_SQLSTATES, long_job, outside_wait
 from app.core.idempotency import with_idempotency_key
 from app.core.metrics import timed_payout_run
 from app.core.money import format_tk
 from app.core.pagination import CursorPage, decode_keyset, encode_keyset
 from app.core.payout_schedule import next_payout_date
+from app.integrations.pdf import get_pdf_renderer
 from app.modules.admin.schemas import Staff
 from app.modules.admin.service import AdminService
-from app.modules.ledger.exceptions import InvalidPayoutMove, PayoutNotFound, ZeroAdjustment
+from app.modules.ledger.exceptions import (
+    InvalidPayoutMove,
+    PayoutNotFound,
+    StatementUnavailable,
+    ZeroAdjustment,
+)
 from app.modules.ledger.models import Payout
 from app.modules.ledger.repository import LedgerRepository
 from app.modules.ledger.schemas import (
@@ -49,6 +56,13 @@ from app.modules.ledger.schemas import (
     PayoutOut,
     PayoutRunOut,
     SubscriptionOut,
+)
+from app.modules.ledger.statement import (
+    OrderLine,
+    OtherLine,
+    ReturnLine,
+    Statement,
+    statement_html,
 )
 from app.modules.orders.service import OrdersService, commission_for
 from app.modules.sellers.schemas import SellerContext, SubscriptionPeriod
@@ -66,6 +80,25 @@ logger = logging.getLogger("freya.ledger")
 
 # How far back the safety net looks for delivered parcels without ledger entries.
 RECONCILE_DAYS = 120
+
+
+def commission_back_note(order_number: str, return_number: str | None) -> str:
+    note = f"Commission returned on a refund of order {order_number}"
+    return f"{note}, return {return_number}" if return_number else note
+
+
+# The two notes the system writes itself for the refund of a return. Anything else, such as the
+# reason an admin typed, is not read as a return number.
+_RETURN_NOTES = {
+    "refund": re.compile(r"^Refund on order \S+: Return (FT-R-\d+)$"),
+    "commission": re.compile(r"^Commission returned on a refund of order \S+, return (FT-R-\d+)$"),
+}
+
+
+def return_number_of(kind: str, note: str | None) -> str | None:
+    pattern = _RETURN_NOTES.get(kind)
+    found = pattern.match(note) if pattern and note else None
+    return found.group(1) if found else None
 
 
 def _after(cursor: str | None) -> tuple[datetime, uuid.UUID] | None:
@@ -243,6 +276,7 @@ class LedgerService:
                 is_available=r.available_at <= now,
                 note=r.note,
                 order_number=numbers.get(r.seller_order_id),
+                return_number=return_number_of(r.type, r.note),
                 created_at=r.created_at,
             )
             for r in page
@@ -280,6 +314,95 @@ class LedgerService:
     ) -> CursorPage[PayoutOut]:
         require_permission(context, "money")
         return await self._payout_page(context.seller_id, None, cursor, limit, full=False)
+
+    # ------------------------------------------------------------------ payout statements
+    async def seller_statement(
+        self, context: SellerContext, payout_id: uuid.UUID
+    ) -> tuple[str, bytes]:
+        """(file name, PDF) of one of the shop's own payouts. Another shop's is "not found"."""
+        require_permission(context, "money")
+        payout = await self.repo.payout(payout_id)
+        if payout is None or payout.seller_id != context.seller_id:
+            raise PayoutNotFound
+        html = statement_html(await self.statement(payout))
+        await outside_wait(self.repo.session)  # the PDF engine
+        try:
+            pdf = await get_pdf_renderer().render(html)
+        except Exception as exc:
+            logger.exception("a payout statement could not be rendered")
+            raise StatementUnavailable from exc
+        return f"Freya-Statement-{payout.run_date.isoformat()}-{payout.id.hex[:8]}.pdf", pdf
+
+    async def statement(self, payout: Payout) -> Statement:
+        """What one payout was made of, read from the ledger. The ledger does not tie entries to
+        a payout, so this is what became payable since the payout before it:
+
+            left from before + orders + returns + other - kept back = the amount paid
+        """
+        entry = await self.repo.payout_entry(payout.seller_id, payout.id)
+        if entry is None:
+            raise StatementUnavailable
+        previous = await self.repo.payout_entry_before(entry)
+        rows = await self.repo.newly_payable(entry, previous)
+        carried = await self.repo.left_after(previous) if previous else 0
+        parcels = await self.orders.parcels_money(
+            list({r.seller_order_id for r in rows if r.seller_order_id})
+        )
+        orders: dict[uuid.UUID, OrderLine] = {}
+        returns: dict[str, ReturnLine] = {}
+        other: list[OtherLine] = []
+        for r in rows:
+            cause, _, source = (r.ref or "").partition(":")
+            parcel = parcels.get(r.seller_order_id) if r.seller_order_id else None
+            if parcel and cause in ("sale", "commission", "delivery", "cash_kept", "delivery_paid"):
+                line = orders.get(parcel.seller_order_id)
+                if line is None:
+                    line = orders[parcel.seller_order_id] = OrderLine(
+                        number=parcel.number,
+                        delivered_at=parcel.delivered_at,
+                        cash_collected_poisha=None
+                        if parcel.paid_online
+                        else parcel.cash_collected_poisha,
+                        commission_bps=parcel.commission_bps,
+                    )
+                if cause == "sale":
+                    line.goods_poisha += r.amount_poisha
+                elif cause == "commission":
+                    line.commission_poisha += r.amount_poisha
+                else:
+                    line.other_poisha += r.amount_poisha
+            elif parcel and cause in ("refund", "refund_commission"):
+                back = returns.get(source)
+                if back is None:
+                    back = returns[source] = ReturnLine(order_number=parcel.number, at=r.created_at)
+                back.return_number = back.return_number or return_number_of(r.type, r.note)
+                if cause == "refund":
+                    back.refund_poisha += r.amount_poisha
+                else:
+                    back.commission_back_poisha += r.amount_poisha
+            else:
+                other.append(OtherLine(r.created_at, r.note or r.type, r.amount_poisha))
+        shop = (await self.sellers.contacts([payout.seller_id]))[payout.seller_id].shop_name
+        paid = -entry.amount_poisha
+        starts = previous or (rows[0] if rows else entry)
+        return Statement(
+            shop_name=shop,
+            paid_on=payout.run_date,
+            period_from=starts.created_at,
+            first=previous is None,
+            status=payout.status,
+            reference=payout.reference,
+            method=payout.method,
+            account_name=payout.account["account_name"],
+            account_number=mask_account(str(payout.account["account_number"])),
+            orders=sorted(orders.values(), key=lambda o: o.number),
+            returns=list(returns.values()),
+            other=other,
+            carried_poisha=carried,
+            # money available that day but held against amounts still in the return period
+            kept_back_poisha=carried + sum(r.amount_poisha for r in rows) - paid,
+            total_poisha=paid,
+        )
 
     # ------------------------------------------------------------------ plans
     async def subscribe(self, context: SellerContext, plan_id: uuid.UUID) -> SubscriptionOut:
@@ -347,6 +470,7 @@ class LedgerService:
         amount_poisha: int,
         note: str,
         user_id: uuid.UUID,
+        return_number: str | None = None,
     ) -> None:
         """Take a paid refund from the shop, and give back the commission on that money: Freya
         keeps no commission on money returned to the customer."""
@@ -376,7 +500,7 @@ class LedgerService:
                 type="commission",
                 amount_poisha=back,
                 available_at=now,
-                note=f"Commission returned on a refund of order {parcel.number}",
+                note=commission_back_note(parcel.number, return_number),
                 created_by=user_id,
                 ref=f"refund_commission:{refund_id}",
             )
@@ -659,6 +783,7 @@ class LedgerService:
 
     async def _outs(self, payouts: list[Payout], *, full: bool) -> list[PayoutOut]:
         shops = await self.sellers.contacts([p.seller_id for p in payouts])
+        written = await self.repo.refs_present([f"payout:{p.id}" for p in payouts])
         out = []
         for p in payouts:
             number = str(p.account["account_number"])
@@ -681,6 +806,7 @@ class LedgerService:
                     created_at=p.created_at,
                     seller_id=p.seller_id,
                     shop_name=shops[p.seller_id].shop_name if p.seller_id in shops else "",
+                    has_statement=f"payout:{p.id}" in written,
                 )
             )
         return out

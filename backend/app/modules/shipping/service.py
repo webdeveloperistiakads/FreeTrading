@@ -14,6 +14,7 @@ The orders and catalog services are only named in type hints here: catalog impor
 fee rules from this file, so importing them for real would make a circle.
 """
 
+import logging
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
@@ -38,11 +39,12 @@ from app.modules.shipping.exceptions import (
     AlreadyBooked,
     LabelUnavailable,
     NotReadyToBook,
+    PackingSlipUnavailable,
     PickupAddressMissing,
     ShipmentNotFound,
     UnknownDeliveryZone,
 )
-from app.modules.shipping.labels import label_html
+from app.modules.shipping.labels import label_html, packing_slip_html
 from app.modules.shipping.models import OPEN_STATUSES, Shipment, ShipmentEvent
 from app.modules.shipping.repository import ShippingRepository
 from app.modules.shipping.schemas import (
@@ -55,6 +57,8 @@ from app.modules.shipping.schemas import (
 if TYPE_CHECKING:
     from app.modules.catalog.service import CatalogService
     from app.modules.orders.service import OrdersService
+
+logger = logging.getLogger("freya.shipping")
 
 STUCK_AFTER = timedelta(minutes=15)
 INSIDE_DHAKA = "inside_dhaka"
@@ -324,6 +328,21 @@ class ShipmentsService:
         row.status = "cancelled"
         await self.repo.flush()
         return True
+
+    # ------------------------------------------------------------------ packing slip
+    async def packing_slip(self, context: SellerContext, number: str) -> tuple[str, bytes]:
+        """(file name, PDF) of one of the shop's own orders, booked with a courier or not."""
+        order = await self.orders.seller_get(context, number)  # permission, 404 for others
+        shipment = await self.summary(context.seller_id, order.number)
+        shop = (await self.sellers.contacts([context.seller_id]))[context.seller_id].shop_name
+        html = packing_slip_html(shop, order, shipment)
+        await outside_wait(self.repo.session)  # the PDF engine
+        try:
+            pdf = await get_pdf_renderer().render(html)
+        except Exception as exc:
+            logger.exception("a packing slip could not be rendered")
+            raise PackingSlipUnavailable from exc
+        return f"Freya-Packing-slip-{order.number}.pdf", pdf
 
     # ------------------------------------------------------------------ label
     async def label_link(self, context: SellerContext, number: str) -> LabelLinkOut:

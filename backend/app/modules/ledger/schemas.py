@@ -29,6 +29,8 @@ class LedgerEntryOut(BaseModel):
     is_available: bool
     note: str | None
     order_number: str | None
+    # Set on the two entries of a refunded return (FT-R-...).
+    return_number: str | None = None
     created_at: datetime
 
 
@@ -71,6 +73,8 @@ class PayoutOut(BaseModel):
     created_at: datetime
     seller_id: uuid.UUID
     shop_name: str
+    # The shop can download a statement PDF of this payout.
+    has_statement: bool = False
 
 
 class PayoutRunOut(BaseModel):

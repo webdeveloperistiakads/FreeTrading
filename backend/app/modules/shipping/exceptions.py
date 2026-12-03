@@ -46,6 +46,13 @@ class LabelUnavailable(ShippingError):
         super().__init__("label_unavailable", message, 409)
 
 
+class PackingSlipUnavailable(ShippingError):
+    def __init__(self) -> None:
+        super().__init__(
+            "pdf_unavailable", "We could not make the packing slip just now. Try again.", 503
+        )
+
+
 class ShipmentNotFound(ShippingError):
     def __init__(self) -> None:
         super().__init__("shipment_not_found", "We do not know that parcel.", 404)

@@ -57,7 +57,7 @@ def phone_text(phone: str) -> str:
 
 
 @lru_cache
-def _fonts() -> dict[str, str]:
+def fonts() -> dict[str, str]:
     return {
         path.stem.replace("-", "_"): "data:font/woff;base64,"
         + base64.b64encode(path.read_bytes()).decode()
@@ -127,5 +127,5 @@ def invoice_html(
         money=money,
         bars=bars,
         bar_width=width,
-        fonts=_fonts(),
+        fonts=fonts(),
     )

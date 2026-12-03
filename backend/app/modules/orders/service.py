@@ -1188,6 +1188,14 @@ class OrdersService:
             return None
         order = await self.repo.get_by_id(parcel.order_id)
         assert order is not None  # noqa: S101
+        return self._money_of(parcel, order)
+
+    async def parcels_money(self, ids: list[uuid.UUID]) -> dict[uuid.UUID, ParcelMoney]:
+        found = await self.repo.parcels_with_orders(ids)
+        return {parcel.id: self._money_of(parcel, order) for parcel, order in found}
+
+    @staticmethod
+    def _money_of(parcel: SellerOrder, order: Order) -> ParcelMoney:
         return ParcelMoney(
             paid_online=prepaid(order),
             delivery_fee_poisha=parcel.delivery_fee_poisha,

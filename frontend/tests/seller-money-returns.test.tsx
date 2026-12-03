@@ -12,8 +12,8 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({}), usePathname: () => "/
 vi.mock("@/lib/view-transitions", () => ({ Link: (props: React.ComponentProps<"a">) => <a {...props} /> }));
 
 const clean = (page: string) => page.replaceAll("<!-- -->", "");
-const entry = (over: Partial<LedgerEntry>): LedgerEntry => ({ id: "e1", type: "sale", amount_poisha: 125_000, amount_display: "Tk 1,250", balance_after_poisha: 125_000, balance_after_display: "Tk 1,250", available_at: "2026-12-05T00:00:00Z", is_available: false, note: null, order_number: "FT-100-A", created_at: "2026-11-28T00:00:00Z", ...over });
-const payout = (over: Partial<Payout>): Payout => ({ id: "p1", amount_poisha: 200_000, amount_display: "Tk 2,000", method: "bkash", account_name: "Glow", account_number: "••••5678", bank_name: null, branch: null, routing_number: null, status: "paid", reference: "TRX1", failure_reason: null, run_date: "2026-11-22", paid_at: null, created_at: "2026-11-22T00:00:00Z", seller_id: "s", shop_name: "Glow Mart", ...over });
+const entry = (over: Partial<LedgerEntry>): LedgerEntry => ({ id: "e1", type: "sale", amount_poisha: 125_000, amount_display: "Tk 1,250", balance_after_poisha: 125_000, balance_after_display: "Tk 1,250", available_at: "2026-12-05T00:00:00Z", is_available: false, note: null, order_number: "FT-100-A", return_number: null, created_at: "2026-11-28T00:00:00Z", ...over });
+const payout = (over: Partial<Payout>): Payout => ({ id: "p1", amount_poisha: 200_000, amount_display: "Tk 2,000", method: "bkash", account_name: "Glow", account_number: "••••5678", bank_name: null, branch: null, routing_number: null, status: "paid", reference: "TRX1", failure_reason: null, run_date: "2026-11-22", paid_at: null, created_at: "2026-11-22T00:00:00Z", seller_id: "s", shop_name: "Glow Mart", has_statement: false, ...over });
 const data: Payouts = {
   balance: { total_poisha: 500_000, total_display: "Tk 5,000", available_poisha: 420_000, available_display: "Tk 4,200", pending_poisha: 80_000, pending_display: "Tk 800", minimum_payout_poisha: 70_000, minimum_payout_display: "Tk 700", on_the_way_poisha: 337_500, on_the_way_display: "Tk 3,375", on_the_way_orders: 3, payout_weekday: "sunday", next_payout_date: "2026-12-06" },
   account: { id: "a", type: "bkash", account_name: "Glow", account_number_masked: "••••5678", bank_name: null, branch: null, routing_number: null, is_default: true, verified: true },
@@ -21,7 +21,7 @@ const data: Payouts = {
   movements: { items: [entry({}), entry({ id: "e2", type: "refund", amount_poisha: -62_500, amount_display: "-Tk 625" }), entry({ id: "e3", type: "commission", amount_poisha: 6_250, amount_display: "Tk 62.50" })], next_cursor: null },
   payouts: { items: [payout({})], next_cursor: null },
 };
-const body = (d: Payouts) => clean(renderToString(<PayoutsBody data={d} busy={null} onMoreMovements={() => undefined} onMorePayouts={() => undefined} />));
+const body = (d: Payouts) => clean(renderToString(<PayoutsBody data={d} busy={null} onMoreMovements={() => undefined} onMorePayouts={() => undefined} onStatement={() => undefined} />));
 
 describe("payouts", () => {
   it("names movements, writes the sign and adds only paid payouts", () => {
@@ -44,6 +44,18 @@ describe("payouts", () => {
     expect(page).toContain("Payouts are made every Sunday.");
     expect(page).toContain("Next payout 6 Dec 2026");
     expect(page).not.toMatch(/statement|\.pdf/i); // there is no statement to link to yet
+  });
+
+  it("links the statement of a payout that has one", () => {
+    const page = body({ ...data, payouts: { items: [payout({ has_statement: true }), payout({ id: "p2" })], next_cursor: null } });
+    expect(page.match(/>Statement PDF</g)).toHaveLength(1);
+    expect(page).toContain('aria-label="Statement PDF of the payout of 22 Nov 2026"');
+  });
+
+  it("names the return on the money movements of a refunded return", () => {
+    const page = body({ ...data, movements: { items: [entry({ id: "e3", type: "commission", amount_poisha: 6_250, return_number: "FT-R-000007" }), entry({})], next_cursor: null } });
+    expect(page.match(/data-return/g)).toHaveLength(1);
+    expect(page).toContain("Return FT-R-000007");
   });
 
   it("tells about money held for the return period, and nothing when none is", () => {

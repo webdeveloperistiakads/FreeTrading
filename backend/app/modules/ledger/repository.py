@@ -10,11 +10,15 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
+    ColumnElement,
     Row,
+    and_,
     any_,
     case,
     func,
     literal,
+    not_,
+    or_,
     select,
     text,
     tuple_,
@@ -154,6 +158,60 @@ class LedgerRepository:
             .limit(limit)
         )
         return list((await self.session.execute(query)).scalars())
+
+    # ------------------------------------------------------------------ statements
+    async def payout_entry(self, seller_id: uuid.UUID, payout_id: uuid.UUID) -> LedgerEntry | None:
+        query = select(LedgerEntry).where(
+            LedgerEntry.seller_id == seller_id, LedgerEntry.ref == f"payout:{payout_id}"
+        )
+        return (await self.session.execute(query)).scalar_one_or_none()
+
+    async def payout_entry_before(self, entry: LedgerEntry) -> LedgerEntry | None:
+        query = (
+            select(LedgerEntry)
+            .where(
+                LedgerEntry.seller_id == entry.seller_id,
+                LedgerEntry.type == "payout",
+                LedgerEntry.created_at < entry.created_at,
+            )
+            .order_by(LedgerEntry.created_at.desc())
+            .limit(1)
+        )
+        return (await self.session.execute(query)).scalar_one_or_none()
+
+    @staticmethod
+    def _payable_at(payout: LedgerEntry) -> ColumnElement[bool]:
+        """What a payout could pay from: written before it and available when it was made."""
+        return and_(
+            LedgerEntry.created_at < payout.created_at,
+            LedgerEntry.available_at <= payout.available_at,
+        )
+
+    async def newly_payable(
+        self, payout: LedgerEntry, previous: LedgerEntry | None
+    ) -> list[LedgerEntry]:
+        """The entries that this payout could pay from and the one before it could not."""
+        query = select(LedgerEntry).where(
+            LedgerEntry.seller_id == payout.seller_id, self._payable_at(payout)
+        )
+        if previous is not None:
+            query = query.where(LedgerEntry.id != previous.id, not_(self._payable_at(previous)))
+        query = query.order_by(LedgerEntry.created_at, LedgerEntry.id)
+        return list((await self.session.execute(query)).scalars())
+
+    async def left_after(self, payout: LedgerEntry) -> int:
+        """What was payable and stayed in the balance once this payout was taken out."""
+        query = select(func.coalesce(func.sum(LedgerEntry.amount_poisha), 0)).where(
+            LedgerEntry.seller_id == payout.seller_id,
+            or_(LedgerEntry.id == payout.id, self._payable_at(payout)),
+        )
+        return int((await self.session.execute(query)).scalar_one())
+
+    async def refs_present(self, refs: list[str]) -> set[str]:
+        if not refs:
+            return set()
+        query = select(LedgerEntry.ref).where(LedgerEntry.ref.in_(refs))
+        return {r for r in (await self.session.execute(query)).scalars() if r is not None}
 
     # ------------------------------------------------------------------ payouts
     async def add_payout(self, payout: Payout) -> None:

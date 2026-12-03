@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import { fetchBalance, fetchLedger, fetchPayouts, listPayoutAccounts, type Balance, type LedgerEntry, type Payout, type PayoutAccount } from "@/lib/api/seller";
+import { downloadStatement, fetchBalance, fetchLedger, fetchPayouts, listPayoutAccounts, type Balance, type LedgerEntry, type Payout, type PayoutAccount } from "@/lib/api/seller";
 import { Link } from "@/lib/view-transitions";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
@@ -41,9 +41,10 @@ export async function loadPayouts(): Promise<Payouts> {
 const ACCOUNT = { bkash: "bKash", nagad: "Nagad", bank: "Bank" } as const;
 const orderCount = (n: number) => `${n} ${n === 1 ? "order" : "orders"} not yet delivered`;
 
-export function PayoutsBody({ data, onMoreMovements, onMorePayouts, busy }: { data: Payouts; onMoreMovements: () => void; onMorePayouts: () => void; busy: string | null }) {
+export function PayoutsBody({ data, onMoreMovements, onMorePayouts, onStatement, busy }: { data: Payouts; onMoreMovements: () => void; onMorePayouts: () => void; onStatement: (payout: Payout) => void; busy: string | null }) {
   const { balance, account, paid, movements, payouts } = data;
   const next = balance.next_payout_date ? formatDate(balance.next_payout_date) : null;
+  const statements = payouts.items.some((p) => p.has_statement);
   return (
     <>
       <div className="grid gap-3 md:grid-cols-3">
@@ -80,7 +81,7 @@ export function PayoutsBody({ data, onMoreMovements, onMorePayouts, busy }: { da
                 {movements.items.map((e) => (
                   <tr key={e.id} data-row={e.id}>
                     <td data-label="Date" className="whitespace-nowrap">{formatDate(e.created_at)}</td>
-                    <td data-label="Order">{e.order_number ?? "–"}</td>
+                    <td data-label="Order"><span>{e.order_number ?? "–"}{e.return_number && <span data-return className="block text-xs font-semibold">Return {e.return_number}</span>}</span></td>
                     <td data-label="What"><span>{movementName(e)}{e.note && <span className="block text-xs text-muted">{e.note}</span>}</span></td>
                     <td data-label="Amount" className="sc-num"><b data-entry={e.type} className={e.amount_poisha < 0 ? "text-danger" : "text-success"}>{signed(e)}</b></td>
                   </tr>
@@ -97,7 +98,7 @@ export function PayoutsBody({ data, onMoreMovements, onMorePayouts, busy }: { da
         {payouts.items.length === 0 ? <p className="rounded-card border border-line bg-surface p-5 text-sm text-muted">No payouts yet.</p> : (
           <div className="sc-table-box">
             <table className="sc-table">
-              <thead><tr><th scope="col">Date</th><th scope="col" className="sc-num">Amount</th><th scope="col">Status</th><th scope="col">Reference</th></tr></thead>
+              <thead><tr><th scope="col">Date</th><th scope="col" className="sc-num">Amount</th><th scope="col">Status</th><th scope="col">Reference</th>{statements && <th scope="col">Statement</th>}</tr></thead>
               <tbody>
                 {payouts.items.map((p) => (
                   <tr key={p.id} data-row={p.id}>
@@ -105,6 +106,11 @@ export function PayoutsBody({ data, onMoreMovements, onMorePayouts, busy }: { da
                     <td data-label="Amount" className="sc-num font-bold">{p.amount_display}</td>
                     <td data-label="Status"><Pill pill={PAYOUT_PILL[p.status]} /></td>
                     <td data-label="Reference">{p.reference ?? p.failure_reason ?? "–"}</td>
+                    {statements && (
+                      <td data-label="Statement">
+                        {p.has_statement ? <button type="button" className="au-link sc-link whitespace-nowrap" disabled={busy !== null} aria-label={`Statement PDF of the payout of ${formatDate(p.run_date)}`} onClick={() => onStatement(p)}>{busy === p.id ? "Making the PDF…" : "Statement PDF"}</button> : "–"}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -128,6 +134,7 @@ export function PayoutsPage() {
         <PayoutsBody
           data={data}
           busy={busy}
+          onStatement={(payout) => void run(payout.id, () => downloadStatement(payout))}
           onMoreMovements={() => void run("movements", async () => {
             const next = await readPages((c) => fetchLedger(undefined, c), { maxPages: 1, from: data.movements.next_cursor! });
             setData({ ...data, movements: { items: [...data.movements.items, ...next.items], next_cursor: next.next_cursor } });

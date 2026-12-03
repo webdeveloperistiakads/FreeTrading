@@ -5,9 +5,10 @@ Phase: 5
   /seller/orders/{number}/book-courier and /label: a member of the shop that owns the order.
 """
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 
 from app.api.deps import SellerCtx
+from app.api.downloads import pdf_download
 from app.core.rate_limit import limit
 from app.modules.shipping.dependencies import ShipmentsSvc
 from app.modules.shipping.schemas import BookCourierIn, LabelLinkOut, ShipmentOut
@@ -29,6 +30,18 @@ async def book_courier(
 ) -> ShipmentOut:
     await limit(f"book-courier:{ctx.seller_id}", 120, 10 * 60)
     return await service.book(ctx, number, body.courier, body.weight_grams, body.note)
+
+
+@seller_router.get(
+    "/orders/{number}/packing-slip",
+    response_class=Response,
+    responses={200: {"content": {"application/pdf": {}}}},
+    summary="The packing slip PDF of one of my orders",
+)
+async def packing_slip(number: str, ctx: SellerCtx, service: ShipmentsSvc) -> Response:
+    await limit(f"packing-slip:{ctx.seller_id}", 120, 10 * 60)
+    name, pdf = await service.packing_slip(ctx, number)
+    return pdf_download(name, pdf)
 
 
 @seller_router.get(

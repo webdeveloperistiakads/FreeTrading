@@ -166,6 +166,29 @@ export async function downloadLabel(number: string): Promise<void> {
   a.remove();
 }
 
+/** Saves a PDF the server makes for this request. */
+function savePdf(file: Blob, name: string): void {
+  const url = URL.createObjectURL(file);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  // the browser reads the file after the click returns
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+export async function downloadPackingSlip(number: string): Promise<void> {
+  const file = await send(() => api.GET("/api/v1/seller/orders/{number}/packing-slip", { ...parcel(number), parseAs: "blob" }));
+  savePdf(file as Blob, `Freya-Packing-slip-${number}.pdf`);
+}
+
+export async function downloadStatement(payout: { id: string; run_date: string }): Promise<void> {
+  const file = await send(() => api.GET("/api/v1/seller/payouts/{payout_id}/statement", { params: { path: { payout_id: payout.id } }, parseAs: "blob" }));
+  savePdf(file as Blob, `Freya-Statement-${payout.run_date}.pdf`);
+}
+
 /* ---------------------------------------------------------------- money and plans */
 export const fetchBalance = () => send(() => api.GET("/api/v1/seller/balance"));
 export const fetchLedger = (type?: EntryType, cursor?: string) =>

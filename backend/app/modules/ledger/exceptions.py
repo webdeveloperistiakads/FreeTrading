@@ -28,3 +28,10 @@ class InvalidPayoutMove(LedgerError):
 class ZeroAdjustment(LedgerError):
     def __init__(self) -> None:
         super().__init__("zero_adjustment", "The amount cannot be zero.", 400)
+
+
+class StatementUnavailable(LedgerError):
+    def __init__(self) -> None:
+        super().__init__(
+            "pdf_unavailable", "We could not make the statement just now. Try again.", 503
+        )

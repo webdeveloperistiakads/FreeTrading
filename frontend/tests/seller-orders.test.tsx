@@ -1,6 +1,6 @@
 import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { OrderDrawerBody, type OrderActions } from "@/components/seller/OrderDrawer";
+import { OrderDrawerBody, packingSlip, type OrderActions } from "@/components/seller/OrderDrawer";
 import { OrdersBody } from "@/components/seller/OrderViews";
 import { ORDER_FILTERS, progress, shownPhone } from "@/lib/seller/orders";
 import { api } from "@/lib/api/client";
@@ -8,7 +8,7 @@ import { listSellerOrders, type SellerOrderDetail } from "@/lib/api/seller";
 import { order, orderDetail } from "./seller-fixtures";
 
 const none = () => undefined;
-const actions: OrderActions = { confirm: none, pack: none, cancel: none, book: none, slip: none, copy: none };
+const actions: OrderActions = { confirm: none, pack: none, cancel: none, book: none, slip: none, label: none, copy: none };
 const shippedWith = (shipment: Partial<NonNullable<SellerOrderDetail["shipment"]>>) => orderDetail({ status: "handed_to_courier", actions: [], courier_name: "steadfast", tracking_code: "SF-9", shipment: { courier: "steadfast", status: "booked", consignment_id: "C1", tracking_code: "SF-9", cod_amount_poisha: 0, cod_amount_display: "Tk 0", delivery_charge_poisha: 0, weight_grams: 300, error: null, booked_at: null, picked_at: null, delivered_at: null, has_label: true, tracking_url: null, ...shipment } });
 const clean = (page: string) => page.replaceAll("<!-- -->", "");
 const drawer = (o: SellerOrderDetail, failure: string | null = null) => clean(renderToString(<OrderDrawerBody order={o} busy={null} failure={failure} actions={actions} />));
@@ -114,6 +114,25 @@ describe("order drawer", () => {
     expect(without).not.toContain("Copy tracking code");
     expect(without).not.toContain("Pathao");
     expect(without).toContain("has not given a tracking code");
+  });
+
+  it("offers the courier label beside the packing slip only when the courier has made one", () => {
+    expect(drawer(shippedWith({ has_label: true }))).toContain("Courier label");
+    expect(drawer(shippedWith({ has_label: false }))).not.toContain("Courier label");
+    expect(drawer(orderDetail())).not.toContain("Courier label");
+  });
+
+  it("asks the server for the packing slip, and prints in the browser only when it has no PDF engine", async () => {
+    const print = vi.fn();
+    const answer = (code: string, status: number) => ({ data: undefined, error: { error: { code, message: "No." } }, response: new Response(null, { status }) }) as never;
+    const get = vi.spyOn(api, "GET").mockResolvedValue(answer("pdf_unavailable", 503));
+    await packingSlip("FT-100-A", print);
+    expect(get).toHaveBeenLastCalledWith("/api/v1/seller/orders/{number}/packing-slip", { params: { path: { number: "FT-100-A" } }, parseAs: "blob" });
+    expect(print).toHaveBeenCalledOnce();
+    get.mockResolvedValue(answer("order_not_found", 404));
+    await expect(packingSlip("FT-100-A", print)).rejects.toThrow("No.");
+    expect(print).toHaveBeenCalledOnce();
+    get.mockRestore();
   });
 
   it("shows a failure inside the drawer and hides money access it was not given", () => {

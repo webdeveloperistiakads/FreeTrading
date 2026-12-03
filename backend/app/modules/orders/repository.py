@@ -317,6 +317,16 @@ class OrdersRepository:
         )
         return list((await self.session.execute(query)).scalars())
 
+    async def parcels_with_orders(self, ids: list[uuid.UUID]) -> list[tuple[SellerOrder, Order]]:
+        if not ids:
+            return []
+        query = (
+            select(SellerOrder, Order)
+            .join(Order, Order.id == SellerOrder.order_id)
+            .where(SellerOrder.id.in_(ids))
+        )
+        return [(parcel, order) for parcel, order in (await self.session.execute(query)).all()]
+
     async def parcel_numbers(self, ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
         if not ids:
             return {}

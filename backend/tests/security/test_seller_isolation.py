@@ -58,6 +58,8 @@ ATTEMPTS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("POST", "/orders/{number}/cancel", {"reason": "not mine"}),
     ("POST", "/orders/{number}/book-courier", {"courier": "pathao"}),
     ("GET", "/orders/{number}/label", None),
+    ("GET", "/orders/{number}/packing-slip", None),
+    ("GET", "/payouts/{payout_id}/statement", None),
     ("POST", "/reviews/{review_id}/reply", {"text": "Not my customer"}),
     ("POST", "/questions/{question_id}/answer", {"text": "Not my question"}),
     ("GET", "/returns/{return_number}", None),
@@ -119,6 +121,18 @@ async def victim_ids(session: AsyncSession, world: ShopWorld) -> dict[str, str]:
     helper = (await create_user(session, name="Victim Helper", roles=())).id
     await create_shop_member(session, helper, seller_id=seller_id, role="staff")
     member_id = await one(session, "SELECT id FROM seller_members WHERE user_id = :u", u=helper)
+    payout_id = uuid.uuid4()
+    await session.execute(
+        text(
+            "INSERT INTO payouts (id, seller_id, amount_poisha, method, account, run_date) "
+            "VALUES (:id, :s, 100000, 'bkash', CAST(:account AS jsonb), now())"
+        ),
+        {
+            "id": payout_id,
+            "s": seller_id,
+            "account": '{"account_name": "Victim Owner", "account_number": "01711111111"}',
+        },
+    )
     image_id = uuid.uuid4()
     await session.execute(
         text(
@@ -138,6 +152,7 @@ async def victim_ids(session: AsyncSession, world: ShopWorld) -> dict[str, str]:
         "return_number": request.number,
         "account_id": str(account_id),
         "member_id": str(member_id),
+        "payout_id": str(payout_id),
     }
 
 
@@ -179,7 +194,7 @@ async def test_another_shops_data_is_in_no_list(
 ) -> None:
     attacker, ids = attack
     secrets = [
-        ids["number"], ids["return_number"], ids["product_id"], ids["review_id"],
+        ids["number"], ids["return_number"], ids["product_id"], ids["review_id"], ids["payout_id"],
         "Victim", "01711111111",
     ]  # fmt: skip
     for name in LISTS:
