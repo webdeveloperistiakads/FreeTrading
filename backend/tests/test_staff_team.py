@@ -246,8 +246,8 @@ async def test_what_may_not_be_created(
     for changes, wanted in (
         ({"role": "owner"}, (422, "owner_role")),
         ({"role": "emperor"}, (422, "unknown_role")),
-        ({"overrides": {"team": "view"}}, (422, "not_for_this_role")),
-        ({"overrides": {"access": "approve"}, "role": "co_admin"}, (422, "not_for_this_role")),
+        ({"overrides": {"team": "view"}}, (409, "not_for_this_role")),
+        ({"overrides": {"access": "approve"}, "role": "co_admin"}, (409, "not_for_this_role")),
         ({"overrides": {"nothing": "view"}}, (422, "unknown_permission")),
         ({"email": taken.email.upper()}, (409, "email_taken")),
         ({"phone": taken.phone}, (409, "phone_taken")),
@@ -469,7 +469,7 @@ async def test_changing_the_role(
         r = await owner.post(f"{one}/role", json={"reason": REASON, "role": role})
         assert outcome(r) == (422, wanted)
     body = {"reason": REASON, "role": "finance", "overrides": {"team": "view"}}
-    assert outcome(await owner.post(f"{one}/role", json=body)) == (422, "not_for_this_role")
+    assert outcome(await owner.post(f"{one}/role", json=body)) == (409, "not_for_this_role")
     body["overrides"] = {"orders": "view"}
     r = await owner.post(f"{one}/role", json=body)
     assert r.status_code == 200 and r.json()["role"] == "finance", r.text
