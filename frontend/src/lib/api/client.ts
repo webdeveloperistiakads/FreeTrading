@@ -25,6 +25,24 @@ export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_URL).repl
 export const apiEnabled = API_URL !== "";
 
 export const CSRF_COOKIE = "freya_csrf";
+/** Staff have their own, so a customer login ending in this browser leaves the staff session whole. */
+export const STAFF_CSRF_COOKIE = "freya_staff_csrf";
+const STAFF_PATH = /^\/api\/v1\/(admin|pharmacy|staff)(\/|$)/;
+/** The staff session cookie also goes to uploads. */
+const STAFF_CSRF_PATH = /^\/api\/v1\/(admin|pharmacy|staff|uploads)(\/|$)/;
+
+/** The value to send back in X-CSRF-Token with a call to this address. */
+function csrfToken(url: string): string | null {
+  const staff = STAFF_CSRF_PATH.test(new URL(url).pathname) ? readCookie(STAFF_CSRF_COOKIE) : null;
+  return staff ?? readCookie(CSRF_COOKIE);
+}
+
+/** Shown by the staff panel when the server asks for a fresh two-factor code before a dangerous
+ * action. True: proven, repeat the call. */
+let askStepUp: (() => Promise<boolean>) | null = null;
+export function onStepUpRequired(ask: (() => Promise<boolean>) | null) {
+  askStepUp = ask;
+}
 
 /** The CSRF cookie is readable on purpose. Its presence also tells us "someone may be logged in". */
 export function readCookie(name: string): string | null {
@@ -57,7 +75,7 @@ const copies = new Map<string, Request>();
 const sessionMiddleware: Middleware = {
   onRequest({ request, id }) {
     if (!SAFE_METHODS.has(request.method)) {
-      const token = readCookie(CSRF_COOKIE);
+      const token = csrfToken(request.url);
       if (token) request.headers.set("X-CSRF-Token", token);
     }
     copies.set(id, request.clone());
@@ -66,9 +84,18 @@ const sessionMiddleware: Middleware = {
   async onResponse({ request, response, id }) {
     const copy = copies.get(id);
     copies.delete(id);
-    if (response.status !== 401 || !copy || new URL(request.url).pathname.includes("/auth/")) return undefined;
+    const path = new URL(request.url).pathname;
+    if (!copy || (response.status !== 401 && response.status !== 403) || path.includes("/auth/")) return undefined;
     const body = (await response.clone().json().catch(() => null)) as { error?: { code?: string } } | null;
     const code = body?.error?.code;
+    if (code === "step_up_required" && askStepUp) {
+      if (!(await askStepUp())) return undefined;
+      const fresh = csrfToken(copy.url);
+      if (fresh && !SAFE_METHODS.has(copy.method)) copy.headers.set("X-CSRF-Token", fresh);
+      return fetch(copy);
+    }
+    // a staff session is not renewed: it ends, and they sign in again
+    if (response.status !== 401 || STAFF_PATH.test(path)) return undefined;
     const dropped = (code === "not_logged_in" || code === "login_required") && Boolean(readCookie(CSRF_COOKIE));
     if ((code !== "token_expired" && !dropped) || !(await refreshSession())) return undefined;
     const token = readCookie(CSRF_COOKIE);

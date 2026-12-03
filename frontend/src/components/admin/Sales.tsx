@@ -10,7 +10,6 @@ import {
 import { Button, ButtonLink } from "@/components/ui/button";
 import { adminLink } from "@/config/admin";
 import { Card, PageHead, useAction, useLoad } from "@/components/seller/parts";
-import { useAuth } from "@/lib/auth/AuthProvider";
 import { Chip, Filter, Search, Table, money, text, tk, usePages, useDialog, when, whole, type FieldDef } from "./kit";
 import { useStaff } from "./AdminShell";
 
@@ -219,10 +218,9 @@ const ROLES: AssignableRole[] = ["customer", "support", "admin", "pharmacist"];
 export function UserDetailView({ id }: { id: string }) {
   const { data: u, setData, placeholder } = useLoad(useCallback(() => getUser(id), [id]));
   const { ask, dialog } = useDialog();
-  const { isAdmin } = useStaff();
-  const me = useAuth().user;
+  const { isAdmin, id: myId } = useStaff();
   if (!u) return <><PageHead title="User" />{placeholder}</>;
-  const own = me?.id === u.id;
+  const own = myId === u.id;
   return (
     <>
       <PageHead title={u.name} text={`${u.phone ?? "No phone"} · ${u.email ?? "no email"}`} action={<Chip status={u.status} />} />

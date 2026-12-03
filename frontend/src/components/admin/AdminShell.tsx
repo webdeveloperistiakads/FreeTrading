@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Link } from "@/lib/view-transitions";
 import {
@@ -13,10 +13,12 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, Skeleton } from "@/components/ui/primitives";
 import { ADMIN_PATH, adminLink } from "@/config/admin";
 import { useSiteInfo } from "@/components/site-info";
-import { useAuth } from "@/lib/auth/AuthProvider";
+import { ApiError } from "@/lib/api/client";
+import { staffMe, staffSignOut, type StaffMe } from "@/lib/api/staff";
 import { cn } from "@/lib/utils";
+import { StepUpPrompt } from "./StepUp";
 
-const StaffContext = createContext<{ isAdmin: boolean }>({ isAdmin: false });
+const StaffContext = createContext<{ isAdmin: boolean; id: string | null }>({ isAdmin: false, id: null });
 /** Support reads (and works on tickets), pharmacists check prescriptions, admins change everything.
  * The server checks all of this too. */
 export const useStaff = () => useContext(StaffContext);
@@ -34,27 +36,47 @@ export const NAV: { group: string; items: Item[] }[] = [
 
 /** Frame of the staff panel: only admin, support and pharmacists get past it. */
 export function AdminShell({ page, children }: { page: string; children: React.ReactNode }) {
-  const { user, status, logout } = useAuth();
+  // null: still asking the server; "none": not signed in as staff
+  const [me, setMe] = useState<StaffMe | "none" | "error" | null>(null);
   const router = useRouter();
   const path = usePathname();
   const { plans_enabled: plansOn } = useSiteInfo();
-  const isAdmin = Boolean(user?.roles?.includes("admin"));
-  const isSupport = Boolean(user?.roles?.includes("support"));
-  const isPharmacist = Boolean(user?.roles?.includes("pharmacist"));
+  const user = typeof me === "object" ? me : null;
+  const isAdmin = user?.role === "owner" || user?.role === "co_admin";
+  const isSupport = user?.role === "support";
+  const isPharmacist = user?.role === "pharmacist";
 
   useEffect(() => {
-    if (status === "guest") router.replace(`${adminLink("login")}?next=${encodeURIComponent(path)}`);
-  }, [status, router, path]);
+    let alive = true;
+    staffMe()
+      .then((found) => { if (alive) setMe(found); })
+      .catch((x: unknown) => {
+        // 401: no staff session; 403: the authenticator app is not set up yet
+        const out = x instanceof ApiError && (x.status === 401 || x.code === "two_factor_setup_required");
+        if (alive) setMe(out ? "none" : "error");
+      });
+    return () => { alive = false; };
+  }, [path]);
+  useEffect(() => {
+    if (me === "none") router.replace(`${adminLink("login")}?next=${encodeURIComponent(path)}`);
+  }, [me, router, path]);
   // support and pharmacists land on the first page they may open
   const home = isSupport ? "orders" : "prescriptions";
   useEffect(() => {
-    if (status === "authed" && !isAdmin && (isSupport || isPharmacist) && page === "") router.replace(adminLink(home));
-  }, [status, isAdmin, isSupport, isPharmacist, home, page, router]);
+    if (!isAdmin && (isSupport || isPharmacist) && page === "") router.replace(adminLink(home));
+  }, [isAdmin, isSupport, isPharmacist, home, page, router]);
 
   const allowed = NAV.flatMap((g) => g.items).filter((i) => isAdmin || (isSupport && i.support) || (isPharmacist && i.pharmacist));
-  const signOut = () => void logout().then(() => router.push(adminLink("login")));
+  const signOut = () => void staffSignOut().catch(() => null).then(() => router.push(adminLink("login")));
 
-  if (status !== "authed") return <div className="mx-auto max-w-xl space-y-4 p-8"><Skeleton className="h-10 w-56" /><Skeleton className="h-64" /></div>;
+  if (me === "error") {
+    return (
+      <div className="grid min-h-screen place-items-center p-6">
+        <EmptyState title="The admin panel could not be reached" body="Check the connection and reload the page." action={<Button onClick={() => location.reload()}>Reload</Button>} />
+      </div>
+    );
+  }
+  if (!user) return <div className="mx-auto max-w-xl space-y-4 p-8"><Skeleton className="h-10 w-56" /><Skeleton className="h-64" /></div>;
   if (!isAdmin && !isSupport && !isPharmacist) {
     return (
       <div className="grid min-h-screen place-items-center p-6">
@@ -64,7 +86,8 @@ export function AdminShell({ page, children }: { page: string; children: React.R
   }
 
   return (
-    <StaffContext.Provider value={{ isAdmin }}>
+    <StaffContext.Provider value={{ isAdmin, id: user.id }}>
+      <StepUpPrompt />
       <div className="min-h-screen bg-page lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
         <aside className="border-line bg-surface lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:border-r">
           <div className="flex items-center gap-2.5 p-4">
@@ -95,7 +118,7 @@ export function AdminShell({ page, children }: { page: string; children: React.R
             <ClipboardText size="1.1rem" className="text-muted" aria-hidden="true" />
             <span className="mr-auto text-xs text-muted">Every change is written to the audit log.</span>
             <ThemeSwitch />
-            <span className="text-sm"><b>{user?.name}</b> <span className="text-muted">· {isAdmin ? "Admin" : isSupport ? "Support" : "Pharmacist"}</span></span>
+            <span className="text-sm"><b>{user.name}</b> <span className="text-muted">· {isAdmin ? "Admin" : isSupport ? "Support" : "Pharmacist"}</span></span>
             <Button variant="ghost" size="sm" onClick={signOut}><SignOut size="1rem" aria-hidden="true" />Sign out</Button>
           </header>
           <main id="main" className="space-y-6 p-4 lg:p-6">
