@@ -180,7 +180,6 @@ async def make_shop(session: AsyncSession, owner_id: uuid.UUID) -> uuid.UUID:
             "pickup_district": "Dhaka",
             "pickup_area": "Mirpur",
             "pickup_address": "House 3, Road 5, Mirpur 10",
-            "commission_bps": 1000,
         },
     )
     if not await one(

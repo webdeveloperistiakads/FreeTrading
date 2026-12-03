@@ -534,6 +534,7 @@ async def test_reports_read_from_the_replica_when_there_is_one(
     assert get_settings().DATABASE_READ_URL == ""
 
 
+@pytest.mark.usefixtures("plans_on")
 async def test_public_plans_and_the_seller_money_endpoints(
     db_client: httpx.AsyncClient, seller_user: LoggedIn, db_session: AsyncSession
 ) -> None:

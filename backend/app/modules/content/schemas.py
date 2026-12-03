@@ -30,6 +30,9 @@ class SiteInfoOut(BaseModel):
     vat_enabled: bool
     vat_rate_bps: int
     website: str
+    # the commission of a new order (1000 = 10 percent) and whether paid plans exist
+    commission_rate_bps: int
+    plans_enabled: bool
     # what checkout charges; shown before an address is chosen
     delivery_inside_poisha: int
     delivery_outside_poisha: int

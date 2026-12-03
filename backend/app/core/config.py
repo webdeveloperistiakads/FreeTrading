@@ -189,7 +189,11 @@ class Settings(BaseSettings):
     PAYOUT_WEEKDAY: str = "sunday"
     INSIDE_DHAKA_FEE_POISHA: int = 6000
     OUTSIDE_DHAKA_FEE_POISHA: int = 12000
-    DEFAULT_COMMISSION_BPS: int = Field(default=1000, ge=0, le=10_000)
+    # The commission on the goods of every new order: 1000 = 10 percent (app/core/commission.py).
+    COMMISSION_RATE_BPS: int = Field(default=1000, ge=0, le=10_000)
+    # false at launch: one rate for every shop, no paid plans, and no shop or plan rate can be set
+    # or used. What is stored about them is kept.
+    PLANS_ENABLED: bool = False
     # The website's own server sends this key with its page requests (header X-Freya-Server-Key)
     # so that building pages is never rate limited. The same value goes into the frontend's
     # SERVER_RENDER_KEY. In development a fixed local value is used when empty.

@@ -38,8 +38,9 @@ The site cannot launch without the first one. Email and the courier sandbox test
 
 ## Decide
 
-- [ ] Commission (now 10 %), smallest payout (Tk 500), payout day (Sunday), return window (7 days),
-  delivery fees (Tk 60 inside Dhaka, Tk 120 outside), plan prices.
+- [x] Commission: a flat 10 % for every shop and product, no paid plans (`PLANS_ENABLED=false`).
+- [ ] Smallest payout (Tk 500), payout day (Sunday), return window (7 days), delivery fees (Tk 60
+  inside Dhaka, Tk 120 outside).
 - [ ] Who is admin, support and pharmacist. Create them with `scripts.create_admin`.
 - [ ] Whether to sell medicine at launch: it needs your drug licence and a real pharmacist.
 
@@ -80,7 +81,7 @@ invoice also had a made-up legal name, address, licence, BIN and phone; do not r
 
 - [ ] Download one invoice and read the footer, contact and legal pages: every company line is
   right. In `frontend/src/config/site.ts` set the social links (until then the three buttons go
-  nowhere) and, if you have them, campaign dates, free delivery amount, plan price and warranty
+  nowhere) and, if you have them, campaign dates, free delivery amount and warranty
   terms (an empty one hides its line). Remove the 11.11 sale banner if there is no such sale.
 - [ ] **Remove invented marketing claims** or replace them with true ones: "Shop from 12,000+ trusted
   sellers", the customer quotes ("Rafiq", "Nusrat") and example order, payout and rating figures on

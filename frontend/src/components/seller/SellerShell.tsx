@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import { usePathname, useRouter } from "next/navigation";
 import { Link } from "@/lib/view-transitions";
 import { ArrowCounterClockwise, ArrowSquareOut, Question, Star, Bank, Coins, IdentificationCard, ListDashes, Package, SealCheck, SignOut, SquaresFour, Stack, Storefront, Tag, Users, Wallet, WarningCircle, type Icon } from "@phosphor-icons/react";
+import { useSiteInfo } from "@/components/site-info";
 import { LogoMark } from "@/components/brand/Logo";
 import { ThemeSwitch } from "@/components/theme/ThemeSwitch";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -85,6 +86,8 @@ function NavLink({ item, current, count }: { item: NavItem; current: boolean; co
 
 /** The left rail (a scrollable bar of links on phones): brand mark, pages, the shop card. */
 export function SellerRail({ shop, path, newOrders, onSignOut }: { shop: Shop; path: string; newOrders: number; onSignOut: () => void }) {
+  const { plans_enabled: plansOn } = useSiteInfo();
+  const more = MORE.filter((n) => allowed(shop, n.need) && (plansOn || n.href !== "/seller/my-plan"));
   const is = (href: string) => path === href || (href !== "/seller" && path.startsWith(`${href}/`));
   const verified = shop.status === "active";
   return (
@@ -96,7 +99,7 @@ export function SellerRail({ shop, path, newOrders, onSignOut }: { shop: Shop; p
       <nav aria-label="Seller Center" className="no-scrollbar flex gap-1 overflow-x-auto p-2 lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-y-auto lg:overflow-x-hidden lg:p-0">
         {MAIN.filter((n) => allowed(shop, n.need)).map((n) => <NavLink key={n.href} item={n} current={is(n.href)} count={n.href === "/seller/orders" ? newOrders : undefined} />)}
         <p className="hidden px-3 pb-1 pt-4 text-xs font-semibold text-muted lg:block">More</p>
-        {MORE.filter((n) => allowed(shop, n.need)).map((n) => <NavLink key={n.href} item={n} current={is(n.href)} />)}
+        {more.map((n) => <NavLink key={n.href} item={n} current={is(n.href)} />)}
         <Link href="/" className={cn(LINK, "lg:hidden")}><ArrowSquareOut size="1.25rem" aria-hidden="true" />View store</Link>
         <button type="button" onClick={onSignOut} className={cn(LINK, "lg:hidden")}><SignOut size="1.25rem" aria-hidden="true" />Sign out</button>
       </nav>

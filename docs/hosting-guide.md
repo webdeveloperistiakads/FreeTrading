@@ -502,7 +502,7 @@ freya exec worker celery -A app.workers.celery_app call search_index.reindex_all
 ```
 
 It asks for a password twice; nothing shows as you type. Then open
-`https://www.example.com/<your admin word>`, log in, and add your **categories**, **seller plans**
+`https://www.example.com/<your admin word>`, log in, and add your **categories**
 and **banners**, and read the footer pages.
 **You should see:** the admin panel.
 **If not:** check the word matches `NEXT_PUBLIC_ADMIN_PATH` (a change needs a website rebuild).
@@ -728,7 +728,7 @@ example file (or leave the line out).
 | `ONLINE_PAYMENTS_ENABLED`, `PAYMENT_PROVIDER`, `PAYMENT_HOLD_MINUTES` | The online payment switch: `false`, `live`, `15` | | Keep |
 | `BKASH_BASE_URL`, `BKASH_USERNAME`, `BKASH_PASSWORD`, `BKASH_APP_KEY`, `BKASH_APP_SECRET` | Empty until payments are tested | Yes | **bKash** |
 | `NAGAD_BASE_URL`, `NAGAD_MERCHANT_ID`, `NAGAD_MERCHANT_PRIVATE_KEY`, `NAGAD_PG_PUBLIC_KEY` | Empty until payments are tested | Yes | **Nagad** |
-| `RETURN_WINDOW_DAYS`, `MIN_PAYOUT_POISHA`, `PAYOUT_WEEKDAY`, `INSIDE_DHAKA_FEE_POISHA`, `OUTSIDE_DHAKA_FEE_POISHA`, `DEFAULT_COMMISSION_BPS` | **Your business decisions.** Money is in poisha (6000 = Tk 60); commission 1000 = 10 % | | You |
+| `RETURN_WINDOW_DAYS`, `MIN_PAYOUT_POISHA`, `PAYOUT_WEEKDAY`, `INSIDE_DHAKA_FEE_POISHA`, `OUTSIDE_DHAKA_FEE_POISHA`, `COMMISSION_RATE_BPS`, `PLANS_ENABLED` | **Your business decisions.** Money is in poisha (6000 = Tk 60); commission 1000 = 10 %, plans `false` | | You |
 | `TIMEZONE`, `CURRENCY` | `Asia/Dhaka`, `BDT` | | Keep |
 | `SENTRY_DSN` | Where error reports go; empty = off | Treat as secret | Sentry |
 | `COMPANY_NAME`, `COMPANY_LEGAL_NAME`, `COMPANY_ADDRESS`, `COMPANY_HOTLINE`, `COMPANY_WHATSAPP`, `COMPANY_SUPPORT_EMAIL`, `COMPANY_SELLER_EMAIL`, `COMPANY_PRIVACY_EMAIL`, `COMPANY_DBID`, `COMPANY_TRADE_LICENCE`, `COMPANY_TIN`, `COMPANY_BIN` | Your company details; an empty one is hidden | | You |

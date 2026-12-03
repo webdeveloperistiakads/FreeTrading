@@ -7,7 +7,9 @@ import {
   shopBalance, shopLedger, suspendShop, verifyAccount, type Plan, type ShopStatus,
 } from "@/lib/api/admin";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { StatusChip } from "@/components/ui/primitives";
+import { EmptyState, StatusChip } from "@/components/ui/primitives";
+import { useSiteInfo } from "@/components/site-info";
+import { commissionPercent } from "@/lib/company";
 import { adminLink } from "@/config/admin";
 import { Card, PageHead, useAction, useLoad } from "@/components/seller/parts";
 import { Chip, Filter, Search, Table, money, optional, text, tk, usePages, useDialog, when, whole, type FieldDef, type FormValues } from "./kit";
@@ -81,6 +83,7 @@ export function SellerDetail({ id }: { id: string }) {
   const { data: shop, setData, placeholder } = useLoad(useCallback(() => getShop(id), [id]));
   const { busy, run } = useAction();
   const { ask, dialog } = useDialog();
+  const { plans_enabled: plansOn } = useSiteInfo();
   if (!shop) return <><PageHead title="Shop" />{placeholder}</>;
   const kyc = shop.kyc;
   const decide = (title: string, call: (why: string) => Promise<typeof shop>) =>
@@ -126,8 +129,11 @@ export function SellerDetail({ id }: { id: string }) {
         <p className="text-xs text-muted">Payouts go only to verified accounts.</p>
       </Card>
       <Card title="Commission">
-        <p className="text-sm">This shop pays <b>{shop.effective_commission_bps / 100}%</b> ({shop.commission_bps !== null ? "its own rate" : shop.plan_name ? `from the ${shop.plan_name} plan` : "the default rate"}).</p>
-        <Button variant="outline" size="sm" onClick={() => ask({
+        <p className="text-sm">This shop pays <b>{shop.effective_commission_bps / 100}%</b> ({!plansOn ? "the same for every shop: plans are off" : shop.commission_bps !== null ? "its own rate" : shop.plan_name ? `from the ${shop.plan_name} plan` : "the default rate"}).</p>
+        {!plansOn && (shop.commission_bps !== null || shop.plan_name) && (
+          <p className="text-xs text-muted">Kept but not used:{shop.commission_bps !== null && ` own rate ${shop.commission_bps / 100}%`}{shop.plan_name && ` · ${shop.plan_name} plan`}.</p>
+        )}
+        {plansOn && <Button variant="outline" size="sm" onClick={() => ask({
           title: "Change commission",
           text: "Leave empty to follow the plan or the default. Orders already placed keep their rate.",
           submit: "Save rate",
@@ -138,7 +144,7 @@ export function SellerDetail({ id }: { id: string }) {
             if (bps !== null && !Number.isFinite(bps)) throw new Error("Enter a number");
             setData(await setCommission(id, bps));
           },
-        })}>Change rate</Button>
+        })}>Change rate</Button>}
       </Card>
       <Money id={id} />
       {dialog}
@@ -170,6 +176,17 @@ const planBody = (v: FormValues) => ({
 });
 
 export function Plans() {
+  const info = useSiteInfo();
+  if (info.plans_enabled) return <PlanTable />;
+  return (
+    <>
+      <PageHead title="Plans" />
+      <EmptyState title="Plans are off" body={`Every shop pays the same ${commissionPercent(info)}% commission and there is no monthly fee. Plans and shop rates that are stored are kept, not used.`} />
+    </>
+  );
+}
+
+function PlanTable() {
   const { data, reload, placeholder } = useLoad(listPlans);
   const { ask, dialog } = useDialog();
   const edit = (p?: Plan) => ask({ title: p ? `Change ${p.name}` : "Add a plan", submit: "Save plan", fields: planFields(p), onSubmit: async (v) => { await savePlan(planBody(v), p?.id); await reload(); } });

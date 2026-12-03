@@ -14,6 +14,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from app.core import events
+from app.core.commission import commission_rate
 from app.core.company import get_company
 from app.core.config import get_settings
 from app.core.errors import AppError
@@ -42,6 +43,7 @@ from app.modules.sellers.exceptions import (
     PermissionMissing,
     PlanNameTaken,
     PlanNotFound,
+    PlansOff,
     ShopNotActive,
     ShopNotFound,
     UserNotFound,
@@ -189,20 +191,24 @@ class SellersService:
             raise ShopNotFound
 
     async def commission_rates(self, rows: list[Seller]) -> dict[uuid.UUID, int]:
-        """Each shop's own rate, else its plan's, else DEFAULT_COMMISSION_BPS."""
-        plans = await self.repo.active_plans_of([r.id for r in rows if r.commission_bps is None])
-        default = get_settings().DEFAULT_COMMISSION_BPS
+        """What each shop pays on a new order (app/core/commission.py)."""
+        plans = {}
+        if get_settings().PLANS_ENABLED:
+            plans = await self.repo.active_plans_of(
+                [r.id for r in rows if r.commission_bps is None]
+            )
         return {
-            r.id: r.commission_bps
-            if r.commission_bps is not None
-            else plans[r.id].commission_bps
-            if r.id in plans
-            else default
+            r.id: commission_rate(
+                r.commission_bps, plans[r.id].commission_bps if r.id in plans else None
+            )
             for r in rows
         }
 
     async def product_limit(self, seller_id: uuid.UUID) -> int | None:
-        """How many products the shop's plan allows. None: no limit (also without a plan)."""
+        """How many products the shop's plan allows. None: no limit (also without a plan, and
+        while plans are off)."""
+        if not get_settings().PLANS_ENABLED:
+            return None
         plan = (await self.repo.active_plans_of([seller_id])).get(seller_id)
         return plan.product_limit if plan else None
 
@@ -777,6 +783,13 @@ class SellerAccountsService:
         await self.users.remove_role(member.user_id, Role.SELLER_STAFF)
 
 
+def require_plans() -> None:
+    """Refuses to set a shop's rate, change a plan or put a shop on one while plans are off."""
+    settings = get_settings()
+    if not settings.PLANS_ENABLED:
+        raise PlansOff(settings.COMMISSION_RATE_BPS)
+
+
 class PlansService:
     """Subscription plans, and which shop is on which."""
 
@@ -801,13 +814,19 @@ class PlansService:
         )
 
     async def public_plans(self) -> list[PlanOut]:
+        if not get_settings().PLANS_ENABLED:
+            return []
         return [self._out(p) for p in await self.repo.plans(only_active=True)]
 
     async def my_plans(self, context: SellerContext) -> MyPlansOut:
         shop = await self.repo.get(context.seller_id)
         if shop is None:
             raise ShopNotFound
-        current = await self.repo.active_subscription(context.seller_id)
+        current = (
+            await self.repo.active_subscription(context.seller_id)
+            if get_settings().PLANS_ENABLED
+            else None
+        )
         rates = await SellersService(self.repo).commission_rates([shop])
         return MyPlansOut(
             plans=await self.public_plans(),
@@ -818,6 +837,7 @@ class PlansService:
 
     async def subscribe(self, seller_id: uuid.UUID, plan_id: uuid.UUID) -> SubscriptionPeriod:
         """Start a plan now (the running one ends). The caller charges the fee."""
+        require_plans()
         plan = await self.repo.plan(plan_id)
         if plan is None or not plan.is_active:
             raise PlanNotFound
@@ -846,11 +866,15 @@ class PlansService:
         return self._period(row, plan, now)
 
     async def sellers_due_for_renewal(self) -> list[uuid.UUID]:
+        if not get_settings().PLANS_ENABLED:
+            return []  # nothing is charged and nothing is changed while plans are off
         return await self.repo.due_for_renewal(datetime.now(UTC))
 
     async def renew(self, seller_id: uuid.UUID) -> SubscriptionPeriod | None:
         """The next month of a plan that ran out. None when there is nothing to charge: not due,
         or the plan was withdrawn (the subscription then expires)."""
+        if not get_settings().PLANS_ENABLED:
+            return None
         row = await self.repo.active_subscription(seller_id, lock=True)
         now = datetime.now(UTC)
         if row is None or row.ends_at > now:
@@ -896,6 +920,7 @@ class PlansService:
     async def save_plan(
         self, data: PlanIn, staff: Staff, plan_id: uuid.UUID | None = None
     ) -> PlanOut:
+        require_plans()
         row = await self.repo.plan(plan_id) if plan_id else None
         if plan_id and row is None:
             raise PlanNotFound
@@ -926,6 +951,7 @@ class PlansService:
 
     async def retire_plan(self, plan_id: uuid.UUID, staff: Staff) -> None:
         """A plan is never removed: it is switched off, and running months finish."""
+        require_plans()
         row = await self.repo.plan(plan_id)
         if row is None:
             raise PlanNotFound

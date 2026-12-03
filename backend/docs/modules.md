@@ -58,7 +58,8 @@ courier pickup, receiving. Money moves only through `ReturnsService` (`refund_fo
 `sellers`, `seller_members`, `seller_kyc`, `seller_payout_accounts`. `SellerAccountsService`: register, shop,
 documents (private storage, checked by content), review, payout accounts, team and shop messages. Every
 `/seller` request gets its shop from the logged in member (`require_seller_member`), never from the URL.
-Plans and subscriptions are in `PlansService`.
+Plans and subscriptions are in `PlansService`; they are switched off at launch (`PLANS_ENABLED`),
+and every commission rate comes from `app/core/commission.py`.
 
 ## ledger
 

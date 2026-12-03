@@ -72,7 +72,7 @@ class Seller(IdTimestampMixin, Base):
     plan_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("seller_plans.id"), index=True
     )
-    # basis points: 1000 = 10 percent. Empty: the plan's rate, then DEFAULT_COMMISSION_BPS.
+    # basis points: 1000 = 10 percent. Empty: the plan's rate, then COMMISSION_RATE_BPS. Unused while plans are off.
     commission_bps: Mapped[int | None] = mapped_column(Integer)
     verified: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=true())
     is_active: Mapped[bool] = mapped_column(

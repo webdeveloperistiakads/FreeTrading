@@ -177,9 +177,10 @@ async def run(session: AsyncSession, data: dict[str, Any] | None = None) -> dict
             },
         )
 
-    plans = PlansService(SellersRepository(session), build_admin_service(session))
-    for plan in DEMO_PLANS:
-        await plans.seed_plan(plan)
+    if get_settings().PLANS_ENABLED:  # no plans are offered at launch
+        plans = PlansService(SellersRepository(session), build_admin_service(session))
+        for plan in DEMO_PLANS:
+            await plans.seed_plan(plan)
 
     # categories and their sub-categories
     category_ids: dict[str, Any] = {}

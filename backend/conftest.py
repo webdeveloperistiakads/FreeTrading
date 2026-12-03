@@ -205,6 +205,12 @@ def fresh_search_and_storage() -> Iterator[None]:
     set_storage(None)
 
 
+@pytest.fixture
+def plans_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Shop rates and paid plans, which are switched off at launch (PLANS_ENABLED)."""
+    monkeypatch.setattr(get_settings(), "PLANS_ENABLED", True)
+
+
 @pytest.fixture(autouse=True)
 def fake_pdf() -> Iterator[list[str]]:
     """Never start a real PDF engine in tests. The HTML of every invoice lands in this list."""

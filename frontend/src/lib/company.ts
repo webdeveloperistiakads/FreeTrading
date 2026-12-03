@@ -27,6 +27,8 @@ export const emptySiteInfo = (website: string): SiteInfo => ({
   vat_enabled: false,
   vat_rate_bps: 1500,
   website,
+  commission_rate_bps: 1000,
+  plans_enabled: false,
   delivery_inside_poisha: 6000,
   delivery_outside_poisha: 12000,
   online_payment_methods: [],
@@ -47,13 +49,16 @@ const TOKENS = {
   COMPANY_BIN: "bin",
 } as const;
 
-const TOKEN = new RegExp(`\\{(${Object.keys(TOKENS).join("|")})\\}`, "g");
+/** Not a company detail: the commission of a new order, "10" for 10 percent. */
+export const commissionPercent = (info: Pick<SiteInfo, "commission_rate_bps">) => String(info.commission_rate_bps / 100);
+
+const TOKEN = new RegExp(`\\{(${[...Object.keys(TOKENS), "COMMISSION_PERCENT"].join("|")})\\}`, "g");
 
 function walk(value: unknown, info: SiteInfo): [unknown, boolean] {
   if (typeof value === "string") {
     let lost = false;
-    const text = value.replace(TOKEN, (_, name: keyof typeof TOKENS) => {
-      const filled = String(info[TOKENS[name]]);
+    const text = value.replace(TOKEN, (_, name: keyof typeof TOKENS | "COMMISSION_PERCENT") => {
+      const filled = name === "COMMISSION_PERCENT" ? commissionPercent(info) : String(info[TOKENS[name]]);
       lost ||= !filled;
       return filled;
     });

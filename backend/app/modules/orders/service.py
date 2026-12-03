@@ -25,6 +25,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from app.core import events
+from app.core.commission import order_commission
 from app.core.config import get_settings
 from app.core.money import format_tk
 from app.core.pagination import CursorPage, decode_keyset, encode_keyset
@@ -176,11 +177,6 @@ def parcel_letters(index: int) -> str:
     return letters
 
 
-def commission_for(amount_poisha: int, basis_points: int) -> int:
-    """Rounded to the nearest poisha, half up, in whole numbers."""
-    return (amount_poisha * basis_points + 5000) // 10_000
-
-
 def share_evenly(total: int, count: int) -> list[int]:
     """Split a fee into `count` whole parts that add up exactly (the first takes the remainder)."""
     if count <= 0:
@@ -290,9 +286,10 @@ class OrdersService:
 
         fees = share_evenly(new.delivery_fee_poisha, len(by_seller))
         shops = await self.sellers.contacts(list(by_seller))
-        default_rate = get_settings().DEFAULT_COMMISSION_BPS
-        rates = {
-            seller: shops[seller].commission_bps if seller in shops else default_rate
+        commissions = {
+            seller: order_commission(
+                subtotals[seller], shops[seller].commission_bps if seller in shops else None
+            )
             for seller in by_seller
         }
         parcels = [
@@ -305,8 +302,8 @@ class OrdersService:
                 subtotal_poisha=subtotals[seller],
                 delivery_fee_poisha=fees[index],
                 discount_poisha=new.discount_by_seller.get(seller, 0),
-                commission_poisha=commission_for(subtotals[seller], rates[seller]),
-                commission_bps=rates[seller],
+                commission_poisha=commissions[seller].poisha,
+                commission_bps=commissions[seller].bps,
             )
             for index, seller in enumerate(by_seller)
         ]

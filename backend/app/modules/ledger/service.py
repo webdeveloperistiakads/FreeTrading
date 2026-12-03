@@ -30,6 +30,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy.exc import DBAPIError
 
+from app.core.commission import commission_back
 from app.core.company import get_company
 from app.core.config import get_settings
 from app.core.db_limits import BUSY_SQLSTATES, long_job, outside_wait
@@ -64,7 +65,7 @@ from app.modules.ledger.statement import (
     Statement,
     statement_html,
 )
-from app.modules.orders.service import OrdersService, commission_for
+from app.modules.orders.service import OrdersService
 from app.modules.sellers.schemas import SellerContext, SubscriptionPeriod
 from app.modules.sellers.service import (
     PlansService,
@@ -489,10 +490,11 @@ class LedgerService:
         parcel = await self.orders.parcel_money(seller_order_id)
         if not added or parcel is None:
             return
-        # the amount times the order's rate, half up; several small refunds can never give back
-        # more than was charged (their rounding could otherwise add a poisha)
+        # the refund's share of the commission booked on this order; several small refunds can
+        # never give back more than was booked (their rounding could otherwise add a poisha)
         left = parcel.commission_poisha - await self.repo.commission_returned(seller_order_id)
-        back = min(commission_for(amount_poisha, parcel.commission_bps), left)
+        share = commission_back(amount_poisha, parcel.item_total_poisha, parcel.commission_poisha)
+        back = min(share, left)
         if back > 0:
             await self.repo.add_entry(
                 seller_id=seller_id,

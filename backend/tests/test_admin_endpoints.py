@@ -269,6 +269,7 @@ class Walk:
         return r.json() if "json" in r.headers["content-type"] else r.text
 
 
+@pytest.mark.usefixtures("plans_on")
 async def test_every_endpoint_works_for_an_admin(
     admin_user: LoggedIn, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:

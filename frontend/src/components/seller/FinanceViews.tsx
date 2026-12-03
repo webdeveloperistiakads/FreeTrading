@@ -7,6 +7,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Modal } from "@/components/ui/overlays";
 import { Link } from "@/lib/view-transitions";
 import { SegmentedControl, StatusChip } from "@/components/ui/primitives";
+import { useSiteInfo } from "@/components/site-info";
 import { useShop } from "./SellerShell";
 import { Card, PageHead, useAction, useLoad } from "./parts";
 
@@ -67,7 +68,25 @@ export function LedgerView() {
   );
 }
 
+/** While plans are off there is nothing to choose: only the one rule, with the server's rate. */
 export function PlanView() {
+  return useSiteInfo().plans_enabled ? <PlanChoice /> : <FlatRule />;
+}
+
+function FlatRule() {
+  const { shop } = useShop();
+  return (
+    <>
+      <PageHead title="Pricing" text="The same for every shop." />
+      <Card title="Simple pricing">
+        <p className="text-sm">You pay <b>{shop.commission_bps / 100}% commission</b> on each sale. There is no monthly fee, and you are paid weekly.</p>
+        <p className="text-sm"><Link href="/seller/plans" className="au-link sc-link">How pricing works</Link></p>
+      </Card>
+    </>
+  );
+}
+
+function PlanChoice() {
   const { shop } = useShop();
   const { data, reload, placeholder } = useLoad(fetchMyPlans);
   const [choosing, setChoosing] = useState<Plan | null>(null);

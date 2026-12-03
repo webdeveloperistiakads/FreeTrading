@@ -118,6 +118,7 @@ async def test_delivery_publishes_for_each_parcel(
     assert task_calls["ledger"] == [(str(await parcel_id(db_session, number)),)]
 
 
+@pytest.mark.usefixtures("plans_on")
 @pytest.mark.parametrize(
     ("price", "bps", "commission"),
     [(100_000, 1000, 10_000), (12_345, 750, 926), (333, 1500, 50), (100_000, 0, 0)],
@@ -170,6 +171,7 @@ async def test_own_delivery_keeps_the_cash_so_only_commission_is_owed(
     ]
 
 
+@pytest.mark.usefixtures("plans_on")
 async def test_commission_comes_from_shop_then_plan_then_setting(
     db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -180,7 +182,7 @@ async def test_commission_comes_from_shop_then_plan_then_setting(
     growth = await plans.save_plan(
         PlanIn(name="Growth", monthly_fee_poisha=0, commission_bps=500), admin
     )
-    monkeypatch.setattr(get_settings(), "DEFAULT_COMMISSION_BPS", 900)
+    monkeypatch.setattr(get_settings(), "COMMISSION_RATE_BPS", 900)
 
     async def charged() -> int:
         number = await placed(db_session, world)
@@ -424,6 +426,7 @@ async def test_a_failed_payout_returns_the_money_and_can_be_made_again(
 
 
 # ---------------------------------------------------------------------- plans
+@pytest.mark.usefixtures("plans_on")
 async def test_plan_fee_is_charged_once_a_month(db_session: AsyncSession) -> None:
     world = await world_at(db_session)
     seller = world.context.seller_id
@@ -480,6 +483,7 @@ async def test_plan_fee_is_charged_once_a_month(db_session: AsyncSession) -> Non
         await ledger.subscribe(world.context, free.id)
 
 
+@pytest.mark.usefixtures("plans_on")
 async def test_the_plan_limits_products(db_session: AsyncSession) -> None:
     from app.modules.catalog.dependencies import get_seller_catalog
     from app.modules.catalog.seller_schemas import SellerProductIn, SellerVariantIn
@@ -540,4 +544,4 @@ def test_weekly_schedule_and_settings() -> None:
     with pytest.raises(ValidationError):
         Settings(PAYOUT_WEEKDAY="someday")
     with pytest.raises(ValidationError):
-        Settings(DEFAULT_COMMISSION_BPS=20_000)
+        Settings(COMMISSION_RATE_BPS=20_000)

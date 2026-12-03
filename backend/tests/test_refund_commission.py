@@ -60,6 +60,7 @@ async def test_tk_1000_refunded_in_full_returns_tk_100(db_session: AsyncSession)
     assert balance.total_poisha == 0
 
 
+@pytest.mark.usefixtures("plans_on")
 @pytest.mark.parametrize(
     ("price", "bps", "refund", "back"),
     [
@@ -80,6 +81,7 @@ async def test_the_share_is_rounded_half_up(
     assert tail == ([("commission", back)] if back else [])
 
 
+@pytest.mark.usefixtures("plans_on")
 async def test_the_rate_of_the_order_counts_not_the_shop_rate_today(
     db_session: AsyncSession,
 ) -> None:
@@ -89,6 +91,7 @@ async def test_the_rate_of_the_order_counts_not_the_shop_rate_today(
     assert (await entries(db_session, world.context.seller_id))[-1] == ("commission", 10_000)
 
 
+@pytest.mark.usefixtures("plans_on")
 async def test_parts_never_return_more_than_was_charged(db_session: AsyncSession) -> None:
     # 3 x 111 at 15 percent: charged 50; each third alone rounds to 17, which would be 51
     world, number = await sold(db_session, 111, 1500, qty=3)

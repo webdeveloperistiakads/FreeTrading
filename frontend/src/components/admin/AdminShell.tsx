@@ -12,6 +12,7 @@ import { ThemeSwitch } from "@/components/theme/ThemeSwitch";
 import { Button } from "@/components/ui/button";
 import { EmptyState, Skeleton } from "@/components/ui/primitives";
 import { ADMIN_PATH, adminLink } from "@/config/admin";
+import { useSiteInfo } from "@/components/site-info";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { cn } from "@/lib/utils";
 
@@ -36,6 +37,7 @@ export function AdminShell({ page, children }: { page: string; children: React.R
   const { user, status, logout } = useAuth();
   const router = useRouter();
   const path = usePathname();
+  const { plans_enabled: plansOn } = useSiteInfo();
   const isAdmin = Boolean(user?.roles?.includes("admin"));
   const isSupport = Boolean(user?.roles?.includes("support"));
   const isPharmacist = Boolean(user?.roles?.includes("pharmacist"));
@@ -71,7 +73,8 @@ export function AdminShell({ page, children }: { page: string; children: React.R
           </div>
           <nav aria-label="Admin" className="no-scrollbar flex gap-1 overflow-x-auto px-3 pb-3 lg:block">
             {NAV.map((g) => {
-              const items = g.items.filter((i) => allowed.includes(i));
+              // there is nothing to manage on the plans page while plans are off
+              const items = g.items.filter((i) => allowed.includes(i) && (plansOn || i.page !== "plans"));
               if (items.length === 0) return null;
               return (
                 <div key={g.group} className="flex gap-1 lg:block">

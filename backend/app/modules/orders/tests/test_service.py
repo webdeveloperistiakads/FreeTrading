@@ -7,11 +7,11 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.commission import commission_for
 from app.core.pagination import CursorPage
 from app.modules.orders.dependencies import build_orders_service
 from app.modules.orders.exceptions import NotCancellable, OrderNotFound
 from app.modules.orders.service import (
-    commission_for,
     estimated_delivery,
     parcel_letters,
     share_evenly,

@@ -16,6 +16,8 @@ from typing import Any
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.core.config import get_settings
+
 BRAND = "Freya Trading"
 
 TOKEN_NAMES = (
@@ -31,6 +33,8 @@ TOKEN_NAMES = (
     "COMPANY_TRADE_LICENCE",
     "COMPANY_TIN",
     "COMPANY_BIN",
+    # not a company detail: the commission of app/core/commission.py, as "10"
+    "COMMISSION_PERCENT",
 )
 # The bracket placeholders used before, which an admin may still have in a page.
 OLD_PLACEHOLDERS = {
@@ -65,7 +69,7 @@ class CompanySettings(BaseSettings):
     VAT_ENABLED: bool = False
     VAT_RATE_BPS: int = Field(default=1500, ge=0, le=10_000)  # 1500 = 15 percent
 
-    @field_validator(*TOKEN_NAMES)
+    @field_validator(*(n for n in TOKEN_NAMES if n.startswith("COMPANY_")))
     @classmethod
     def _one_line(cls, value: str) -> str:
         return " ".join(value.split())
@@ -82,6 +86,8 @@ class CompanySettings(BaseSettings):
         return self.COMPANY_NAME or BRAND
 
     def value(self, setting: str) -> str:
+        if setting == "COMMISSION_PERCENT":
+            return f"{get_settings().COMMISSION_RATE_BPS / 100:g}"
         return self.name if setting == "COMPANY_NAME" else str(getattr(self, setting))
 
 

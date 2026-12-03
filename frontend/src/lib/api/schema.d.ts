@@ -8049,6 +8049,10 @@ export interface components {
             vat_rate_bps: number;
             /** Website */
             website: string;
+            /** Commission Rate Bps */
+            commission_rate_bps: number;
+            /** Plans Enabled */
+            plans_enabled: boolean;
             /** Delivery Inside Poisha */
             delivery_inside_poisha: number;
             /** Delivery Outside Poisha */

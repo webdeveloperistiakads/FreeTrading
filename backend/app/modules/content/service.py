@@ -96,6 +96,8 @@ class ContentService:
             vat_enabled=company.VAT_ENABLED,
             vat_rate_bps=company.VAT_RATE_BPS,
             website=get_settings().site_domain,
+            commission_rate_bps=get_settings().COMMISSION_RATE_BPS,
+            plans_enabled=get_settings().PLANS_ENABLED,
             delivery_inside_poisha=inside,
             delivery_outside_poisha=outside,
             online_payment_methods=available_methods(),

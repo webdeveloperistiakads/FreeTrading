@@ -23,7 +23,12 @@ from app.modules.sellers.schemas import (
     AdminShopDetail,
     AdminShopRow,
 )
-from app.modules.sellers.service import SHOP_STATUS_CHANGED, SellerAccountsService, SellersService
+from app.modules.sellers.service import (
+    SHOP_STATUS_CHANGED,
+    SellerAccountsService,
+    SellersService,
+    require_plans,
+)
 from app.modules.users.service import UsersService
 
 # the decision an admin takes, and the shop status it may start from
@@ -181,7 +186,8 @@ class SellerAdminService:
         self, seller_id: uuid.UUID, commission_bps: int | None, staff: Staff
     ) -> AdminShopDetail:
         """A shop's own rate. None: back to its plan's rate or the default. Orders already
-        placed keep the commission they were placed with."""
+        placed keep the commission they were placed with. Refused while plans are off."""
+        require_plans()
         shop = await self._shop(seller_id, lock=True)
         before = shop.commission_bps
         shop.commission_bps = commission_bps

@@ -88,8 +88,10 @@ uv run python -m scripts.create_dev_admin   # development only: one admin, asks 
 The panel is at `/staff-desk` on the site; set `NEXT_PUBLIC_ADMIN_PATH` to your own name before
 going live. `celery beat` runs the weekly payouts, the daily money job (lost entries, plan
 renewals), the shop numbers and the payment jobs. Payouts and cash order refunds are paid by hand:
-mark each with the bKash or bank reference. `RETURN_WINDOW_DAYS`, `MIN_PAYOUT_POISHA` and `DEFAULT_COMMISSION_BPS`
-are placeholders until the owner confirms them.
+mark each with the bKash or bank reference. `RETURN_WINDOW_DAYS` and `MIN_PAYOUT_POISHA` are
+placeholders until the owner confirms them. Commission is decided: `COMMISSION_RATE_BPS=1000` (10 %) for
+every shop and product. `PLANS_ENABLED=false`: no plans are offered or charged, and no shop or plan rate
+can be set or used (`app/core/commission.py`).
 
 ## Database
 

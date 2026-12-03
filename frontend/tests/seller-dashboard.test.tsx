@@ -2,6 +2,8 @@ import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DashboardBody, loadDashboard, type Dashboard } from "@/components/seller/DashboardView";
 import { SellerRail } from "@/components/seller/SellerShell";
+import { SiteInfoProvider } from "@/components/site-info";
+import { emptySiteInfo } from "@/lib/company";
 import * as seller from "@/lib/api/seller";
 import * as returnsApi from "@/lib/api/returns";
 import type { Shop } from "@/lib/api/seller";
@@ -99,7 +101,18 @@ describe("seller rail", () => {
     expect(page).toContain('3<span class="sr-only"> new</span>');
     expect(page).toContain("Glow Mart");
     expect(page).toContain("Verified");
-    for (const route of ["inventory", "reviews", "questions", "shop", "kyc", "balance", "ledger", "payout-accounts", "my-plan", "team"]) expect(page).toContain(`href="/seller/${route}"`);
+    for (const route of ["inventory", "reviews", "questions", "shop", "kyc", "balance", "ledger", "payout-accounts", "team"]) expect(page).toContain(`href="/seller/${route}"`);
+    // plans are off at launch: nothing to choose, so no link
+    expect(page).not.toContain('href="/seller/my-plan"');
+  });
+
+  it("links the plan page when the server says plans are on", () => {
+    const page = renderToString(
+      <SiteInfoProvider value={{ ...emptySiteInfo("example.test"), plans_enabled: true }}>
+        <SellerRail shop={shop} path="/seller" newOrders={0} onSignOut={() => undefined} />
+      </SiteInfoProvider>,
+    );
+    expect(page).toContain('href="/seller/my-plan"');
   });
 });
 

@@ -113,6 +113,15 @@ class PlanNotFound(SellersError):
         super().__init__("plan_not_found", "That plan is not offered.", 404)
 
 
+class PlansOff(SellersError):
+    def __init__(self, commission_bps: int) -> None:
+        super().__init__(
+            "plans_off",
+            f"Plans are off: every shop pays the same {commission_bps / 100:g}% commission.",
+            409,
+        )
+
+
 class PlanNameTaken(SellersError):
     def __init__(self) -> None:
         super().__init__("plan_name_taken", "Another plan already has this name.", 409)

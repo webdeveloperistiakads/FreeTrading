@@ -34,8 +34,8 @@ value. Nothing here has been deployed yet (see `backend-status.md`).
 | `TRUSTED_PROXY_HOPS` | 1 with nginx only, 2 with a CDN in front of it. |
 | `WEB_CONCURRENCY`, `DB_POOL_SIZE`, `DB_MAX_OVERFLOW` | Keep the connections below the database limit (runbook). |
 
-Placeholders to confirm: `DEFAULT_COMMISSION_BPS`, `MIN_PAYOUT_POISHA`, `RETURN_WINDOW_DAYS`,
-`PAYOUT_WEEKDAY`, the delivery fees.
+Decided: `COMMISSION_RATE_BPS=1000` (10 %) and `PLANS_ENABLED=false`. Placeholders to confirm:
+`MIN_PAYOUT_POISHA`, `RETURN_WINDOW_DAYS`, `PAYOUT_WEEKDAY`, the delivery fees.
 
 ## Website
 
@@ -51,7 +51,8 @@ Placeholders to confirm: `DEFAULT_COMMISSION_BPS`, `MIN_PAYOUT_POISHA`, `RETURN_
 ## First run
 
 1. `alembic upgrade head`, then `python -m scripts.import_locations`. Run `scripts.seed` only if you
-   want the demo shops, products and plans.
+   want the demo shops and products. A database that already has the old footer pages gets the new
+   ones with `python -m scripts.seed --pages-only` (it replaces edits made to those pages).
 2. `python -m scripts.create_admin --phone 01XXXXXXXXX --name "Your Name"`.
 3. Start the API, a Celery worker **and Celery beat** (courier polling, payouts, money and cleanup jobs).
 4. Add a rate limit at the web server or CDN: pages rendered by the website's own server are not
