@@ -49,7 +49,10 @@ def operations() -> list[tuple[str, str]]:
     )
 
 
-# what support may read: orders, users and refunds
+# any active member of staff may ask who they are
+ANY_STAFF = {("GET", f"{A}/me")}
+# what support may read: orders (with their refunds) and users; reviews are no support screen in the
+# admin design
 SUPPORT_READS = {
     ("GET", f"{A}/orders"),
     ("GET", f"{A}/orders/{{number}}"),
@@ -57,7 +60,6 @@ SUPPORT_READS = {
     ("GET", f"{A}/users/{{user_id}}"),
     ("GET", f"{A}/refunds"),
     ("GET", f"{A}/refunds/{{refund_id}}"),
-    ("GET", f"{A}/reviews"),
 }
 OPS = operations()
 # support tickets are support's own work: it reads and changes them (every change is audited)
@@ -85,7 +87,8 @@ async def test_other_people_are_refused(
     http = await signed_in(new_client, db_session, role)
     for method, path in OPS:
         r = await http.request(method, filled(path), json={}, headers=idempotency())
-        assert r.status_code == 403, f"{role} {method} {path}: {r.status_code} {r.text}"
+        wanted = 200 if role is Role.PHARMACIST and (method, path) in ANY_STAFF else 403
+        assert r.status_code == wanted, f"{role} {method} {path}: {r.status_code} {r.text}"
 
 
 async def signed_in(new_client: Any, session: AsyncSession, role: Role) -> httpx.AsyncClient:
@@ -136,7 +139,7 @@ async def test_support_reads_orders_users_and_refunds_and_changes_nothing(
         if (method, path) in SUPPORT_WORKS:
             assert r.status_code not in (401, 403), f"support {method} {path}: {r.text}"
             continue
-        wanted = 200 if (method, path) in SUPPORT_READS else 403
+        wanted = 200 if (method, path) in SUPPORT_READS | ANY_STAFF else 403
         assert r.status_code == wanted, f"support {method} {path}: {r.status_code} {r.text}"
 
 
@@ -286,6 +289,7 @@ async def test_every_endpoint_works_for_an_admin(
     assert get_content_service
 
     await call("GET", "/ping", audited=False)
+    assert (await call("GET", "/me", audited=False))["owner"]
     await call("GET", "/sms-messages?status=failed", audited=False)
     await call("GET", "/sms-messages/summary", audited=False)
     # shops
@@ -474,6 +478,8 @@ async def test_every_endpoint_works_for_an_admin(
     await call("POST", f"/payment-problems/{problems[0]['id']}/refund")
     await call("POST", f"/payment-problems/{problems[1]['id']}/reviewed", {"note": "Looked"})
     # reading
+    assert (await call("GET", "/audit?limit=5", audited=False))["items"]
+    assert "time,who" in await call("GET", "/audit/export.csv", audited=True)
     logs = await call("GET", "/audit-logs?limit=100")
     assert all(row["actor_user_id"] or row["actor_role"] for row in logs["items"])
     report = await call("GET", "/reports/summary")

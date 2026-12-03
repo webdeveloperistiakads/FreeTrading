@@ -19,6 +19,7 @@ import pytest
 import pytest_asyncio
 from sqlalchemy.engine import make_url
 
+from app.core.staff_guards import AUDIT_GUARD, AUDIT_GUARD_TRIGGER
 from app.modules.ledger.models import FORBID_FUNCTION, FORBID_TRIGGER
 from conftest import _test_url
 from scripts.db_roles import Roles, create_roles, grant_rights, scram_verifier
@@ -223,3 +224,32 @@ def _env_lines(folder: Path) -> None:
     assert file.read_text(encoding="utf-8") == "# note\nA=1\nB=3\nC=4\n"
     assert read_values(file) == {"A": "1", "B": "3", "C": "4"}
     assert read_values(folder / "missing") == {}
+
+
+async def test_the_app_can_only_add_audit_rows(world: World) -> None:
+    owner, app = await world.connect(ROLES.owner), await world.connect(ROLES.app)
+    try:
+        await owner.execute("CREATE TABLE audit_logs (id int, action text) PARTITION BY RANGE (id)")
+        await owner.execute(AUDIT_GUARD)
+        await owner.execute(AUDIT_GUARD_TRIGGER)
+        # a month made later gets the guard by itself
+        await owner.execute(
+            "CREATE TABLE audit_logs_one PARTITION OF audit_logs FOR VALUES FROM (0) TO (100)"
+        )
+        await grant_rights(world.admin_url, DATABASE, ROLES)
+        await app.execute("INSERT INTO audit_logs VALUES (1, 'kept')")
+        for statement in (
+            "UPDATE audit_logs SET action = 'x'",
+            "DELETE FROM audit_logs",
+            "TRUNCATE audit_logs",
+            # the month's own table, where the right on the parent does not reach
+            "UPDATE audit_logs_one SET action = 'x'",
+            "DELETE FROM audit_logs_one",
+            "TRUNCATE audit_logs_one",
+        ):
+            with pytest.raises(asyncpg.InsufficientPrivilegeError):
+                await app.execute(statement)
+        assert await owner.fetchval("SELECT action FROM audit_logs") == "kept"
+    finally:
+        await owner.close()
+        await app.close()

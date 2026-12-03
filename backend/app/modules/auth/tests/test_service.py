@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import AppError
 from app.core.redis import set_redis
 from app.core.security import create_access_token
+from app.modules.admin.dependencies import build_staff_service
 from app.modules.auth.exceptions import (
     CodeExpired,
     NotLoggedIn,
@@ -34,7 +35,9 @@ UA = "pytest"
 
 
 def make_service(session: AsyncSession) -> AuthService:
-    return AuthService(AuthRepository(session), users_service(session))
+    return AuthService(
+        AuthRepository(session), users_service(session), build_staff_service(session)
+    )
 
 
 async def login(service: AuthService, user_phone: str) -> IssuedSession:

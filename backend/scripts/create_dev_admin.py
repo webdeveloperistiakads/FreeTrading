@@ -6,6 +6,8 @@ It asks for the phone number and then twice for a password (12 characters or mor
 shown as you type). The password cannot be given on the command line or in an environment
 variable, and it is never printed or written to a file: only its hash goes into the database.
 
+While there is no owner, the account becomes the owner.
+
 A new phone number gets a new admin account. The number of an existing admin gets the new
 password: the account is made active again and every device signed in to it is signed out. The
 number of any other account is refused. It refuses to run unless ENV is development.
@@ -21,7 +23,7 @@ import warnings
 from app.core.config import get_settings
 from app.core.permissions import Role
 from app.core.phone import normalize_phone
-from app.modules.admin.dependencies import build_admin_service
+from app.modules.admin.dependencies import build_admin_service, build_staff_service
 from app.modules.auth.dependencies import build_auth_service
 from app.modules.users.dependencies import build_users_service
 from app.workers.db import task_session
@@ -100,7 +102,8 @@ async def run() -> str:
             after={"role": "admin", "status": "active"},
         )
         user_id = user.id
-    return f"{done} the development admin {user_id}."
+        owner = await build_staff_service(session).register(user_id, [Role.ADMIN.value])
+    return f"{done} the development admin {user_id}{' (the owner)' if owner else ''}."
 
 
 def main() -> None:

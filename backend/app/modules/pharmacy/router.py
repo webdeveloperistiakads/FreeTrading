@@ -11,10 +11,11 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from app.api.deps import CurrentUserDep, PharmacyStaff
+from app.api.deps import CurrentUserDep, may
 from app.core.pagination import CursorPage
 from app.core.private_files import FileLink
 from app.core.rate_limit import limit
+from app.modules.admin.schemas import Staff
 from app.modules.pharmacy.dependencies import PharmacySvc
 from app.modules.pharmacy.schemas import (
     ApproveIn,
@@ -71,7 +72,7 @@ async def get_mine(
     summary="The queue, oldest first",
 )
 async def queue(
-    staff: PharmacyStaff,
+    staff: Annotated[Staff, may("pharmacy")],
     service: PharmacySvc,
     status: PrescriptionStatus = "pending",
     cursor: str | None = None,
@@ -86,7 +87,7 @@ async def queue(
     summary="One prescription with 5 minute file links (the view is audited)",
 )
 async def staff_get(
-    prescription_id: uuid.UUID, staff: PharmacyStaff, service: PharmacySvc
+    prescription_id: uuid.UUID, staff: Annotated[Staff, may("pharmacy")], service: PharmacySvc
 ) -> StaffPrescriptionDetail:
     return await service.staff_get(prescription_id, staff)
 
@@ -97,7 +98,10 @@ async def staff_get(
     summary="Approve until a date, for all or some medicines",
 )
 async def approve(
-    prescription_id: uuid.UUID, body: ApproveIn, staff: PharmacyStaff, service: PharmacySvc
+    prescription_id: uuid.UUID,
+    body: ApproveIn,
+    staff: Annotated[Staff, may("pharmacy", "approve")],
+    service: PharmacySvc,
 ) -> StaffPrescriptionDetail:
     return await service.approve(prescription_id, body, staff)
 
@@ -108,6 +112,9 @@ async def approve(
     summary="Reject, with the reason the customer is told",
 )
 async def reject(
-    prescription_id: uuid.UUID, body: RejectIn, staff: PharmacyStaff, service: PharmacySvc
+    prescription_id: uuid.UUID,
+    body: RejectIn,
+    staff: Annotated[Staff, may("pharmacy", "approve")],
+    service: PharmacySvc,
 ) -> StaffPrescriptionDetail:
     return await service.reject(prescription_id, body.reason, staff)

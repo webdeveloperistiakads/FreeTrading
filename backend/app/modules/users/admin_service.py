@@ -14,17 +14,28 @@ from app.core.pagination import CursorPage, decode_keyset, encode_keyset
 from app.core.permissions import Role
 from app.modules.admin.schemas import Staff
 from app.modules.admin.service import AdminService
+from app.modules.admin.staff_service import StaffService
 from app.modules.auth.service import AuthService
 from app.modules.users.exceptions import OwnAccount, UserNotFound
 from app.modules.users.models import User
 from app.modules.users.repository import UsersRepository
 from app.modules.users.schemas import AdminUserDetail, AdminUserRow, RolesIn
 
-ASSIGNABLE = (Role.CUSTOMER, Role.SUPPORT, Role.ADMIN, Role.PHARMACIST)
+ASSIGNABLE = (
+    Role.CUSTOMER,
+    Role.SUPPORT,
+    Role.ADMIN,
+    Role.PHARMACIST,
+    Role.OPERATIONS,
+    Role.FINANCE,
+)
 
 
 class UsersAdminService:
-    def __init__(self, repo: UsersRepository, auth: AuthService, admin: AdminService) -> None:
+    def __init__(
+        self, repo: UsersRepository, auth: AuthService, admin: AdminService, staff: StaffService
+    ) -> None:
+        self.staff = staff
         self.repo = repo
         self.auth = auth
         self.admin = admin
@@ -84,6 +95,7 @@ class UsersAdminService:
         if user_id == staff.user_id:
             raise OwnAccount
         user = await self._user(user_id)
+        await self.staff.guard_account_change(staff, user.id, user.role_names)
         before = user.status
         user.status = "blocked" if blocked else "active"
         await self.repo.flush()
@@ -102,6 +114,7 @@ class UsersAdminService:
         if user_id == staff.user_id:
             raise OwnAccount
         user = await self._user(user_id)
+        await self.staff.guard_account_change(staff, user.id, user.role_names)
         ended = await self.auth.logout_all(user.id)
         await self._audit(staff, "user.reset_sessions", user.id, after={"sessions_ended": ended})
         return await self.detail(user.id)
@@ -110,6 +123,7 @@ class UsersAdminService:
         if user_id == staff.user_id:
             raise OwnAccount
         user = await self._user(user_id)
+        await self.staff.protect_owner(user.id)
         before = list(user.role_names)
         wanted = {Role(r) for r in data.roles}
         for role in ASSIGNABLE:
@@ -118,6 +132,7 @@ class UsersAdminService:
             else:
                 await self.repo.remove_role(user.id, str(role))
         after = await self.detail(user.id)
+        await self.staff.sync(user.id, after.roles, staff.user_id)
         await self._audit(
             staff, "user.roles", user.id, before={"roles": before}, after={"roles": after.roles}
         )

@@ -5,19 +5,26 @@ Phase: 2
   get_current_user    the logged in person (from the freya_access cookie), or 401
   get_optional_user   the same, or None for guests (and for a broken or expired cookie)
   require_role(...)   the logged in person, who must have one of the roles, or 403
+  may(key, level)     a member of staff with that permission (admin routes), or 403
 """
 
 from collections.abc import Awaitable, Callable
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import Depends, Request
+from fastapi.routing import iter_route_contexts
 
+from app.core.audit_context import RequestActor, request_actor
 from app.core.database import DbSession, get_db
 from app.core.errors import AppError
 from app.core.permissions import Role
 from app.core.rate_limit import client_ip
 from app.core.security import ACCESS_COOKIE
-from app.modules.admin.schemas import Staff
+from app.core.staff_permissions import KEYS, LEGACY_OF, Level
+from app.modules.admin.dependencies import get_staff_service
+from app.modules.admin.exceptions import PermissionDenied
+from app.modules.admin.schemas import Staff, StaffAccess
+from app.modules.admin.staff_service import StaffService
 from app.modules.auth.dependencies import AuthSvc
 from app.modules.auth.exceptions import Forbidden, NotLoggedIn
 from app.modules.sellers.dependencies import SellerAccounts
@@ -25,18 +32,16 @@ from app.modules.sellers.schemas import SellerContext
 from app.modules.users.schemas import CurrentUser
 
 __all__ = [
-    "AdminStaff",
-    "AdminUser",
-    "ReadingStaff",
+    "AnyStaff",
     "CurrentUserDep",
     "DbSession",
     "OptionalUser",
-    "PharmacyStaff",
-    "SupportStaff",
     "SellerCtx",
     "get_current_user",
     "get_db",
     "get_optional_user",
+    "may",
+    "require_permission",
     "require_role",
     "require_seller_member",
 ]
@@ -48,6 +53,9 @@ async def get_current_user(request: Request, auth: AuthSvc) -> CurrentUser:
         raise NotLoggedIn
     user = await auth.authenticate_access(token)
     request.state.user_id = str(user.id)  # shows up in the request log line
+    request_actor.set(
+        RequestActor(user.id, user.name, client_ip(request), request.headers.get("user-agent"))
+    )
     return user
 
 
@@ -79,9 +87,6 @@ def require_role(*roles: Role) -> Callable[..., Awaitable[CurrentUser]]:
     return checker
 
 
-AdminUser = Annotated[CurrentUser, Depends(require_role(Role.ADMIN))]
-
-
 async def require_seller_member(user: CurrentUserDep, accounts: SellerAccounts) -> SellerContext:
     """The caller and the shop they work in (owner or staff), or 403 not_a_seller. The shop is
     always taken from the membership, never from the URL."""
@@ -91,39 +96,67 @@ async def require_seller_member(user: CurrentUserDep, accounts: SellerAccounts) 
 SellerCtx = Annotated[SellerContext, Depends(require_seller_member)]
 
 
-async def admin_staff(request: Request, user: AdminUser) -> Staff:
-    """An admin about to do something: who, and from where (for the audit log)."""
-    return Staff(user_id=user.id, role="admin", ip=client_ip(request))
+async def get_staff_access(
+    user: CurrentUserDep, staff: Annotated[StaffService, Depends(get_staff_service)]
+) -> StaffAccess | None:
+    """The caller's staff role and permissions. FastAPI keeps it for this request only."""
+    return await staff.access_for(user.id, user.roles)
 
 
-async def reading_staff(
-    request: Request,
-    user: Annotated[CurrentUser, Depends(require_role(Role.ADMIN, Role.SUPPORT))],
-) -> Staff:
-    """Admin or support, for pages support may read."""
-    role = "admin" if user.has_role(Role.ADMIN) else "support"
-    return Staff(user_id=user.id, role=role, ip=client_ip(request))
+Access = Annotated[StaffAccess | None, Depends(get_staff_access)]
+ANY_STAFF = "*"
 
 
-AdminStaff = Annotated[Staff, Depends(admin_staff)]
-ReadingStaff = Annotated[Staff, Depends(reading_staff)]
+def require_permission(key: str, level: str = "view") -> Callable[..., Awaitable[Staff]]:
+    """Every admin route declares one of these. No session: 401. Without the permission: 403 with
+    the permission's key and nothing else."""
+    if key != ANY_STAFF and key not in KEYS:
+        raise ValueError(f"unknown permission key: {key}")
+    needed = Level.of(level)
+
+    async def checker(request: Request, access: Access) -> Staff:
+        allowed = (
+            access is not None
+            and access.status == "active"
+            and (key == ANY_STAFF or access.allows(key, needed))
+        )
+        if access is None or not allowed:
+            raise PermissionDenied("staff" if key == ANY_STAFF else key, level)
+        return Staff(
+            user_id=access.user_id,
+            role=LEGACY_OF[access.role].value,
+            staff_role=access.role.value,
+            ip=client_ip(request),
+        )
+
+    checker.permission = (key, level)  # type: ignore[attr-defined]
+    return checker
 
 
-async def pharmacy_staff(
-    request: Request,
-    user: Annotated[CurrentUser, Depends(require_role(Role.PHARMACIST, Role.ADMIN))],
-) -> Staff:
-    role = "pharmacist" if user.has_role(Role.PHARMACIST) else "admin"
-    return Staff(user_id=user.id, role=role, ip=client_ip(request))
+def may(key: str, level: str = "view") -> Any:
+    """`staff: Annotated[Staff, may("orders", "edit")]`"""
+    return Depends(require_permission(key, level))
 
 
-async def support_staff(
-    request: Request,
-    user: Annotated[CurrentUser, Depends(require_role(Role.SUPPORT, Role.ADMIN))],
-) -> Staff:
-    role = "admin" if user.has_role(Role.ADMIN) else "support"
-    return Staff(user_id=user.id, role=role, ip=client_ip(request))
+AnyStaff = Annotated[Staff, may(ANY_STAFF)]
+
+ADMIN_PREFIXES = ("/api/v1/admin/", "/api/v1/pharmacy/")
 
 
-PharmacyStaff = Annotated[Staff, Depends(pharmacy_staff)]
-SupportStaff = Annotated[Staff, Depends(support_staff)]
+def _declares(dependant: Any) -> bool:
+    return any(
+        hasattr(child.call, "permission") or _declares(child) for child in dependant.dependencies
+    )
+
+
+def undeclared_admin_routes(routes: Any) -> list[str]:
+    """Admin routes that name no permission. The app refuses to start while there is one."""
+    found = []
+    for context in iter_route_contexts(routes):
+        dependant = getattr(context, "dependant", None)
+        path = context.path or ""
+        if dependant is None or not path.startswith(ADMIN_PREFIXES):
+            continue
+        if not _declares(dependant):
+            found += [f"{method} {path}" for method in sorted(context.methods or ())]
+    return found

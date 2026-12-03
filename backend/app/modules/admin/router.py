@@ -1,4 +1,4 @@
-"""Admin: who am I, the audit log, reports and CSV exports. Admins only.
+"""Admin: who am I, the audit log, reports and CSV exports. Each route names its permission.
 
 The other admin endpoints live in their own modules (admin_router.py).
 
@@ -7,15 +7,16 @@ Phase: 2 (ping), 6
 
 import uuid
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Response
 
-from app.api.deps import AdminStaff, AdminUser
+from app.api.deps import Access, AnyStaff, CurrentUserDep, may
 from app.core.pagination import CursorPage
-from app.modules.admin.dependencies import get_audit_reader, get_reports_service
+from app.core.staff_permissions import StaffRole, navigation
+from app.modules.admin.dependencies import get_admin_service, get_audit_reader, get_reports_service
 from app.modules.admin.reports_service import ReportsService
-from app.modules.admin.schemas import AuditLogOut, ReportSummary
+from app.modules.admin.schemas import AuditLogOut, NavItemOut, ReportSummary, Staff, StaffMeOut
 from app.modules.admin.service import AdminService
 
 router = APIRouter()
@@ -29,42 +30,86 @@ Until = Annotated[date | None, Query(alias="to")]
 
 
 @router.get("/ping", summary="Check that I am an admin")
-async def ping(user: AdminUser) -> dict[str, str]:
-    return {"status": "ok", "role": "admin", "user_id": str(user.id)}
+async def ping(staff: Annotated[Staff, may("health")]) -> dict[str, str]:
+    return {"status": "ok", "role": staff.role, "user_id": str(staff.user_id)}
 
 
+@router.get("/me", response_model=StaffMeOut, summary="Me as staff: role, permissions, navigation")
+async def me(staff: AnyStaff, user: CurrentUserDep, access: Access) -> StaffMeOut:
+    assert access is not None  # noqa: S101  (AnyStaff has refused everybody else)
+    return StaffMeOut(
+        id=user.id,
+        name=user.name,
+        role=access.role,
+        status=access.status,
+        owner=access.role is StaffRole.OWNER,
+        two_factor=False,  # admin phase 2 builds it
+        must_set_up_2fa=access.must_set_up_2fa,
+        permissions={key: level.word for key, level in access.permissions.items()},
+        nav=[
+            NavItemOut(group=group, id=item, label=label)
+            for group, item, label in navigation(access.permissions)
+        ],
+    )
+
+
+class AuditFilters:
+    def __init__(
+        self,
+        actor: uuid.UUID | None = None,
+        entity_type: Annotated[str | None, Query(max_length=80)] = None,
+        entity_id: Annotated[str | None, Query(max_length=64)] = None,
+        action: Annotated[str | None, Query(max_length=80)] = None,
+        since: Since = None,
+        until: Until = None,
+    ) -> None:
+        self.values: dict[str, Any] = {
+            "actor_user_id": actor,
+            "entity_type": entity_type,
+            "entity_id": entity_id,
+            "action": action,
+            "since": since,
+            "until": until,
+        }
+
+
+Filters = Annotated[AuditFilters, Depends()]
+
+
+@router.get("/audit", response_model=CursorPage[AuditLogOut], summary="Who did what, newest first")
 @router.get(
-    "/audit-logs", response_model=CursorPage[AuditLogOut], summary="Who did what, newest first"
+    "/audit-logs",
+    response_model=CursorPage[AuditLogOut],
+    summary="The older address of /audit",
+    deprecated=True,
 )
 async def audit_logs(
-    staff: AdminStaff,
+    staff: Annotated[Staff, may("audit")],
     service: Audit,
-    actor: uuid.UUID | None = None,
-    entity_type: Annotated[str | None, Query(max_length=80)] = None,
-    entity_id: Annotated[str | None, Query(max_length=64)] = None,
-    action: Annotated[str | None, Query(max_length=80)] = None,
-    since: Since = None,
-    until: Until = None,
+    filters: Filters,
     cursor: str | None = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> CursorPage[AuditLogOut]:
-    return await service.audit_page(
-        actor_user_id=actor,
-        entity_type=entity_type,
-        entity_id=entity_id,
-        action=action,
-        since=since,
-        until=until,
-        cursor=cursor,
-        limit=limit,
-    )
+    return await service.audit_page(**filters.values, cursor=cursor, limit=limit)
+
+
+@router.get("/audit/export.csv", summary="The audit log as CSV (the export is itself logged)")
+async def audit_export(
+    staff: Annotated[Staff, may("audit")],
+    service: Annotated[AdminService, Depends(get_admin_service)],
+    filters: Filters,
+) -> Response:
+    return _csv("audit-log", await service.audit_export(staff, **filters.values))
 
 
 @router.get(
     "/reports/summary", response_model=ReportSummary, summary="Orders, sales and commission"
 )
 async def summary(
-    staff: AdminStaff, service: Reports, since: Since = None, until: Until = None
+    staff: Annotated[Staff, may("reports")],
+    service: Reports,
+    since: Since = None,
+    until: Until = None,
 ) -> ReportSummary:
     return await service.summary(since, until)
 
@@ -82,13 +127,19 @@ def _csv(name: str, text: str) -> Response:
 
 @router.get("/reports/orders.csv", response_class=Response, summary="Orders as CSV")
 async def orders_csv(
-    staff: AdminStaff, service: Reports, since: Since = None, until: Until = None
+    staff: Annotated[Staff, may("reports")],
+    service: Reports,
+    since: Since = None,
+    until: Until = None,
 ) -> Response:
     return _csv("freya-orders", await service.orders_csv(since, until))
 
 
 @router.get("/reports/ledger.csv", response_class=Response, summary="Ledger entries as CSV")
 async def ledger_csv(
-    staff: AdminStaff, service: Reports, since: Since = None, until: Until = None
+    staff: Annotated[Staff, may("reports")],
+    service: Reports,
+    since: Since = None,
+    until: Until = None,
 ) -> Response:
     return _csv("freya-ledger", await service.ledger_csv(since, until))

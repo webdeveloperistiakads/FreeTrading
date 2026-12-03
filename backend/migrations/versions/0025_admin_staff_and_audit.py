@@ -7,7 +7,7 @@ Revises: 0024
   staff row; user_roles stays as it is.
 - At most one active owner (a unique index) and never none once there is one (checked at commit).
   The oldest active admin who is not a test account becomes the owner. With no such admin nobody
-  does; `uv run python -m scripts.set_owner` names one later.
+  does; `scripts.create_admin` or `scripts.create_dev_admin` names the first one later.
 - audit_logs: who by name, why, area, a salted hash of the address and the device. Rows can be
   changed or removed only by the owner of the table (the monthly partition jobs), never by the
   application's role.

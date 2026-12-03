@@ -1,4 +1,5 @@
-"""Create a staff account (admin, support or pharmacist), or give an existing account that role.
+"""Create a staff account (admin, operations, finance, support or pharmacist), or give an existing
+account that role. The first admin made while there is no owner becomes the owner.
 
     uv run python -m scripts.create_admin --phone 01712345678 --name "Your Name" [--email you@x.com]
     uv run python -m scripts.create_admin --phone 01712345678 --role support
@@ -22,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.permissions import Role
 from app.core.phone import normalize_phone
-from app.modules.admin.dependencies import build_admin_service
+from app.modules.admin.dependencies import build_admin_service, build_staff_service
 from app.modules.locations.repository import LocationsRepository
 from app.modules.locations.service import LocationsService
 from app.modules.users.repository import UsersRepository
@@ -30,7 +31,7 @@ from app.modules.users.schemas import NewPassword
 from app.modules.users.service import UsersService
 from app.workers.db import task_session
 
-STAFF_ROLES = ("admin", "support", "pharmacist")
+STAFF_ROLES = ("admin", "operations", "finance", "support", "pharmacist")
 
 
 def ask_password() -> str:
@@ -52,7 +53,7 @@ async def run(phone: str, role: str, name: str | None, email: str | None) -> str
     if number is None:
         raise SystemExit("Enter a Bangladesh mobile number, for example 01712345678.")
     if role not in STAFF_ROLES:
-        raise SystemExit("The role must be admin, support or pharmacist.")
+        raise SystemExit("The role must be one of: " + ", ".join(STAFF_ROLES) + ".")
     async with task_session() as session:
         users = _users(session)
         user = await users.get_by_phone(number)
@@ -81,11 +82,15 @@ async def run(phone: str, role: str, name: str | None, email: str | None) -> str
             actor_role="script",
             after={"role": role},
         )
-    return f"{'Created a new account with' if created else 'Added'} the {role} role."
+        held = await users.get_by_phone(number)
+        assert held is not None  # noqa: S101  (made or found above)
+        owner = await build_staff_service(session).register(held.id, held.role_names)
+    done = f"{'Created a new account with' if created else 'Added'} the {role} role."
+    return done + (" This account is the owner." if owner else "")
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Create an admin, support or pharmacist account.")
+    parser = argparse.ArgumentParser(description="Create a staff account.")
     parser.add_argument("--phone", required=True)
     parser.add_argument("--name")
     parser.add_argument("--email")

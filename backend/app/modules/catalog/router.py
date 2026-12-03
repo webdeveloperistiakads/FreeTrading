@@ -10,11 +10,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, Query, Request, Response
 
-from app.api.deps import CurrentUserDep, require_role
+from app.api.deps import Access, CurrentUserDep
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.pagination import CursorPage
 from app.core.permissions import Role
+from app.core.staff_permissions import Level
 from app.core.storage_urls import verify_local_download, verify_local_upload
 from app.integrations.storage import get_storage
 from app.modules.auth.exceptions import Forbidden
@@ -123,7 +124,19 @@ async def list_brands(response: Response, service: CatalogSvc) -> list[BrandOut]
 
 
 # --------------------------------------------------------------------------- uploads
-SellerOrAdmin = Depends(require_role(Role.SELLER_OWNER, Role.SELLER_STAFF, Role.ADMIN))
+def _edits_pictures(access: Access) -> bool:
+    return access is not None and (
+        access.allows("catalogue", Level.EDIT) or access.allows("growth", Level.EDIT)
+    )
+
+
+async def _uploader(user: CurrentUserDep, access: Access) -> None:
+    """A shop, or a member of staff who works on products or the storefront."""
+    if not (user.has_role(Role.SELLER_OWNER, Role.SELLER_STAFF) or _edits_pictures(access)):
+        raise Forbidden
+
+
+SellerOrAdmin = Depends(_uploader)
 
 
 @uploads_router.post(
@@ -142,9 +155,13 @@ async def image_url(
     summary="The picture is uploaded: process it",
 )
 async def confirm_upload(
-    body: UploadConfirmIn, user: CurrentUserDep, service: CatalogSvc, _: object = SellerOrAdmin
+    body: UploadConfirmIn,
+    user: CurrentUserDep,
+    service: CatalogSvc,
+    access: Access,
+    _: object = SellerOrAdmin,
 ) -> UploadConfirmOut:
-    if body.product_id is not None and not user.has_role(Role.ADMIN):
+    if body.product_id is not None and not _edits_pictures(access):
         raise Forbidden  # shops attach pictures through their own product screens (Phase 5)
     return await service.confirm_upload(
         user.id, body.key, product_id=body.product_id, variant_id=body.variant_id, alt=body.alt

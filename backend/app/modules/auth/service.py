@@ -35,6 +35,7 @@ from app.core.security import (
 )
 from app.integrations.google import GoogleVerifier
 from app.integrations.google.base import InvalidGoogleToken
+from app.modules.admin.staff_service import StaffService
 from app.modules.auth.exceptions import (
     GoogleDisabled,
     GoogleTokenInvalid,
@@ -110,7 +111,8 @@ def _login_key(identifier: str) -> str:
 class AuthService:
     """The only file other modules may import from this module."""
 
-    def __init__(self, repo: AuthRepository, users: UsersService) -> None:
+    def __init__(self, repo: AuthRepository, users: UsersService, staff: StaffService) -> None:
+        self.staff = staff
         self.repo = repo
         self.users = users
         self.otp = OtpStore()
@@ -143,6 +145,9 @@ class AuthService:
         await self.repo.add_session(row)
         if real_login:
             await self.users.record_login(user)
+            await self.staff.signed_in(
+                user.id, user.name, user.role_names, ip=ip, user_agent=user_agent
+            )
         return IssuedSession(
             user=user,
             session_id=row.id,
@@ -330,6 +335,15 @@ class AuthService:
         await self.repo.end_read()
         if not await verify_password_async(password, user.password_hash):
             _count_refusal("wrong_password")
+            if await self.staff.sign_event(
+                "staff.sign_in_failed",
+                user.id,
+                user.name,
+                user.role_names,
+                ip=ip,
+                user_agent=user_agent,
+            ):
+                await self.repo.commit()  # kept although the request now fails
             raise WrongPassword
         if user.status != "active":
             _count_refusal("blocked")
@@ -387,7 +401,18 @@ class AuthService:
             except (TokenError, KeyError, ValueError):
                 row = None
         if row is not None:
+            was_open = row.revoked_at is None
             await self.repo.revoke(row, "logout", datetime.now(UTC))
+            user = await self.users.get_user(row.user_id) if was_open else None
+            if user is not None:
+                await self.staff.sign_event(
+                    "staff.sign_out",
+                    user.id,
+                    user.name,
+                    user.role_names,
+                    ip=row.ip,
+                    user_agent=row.user_agent,
+                )
 
     async def logout_all(self, user_id: uuid.UUID) -> int:
         return await self.repo.revoke_all(user_id, "logout_all", datetime.now(UTC))

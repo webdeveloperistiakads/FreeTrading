@@ -10,8 +10,9 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from app.api.deps import AdminStaff
+from app.api.deps import may
 from app.core.pagination import CursorPage
+from app.modules.admin.schemas import Staff
 from app.modules.payments.online_dependencies import OnlinePayments
 from app.modules.payments.schemas import (
     AdminPaymentOut,
@@ -33,7 +34,7 @@ Limit = Annotated[int, Query(ge=1, le=100)]
     "/payments", response_model=CursorPage[AdminPaymentOut], summary="Online payments, newest first"
 )
 async def payments(
-    staff: AdminStaff,
+    staff: Annotated[Staff, may("payments")],
     service: OnlinePayments,
     status: PaymentState | None = None,
     cursor: str | None = None,
@@ -47,7 +48,9 @@ async def payments(
     response_model=ReconcileOut,
     summary="Compare with the payment companies now (also runs daily)",
 )
-async def reconcile(staff: AdminStaff, service: OnlinePayments) -> ReconcileOut:
+async def reconcile(
+    staff: Annotated[Staff, may("payments", "edit")], service: OnlinePayments
+) -> ReconcileOut:
     return await service.reconcile(staff)
 
 
@@ -57,7 +60,7 @@ async def reconcile(staff: AdminStaff, service: OnlinePayments) -> ReconcileOut:
     summary="Payments a person has to look at, newest first",
 )
 async def problems(
-    staff: AdminStaff,
+    staff: Annotated[Staff, may("payments")],
     service: OnlinePayments,
     status: ProblemStatus | None = None,
     cursor: str | None = None,
@@ -72,7 +75,10 @@ async def problems(
     summary="Mark as looked at, with a note",
 )
 async def reviewed(
-    problem_id: uuid.UUID, body: ReviewProblemIn, staff: AdminStaff, service: OnlinePayments
+    problem_id: uuid.UUID,
+    body: ReviewProblemIn,
+    staff: Annotated[Staff, may("payments", "edit")],
+    service: OnlinePayments,
 ) -> ProblemOut:
     return await service.mark_reviewed(problem_id, body.note, staff)
 
@@ -82,5 +88,9 @@ async def reviewed(
     response_model=ProblemOut,
     summary="Send the money back through the payment company",
 )
-async def refund(problem_id: uuid.UUID, staff: AdminStaff, service: OnlinePayments) -> ProblemOut:
+async def refund(
+    problem_id: uuid.UUID,
+    staff: Annotated[Staff, may("payments", "approve")],
+    service: OnlinePayments,
+) -> ProblemOut:
     return await service.refund_problem(problem_id, staff)

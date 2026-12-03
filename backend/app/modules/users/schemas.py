@@ -146,7 +146,7 @@ class AddressOut(ModuleSchema):
 
 
 # Seller roles come and go with shop membership, so an admin cannot set them by hand.
-AssignableRole = Literal["customer", "support", "admin", "pharmacist"]
+AssignableRole = Literal["customer", "support", "admin", "pharmacist", "operations", "finance"]
 
 
 class AdminUserRow(BaseModel):

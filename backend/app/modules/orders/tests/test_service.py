@@ -7,6 +7,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.audit_context import hash_ip
 from app.core.commission import commission_for
 from app.core.pagination import CursorPage
 from app.modules.orders.dependencies import build_orders_service
@@ -269,9 +270,12 @@ async def test_moves_write_events_and_admin_moves_are_audited(db_session: AsyncS
     )
     assert [e.status for e in detail.seller_orders[0].timeline] == ["pending", "confirmed"]
     audit = (
-        await db_session.execute(text("SELECT actor_user_id, ip, before, after FROM audit_logs"))
+        await db_session.execute(
+            text("SELECT actor_user_id, ip, ip_hash, before, after FROM audit_logs")
+        )
     ).one()
-    assert audit.actor_user_id == admin.id and audit.ip == "10.0.0.1"
+    assert audit.actor_user_id == admin.id
+    assert audit.ip is None and audit.ip_hash == hash_ip("10.0.0.1")
     assert audit.before == {"status": "pending"} and audit.after["status"] == "confirmed"
     with pytest.raises(InvalidStatusMove):
         await service.move_status(f"{number}-A", "delivered", actor_type="system")

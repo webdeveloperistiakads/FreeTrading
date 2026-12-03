@@ -9,9 +9,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from app.api.deps import AdminStaff
+from app.api.deps import may
 from app.core.idempotency import IdempotencyKey
 from app.core.pagination import CursorPage
+from app.modules.admin.schemas import Staff
 from app.modules.ledger.dependencies import LedgerSvc
 from app.modules.ledger.schemas import (
     AdjustmentIn,
@@ -33,7 +34,9 @@ Limit = Annotated[int, Query(ge=1, le=100)]
 
 
 @router.get("/sellers/{seller_id}/balance", response_model=BalanceOut, summary="A shop's balance")
-async def balance(seller_id: uuid.UUID, staff: AdminStaff, service: LedgerSvc) -> BalanceOut:
+async def balance(
+    seller_id: uuid.UUID, staff: Annotated[Staff, may("sellers")], service: LedgerSvc
+) -> BalanceOut:
     return await service.balance(seller_id)
 
 
@@ -44,7 +47,7 @@ async def balance(seller_id: uuid.UUID, staff: AdminStaff, service: LedgerSvc) -
 )
 async def ledger(
     seller_id: uuid.UUID,
-    staff: AdminStaff,
+    staff: Annotated[Staff, may("sellers")],
     service: LedgerSvc,
     type: EntryType | None = None,
     since: Annotated[date | None, Query(alias="from")] = None,
@@ -66,7 +69,7 @@ async def ledger(
 async def adjust(
     seller_id: uuid.UUID,
     body: AdjustmentIn,
-    staff: AdminStaff,
+    staff: Annotated[Staff, may("payouts", "approve")],
     service: LedgerSvc,
     idempotency_key: IdempotencyKey,
 ) -> BalanceOut:
@@ -75,7 +78,7 @@ async def adjust(
 
 @router.get("/payouts", response_model=CursorPage[PayoutOut], summary="Payouts, newest first")
 async def payouts(
-    staff: AdminStaff,
+    staff: Annotated[Staff, may("payouts")],
     service: LedgerSvc,
     status: PayoutStatus | None = None,
     seller_id: uuid.UUID | None = None,
@@ -90,17 +93,23 @@ async def payouts(
     response_model=PayoutRunOut,
     summary="Make today's payouts now (a second run creates nothing)",
 )
-async def run_payouts(staff: AdminStaff, service: LedgerSvc) -> PayoutRunOut:
+async def run_payouts(
+    staff: Annotated[Staff, may("payouts", "approve")], service: LedgerSvc
+) -> PayoutRunOut:
     return await service.run_payouts(staff)
 
 
 @router.get("/payouts/{payout_id}", response_model=PayoutOut, summary="One payout")
-async def payout(payout_id: uuid.UUID, staff: AdminStaff, service: LedgerSvc) -> PayoutOut:
+async def payout(
+    payout_id: uuid.UUID, staff: Annotated[Staff, may("payouts")], service: LedgerSvc
+) -> PayoutOut:
     return await service.get_payout(payout_id)
 
 
 @router.post("/payouts/{payout_id}/processing", response_model=PayoutOut, summary="Being paid")
-async def processing(payout_id: uuid.UUID, staff: AdminStaff, service: LedgerSvc) -> PayoutOut:
+async def processing(
+    payout_id: uuid.UUID, staff: Annotated[Staff, may("payouts", "approve")], service: LedgerSvc
+) -> PayoutOut:
     return await service.mark_processing(payout_id, staff)
 
 
@@ -110,7 +119,10 @@ async def processing(payout_id: uuid.UUID, staff: AdminStaff, service: LedgerSvc
     summary="Paid by hand, with the reference",
 )
 async def paid(
-    payout_id: uuid.UUID, body: PaidIn, staff: AdminStaff, service: LedgerSvc
+    payout_id: uuid.UUID,
+    body: PaidIn,
+    staff: Annotated[Staff, may("payouts", "approve")],
+    service: LedgerSvc,
 ) -> PayoutOut:
     return await service.mark_paid(payout_id, body.reference, staff)
 
@@ -121,6 +133,9 @@ async def paid(
     summary="Did not go through: the money returns",
 )
 async def failed(
-    payout_id: uuid.UUID, body: FailedIn, staff: AdminStaff, service: LedgerSvc
+    payout_id: uuid.UUID,
+    body: FailedIn,
+    staff: Annotated[Staff, may("payouts", "approve")],
+    service: LedgerSvc,
 ) -> PayoutOut:
     return await service.mark_failed(payout_id, body.reason, staff)

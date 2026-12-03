@@ -4,10 +4,13 @@ Phase: 6
 """
 
 import uuid
+from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict
+
+from app.core.staff_permissions import Level, StaffRole
 
 
 class ModuleSchema(BaseModel):
@@ -15,11 +18,46 @@ class ModuleSchema(BaseModel):
 
 
 class Staff(BaseModel):
-    """The admin (or support) person doing something, for the audit log."""
+    """The member of staff doing something, for the audit log. `role` is the old role column
+    value; `staff_role` is the role of the permission model."""
 
     user_id: uuid.UUID
     role: str
     ip: str | None = None
+    staff_role: str | None = None
+
+
+@dataclass(frozen=True)
+class StaffAccess:
+    """What one member of staff may do. Worked out anew for every request."""
+
+    user_id: uuid.UUID
+    staff_id: uuid.UUID | None
+    role: StaffRole
+    status: str
+    permissions: dict[str, Level]
+    must_set_up_2fa: bool
+
+    def allows(self, key: str, level: Level) -> bool:
+        return self.permissions.get(key, 0) >= level
+
+
+class NavItemOut(BaseModel):
+    group: str
+    id: str
+    label: str
+
+
+class StaffMeOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    role: StaffRole
+    status: str
+    owner: bool
+    two_factor: bool
+    must_set_up_2fa: bool
+    permissions: dict[str, str]
+    nav: list[NavItemOut]
 
 
 class AuditLogOut(BaseModel):
@@ -33,6 +71,10 @@ class AuditLogOut(BaseModel):
     before: dict[str, Any] | None
     after: dict[str, Any] | None
     ip: str | None
+    actor_name: str | None = None
+    reason: str | None = None
+    ip_area: str | None = None
+    device: str | None = None
 
 
 class TopRow(BaseModel):

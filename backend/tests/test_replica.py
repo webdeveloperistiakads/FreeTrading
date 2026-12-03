@@ -177,6 +177,7 @@ async def test_every_report_and_list_answers_with_the_replica_dead(
 
 
 READS_FROM_THE_REPLICA = {
+    "/api/v1/admin/audit",
     "/api/v1/admin/audit-logs",
     "/api/v1/admin/reports/summary",
     "/api/v1/admin/reports/orders.csv",

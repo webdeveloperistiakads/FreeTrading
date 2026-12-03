@@ -2,7 +2,7 @@
 
 Phase: D10
 
-Staff means a logged in admin. A monitoring program cannot log in, so it may instead send
+Staff means a logged in member of staff with the health permission. A monitoring program cannot log in, so it may instead send
 "Authorization: Bearer <METRICS_TOKEN>" (off while METRICS_TOKEN is empty). The token also works
 while the database is down; a login cannot be checked then.
 """
@@ -15,21 +15,24 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 from app.api.deps import get_current_user
 from app.core import monitoring
 from app.core.config import get_settings
+from app.core.database import DbSession
 from app.core.errors import ERROR_RESPONSES
-from app.core.permissions import Role
+from app.core.staff_permissions import Level
+from app.modules.admin.dependencies import build_staff_service
 from app.modules.auth.dependencies import AuthSvc
 from app.modules.auth.exceptions import Forbidden
 
 PROMETHEUS = "text/plain; version=0.0.4; charset=utf-8"
 
 
-async def monitoring_staff(request: Request, auth: AuthSvc) -> None:
+async def monitoring_staff(request: Request, auth: AuthSvc, db: DbSession) -> None:
     token = get_settings().METRICS_TOKEN
     given = request.headers.get("authorization", "")
     if token and hmac.compare_digest(given.encode(), f"Bearer {token}".encode()):
         return
     user = await get_current_user(request, auth)
-    if not user.has_role(Role.ADMIN):
+    access = await build_staff_service(db).access_for(user.id, user.roles)
+    if access is None or not access.allows("health", Level.VIEW):
         raise Forbidden
 
 

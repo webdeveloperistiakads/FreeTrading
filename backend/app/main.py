@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 from redis.asyncio import Redis
 from sqlalchemy import text
 
+from app.api.deps import undeclared_admin_routes
 from app.api.monitoring import router as monitoring_router
 from app.api.v1.router import api_router
 from app.core import database, metrics
@@ -100,6 +101,10 @@ def create_app() -> FastAPI:
     app.include_router(api_router, prefix="/api/v1", responses=ERROR_RESPONSES)
 
     app.include_router(monitoring_router)
+
+    open_admin = undeclared_admin_routes(app.routes)
+    if open_admin:
+        raise RuntimeError("admin routes without a permission: " + ", ".join(open_admin))
 
     # fast, and no database: this is the one for load balancers
     @app.get("/health", tags=["health"])

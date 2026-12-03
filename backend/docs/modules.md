@@ -97,7 +97,8 @@ SMS and email messages, templates, delivery log.
 
 ## admin
 
-The audit log and reports. Each module keeps its own admin endpoints in `admin_router.py`, with the
+The audit log, reports and the staff side of accounts (`staff_service.py`: role, permissions, the
+owner; `app/core/staff_permissions.py` holds the rules). Each module keeps its own admin endpoints in `admin_router.py`, with the
 rules in `admin_service.py` (or `service.py`).
 
 ## webhooks

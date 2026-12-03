@@ -93,7 +93,7 @@ Provider callbacks under `/webhooks` are not checked. Every answer has `X-Conten
 | `POST /me/password {current_password?, new_password}` | Current password needed only if one is set. Ends the other sessions. |
 | `GET/POST /me/addresses`, `PATCH/DELETE /me/addresses/{id}`, `POST /me/addresses/{id}/default` | Up to 10 saved addresses. The first is the default. Phone must be a Bangladesh mobile. Answers include `delivery_zone` (`inside_dhaka` / `outside_dhaka`). `422 invalid_location` when division, district and upazila do not match. |
 | `GET /me/sessions`, `DELETE /me/sessions/{id}` | Devices that are logged in. |
-| `GET /admin/ping` | Admin only (`403` for others). The real admin routes come in Phase 6. |
+| `GET /admin/ping` | Staff with the `health` permission (`403` for others). |
 
 In development set `DEV_FIXED_OTP=123456` in `.env` so every code is 123456 (refused outside development).
 Codes live in Redis, so Redis must be running for login by code.
@@ -246,8 +246,17 @@ run day. The amount is never more than the whole balance.
 
 ## Admin (Phase 6)
 
-Everything is under `/admin` and needs the `admin` role. `support` may only `GET` orders, users,
-refunds and reviews, and works on support tickets (read and write). Guests get 401, everybody else 403. Every change writes an audit log row.
+Everything is under `/admin` (and `/pharmacy/prescriptions` for pharmacists). **Every route names one
+permission** (`orders`, `payouts`, ...) and a level (`view` < `edit` < `approve`); the list is
+[endpoint-permissions-after.md](../../docs/admin/endpoint-permissions-after.md). Guests get 401.
+Without the permission the answer is `403` with `details.permission` such as `orders:approve` and
+nothing else. Every change writes an audit log row.
+
+| Staff | What |
+| --- | --- |
+| Roles | `owner` (exactly one), `co_admin`, `operations`, `finance`, `support`, `pharmacist`. The old role column keeps working: an `admin` who is not the owner is a co-admin. |
+| `GET /admin/me` | `id, name, role, status, owner, two_factor, must_set_up_2fa, permissions {key: level}, nav [{group, id, label}]`. The admin pages build their navigation from this. |
+| Another member of staff | Blocked, signed out or given other roles by the owner alone. The owner's own account never (`409 owner_protected`). |
 `POST /admin/refunds` and `POST /admin/sellers/{id}/adjustments` need an `Idempotency-Key`.
 
 | Area | Endpoints |
@@ -261,7 +270,7 @@ refunds and reviews, and works on support tickets (read and write). Guests get 4
 | Marketing and pages | flash sales, coupons, banners, home sections CRUD; `GET /pages`, `GET, PUT /pages/{slug}` |
 | People | `GET /users`, `GET /users/{id}`, `POST .../block, unblock, reset-sessions`, `PUT .../roles`. Never your own account; seller roles follow shop membership. |
 | Plans | CRUD (`DELETE` switches a plan off). While `PLANS_ENABLED=false`, every change here and `PUT .../commission` answer `409 plans_off`; reading still works |
-| Log and reports | `GET /audit-logs?actor&entity_type&entity_id&action&from&to`, `GET /reports/summary?from&to`, `GET /reports/orders.csv, ledger.csv`. Reports read from `DATABASE_READ_URL` when set. |
+| Log and reports | `GET /audit?actor&entity_type&entity_id&action&from&to&cursor&limit` (`/audit-logs` is the older address), `GET /audit/export.csv` (same filters, at most 10,000 rows, itself logged), `GET /reports/summary?from&to`, `GET /reports/orders.csv, ledger.csv`. Reports read from `DATABASE_READ_URL` when set. |
 
 ## Private files (Phase 7)
 
@@ -327,13 +336,16 @@ change of mind or size it is also never longer than the product's own return day
 
 ## All endpoints by module
 
-241 endpoints. `tests/security/test_route_auth.py` holds the short list of public ones; every
+244 endpoints. `tests/security/test_route_auth.py` holds the short list of public ones; every
 other one answers 401 to a visitor.
 
-### admin (7)
+### admin (10)
 
 - `GET /api/v1/admin/ping`
+- `GET /api/v1/admin/me`
+- `GET /api/v1/admin/audit`
 - `GET /api/v1/admin/audit-logs`
+- `GET /api/v1/admin/audit/export.csv`
 - `GET /api/v1/admin/reports/summary`
 - `GET /api/v1/admin/reports/orders.csv`
 - `GET /api/v1/admin/reports/ledger.csv`

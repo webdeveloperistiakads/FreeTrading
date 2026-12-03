@@ -29,7 +29,8 @@ async def test_new_account_then_another_role(
 ) -> None:
     secret = "t" * 12
     monkeypatch.setenv("ADMIN_PASSWORD", secret)
-    assert "Created" in await create_admin.run(PHONE, "admin", "Owner", None)
+    made = await create_admin.run(PHONE, "admin", "Owner", None)
+    assert "Created" in made and "is the owner" in made  # the first admin while there is none
     user = await users_service(db_session).get_by_phone("+8801712000999")
     assert user is not None and user.role_names == ["admin"]
     assert user.password_hash and verify_password(secret, user.password_hash)
@@ -37,7 +38,7 @@ async def test_new_account_then_another_role(
     again = await users_service(db_session).get_by_phone("+8801712000999")
     assert again is not None and sorted(again.role_names) == ["admin", "support"]
     count = await one(db_session, "SELECT count(*) FROM audit_logs WHERE actor_role = 'script'")
-    assert count == 2
+    assert count == 3  # the account, the owner and the further role
 
 
 async def test_an_existing_customer_keeps_the_password(db_session: AsyncSession) -> None:

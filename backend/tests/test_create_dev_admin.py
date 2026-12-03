@@ -8,7 +8,9 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.core.permissions import Role
 from app.core.security import verify_password
+from app.modules.admin.dependencies import build_staff_service
 from app.modules.auth.models import UserSession
 from scripts import create_dev_admin
 from tests.factories import create_user, users_service
@@ -39,6 +41,9 @@ async def test_creates_then_resets_the_same_account(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
+    # somebody else is the owner already (the owner's account can never be blocked)
+    other = await create_user(db_session, roles=(Role.ADMIN,))
+    await build_staff_service(db_session).make_owner(other.id)
     first, second = "f" * 12, "s" * 12
     type_at_the_prompt(monkeypatch, TYPED, first, first)
     made = await create_dev_admin.run()
@@ -72,6 +77,18 @@ async def test_creates_then_resets_the_same_account(
     output = capsys.readouterr()
     for text in (made, reset, output.out, output.err):
         assert first not in text and second not in text
+
+
+async def test_the_first_development_admin_is_the_owner_and_can_be_reset(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    type_at_the_prompt(monkeypatch, TYPED, "f" * 12, "f" * 12)
+    assert "(the owner)" in await create_dev_admin.run()
+    type_at_the_prompt(monkeypatch, TYPED, "s" * 12, "s" * 12)
+    reset = await create_dev_admin.run()
+    assert "Reset" in reset and "(the owner)" in reset
+    owners = await one(db_session, "SELECT count(*) FROM staff_members WHERE role = 'owner'")
+    assert owners == 1
 
 
 @pytest.mark.parametrize(

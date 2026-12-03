@@ -29,10 +29,13 @@ UsersSvc = Annotated[UsersService, Depends(get_users_service)]
 
 
 def get_users_admin(session: DbSession) -> "UsersAdminService":
-    from app.modules.admin.dependencies import build_admin_service
+    from app.modules.admin.dependencies import build_admin_service, build_staff_service
     from app.modules.auth.dependencies import get_auth_service
     from app.modules.users.admin_service import UsersAdminService
 
     return UsersAdminService(
-        UsersRepository(session), get_auth_service(session), build_admin_service(session)
+        UsersRepository(session),
+        get_auth_service(session),
+        build_admin_service(session),
+        build_staff_service(session),
     )

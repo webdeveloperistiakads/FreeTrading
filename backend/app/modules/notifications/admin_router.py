@@ -7,8 +7,9 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from app.api.deps import AdminStaff
+from app.api.deps import may
 from app.core.pagination import CursorPage
+from app.modules.admin.schemas import Staff
 from app.modules.notifications.dependencies import get_sms_log_reader
 from app.modules.notifications.schemas import SmsMessageOut, SmsStatus, SmsSummary
 from app.modules.notifications.service import NotificationsService
@@ -26,7 +27,7 @@ Notices = Annotated[NotificationsService, Depends(get_sms_log_reader)]
     summary="Texts we sent or tried to send, newest first (numbers masked)",
 )
 async def sms_messages(
-    staff: AdminStaff,
+    staff: Annotated[Staff, may("sms")],
     service: Notices,
     status: SmsStatus | None = None,
     cursor: str | None = None,
@@ -40,5 +41,5 @@ async def sms_messages(
     response_model=SmsSummary,
     summary="Failed texts in the last 15 minutes (the 5 percent alert)",
 )
-async def sms_summary(staff: AdminStaff, service: Notices) -> SmsSummary:
+async def sms_summary(staff: Annotated[Staff, may("sms")], service: Notices) -> SmsSummary:
     return await service.sms_summary()

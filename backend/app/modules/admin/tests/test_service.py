@@ -4,6 +4,7 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.audit_context import hash_ip
 from app.core.logging import request_id_var
 from app.modules.admin.repository import AdminRepository
 from app.modules.admin.service import AdminService
@@ -31,6 +32,7 @@ async def test_record_audit_writes_who_what_before_after(db_session: AsyncSessio
     assert row.actor_user_id == actor
     assert row.before == {"status": "pending"}
     assert row.after == {"status": "approved"}
-    assert row.ip == "203.0.113.5"
+    # no full address is kept: a salted hash and a rough area
+    assert row.ip is None and row.ip_hash == hash_ip("203.0.113.5") and row.ip_area
     assert row.request_id == "req-77"
     assert row.created_at is not None
