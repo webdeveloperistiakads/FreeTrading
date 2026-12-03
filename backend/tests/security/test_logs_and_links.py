@@ -101,7 +101,9 @@ async def test_no_code_password_token_or_phone_is_logged(
     assert "fake sms" in written and '"path": "/api/v1/auth/signup"' in written
     leaked = sorted({s for s in secrets if s in written})
     assert not leaked, f"{len(leaked)} secret values are in the log"
-    assert not re.search(r"(?<!\d)(?:\+?88)?01[3-9]\d{8}(?!\d)", written)
+    # a random request id (32 hex characters) can hold eleven digits that look like a phone
+    searched = re.sub(r'"request_id": "[0-9a-f]{32}"', "", written)
+    assert not re.search(r"(?<!\d)(?:\+?88)?01[3-9]\d{8}(?!\d)", searched)
 
 
 def test_a_failed_task_does_not_log_its_arguments(log_text: io.StringIO) -> None:
