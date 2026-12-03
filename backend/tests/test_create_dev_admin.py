@@ -42,6 +42,10 @@ def in_test_session(monkeypatch: pytest.MonkeyPatch, db_session: AsyncSession) -
     monkeypatch.setattr(create_dev_admin, "task_session", session)
 
 
+def read(where: Path) -> str:
+    return where.read_text(encoding="utf-8").strip()
+
+
 def type_at_the_prompt(monkeypatch: pytest.MonkeyPatch, phone: str, *passwords: str) -> None:
     answers: Iterator[str] = iter(passwords)
     monkeypatch.setattr("builtins.input", lambda _prompt: phone)
@@ -87,8 +91,8 @@ async def test_creates_then_resets_the_same_account(
     )
     assert live == 0
     output = capsys.readouterr()
-    for text in (made, reset, output.out, output.err):
-        assert first not in text and second not in text
+    for shown in (made, reset, output.out, output.err):
+        assert first not in shown and second not in shown
 
 
 async def test_the_first_development_admin_is_the_owner_and_can_be_reset(
@@ -109,7 +113,7 @@ async def test_the_owner_comes_with_two_factor_set_up(
     password = "first-made-up-words"
     type_at_the_prompt(monkeypatch, TYPED, password, password)
     said = await create_dev_admin.run()
-    secret = secret_file.read_text(encoding="utf-8").strip()
+    secret = read(secret_file)
     assert secret in said and "otpauth://totp/" in said and password not in said
     row = (
         await db_session.execute(
