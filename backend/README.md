@@ -83,7 +83,15 @@ uv run python -m scripts.create_admin --phone 01XXXXXXXXX --name "Your Name"    
 uv run python -m scripts.create_admin --phone 01XXXXXXXXX --role support --name "Helper"
 uv run python -m scripts.create_admin --phone 01XXXXXXXXX --role pharmacist --name "Apa"
 uv run python -m scripts.create_dev_admin   # development only: one admin, asks at the prompt
+uv run python -m scripts.dev_totp           # development only: that admin's current 6 digit code
 ```
+
+Staff sign in at the panel only, in two steps: password, then a code from an authenticator app (no
+way to switch it off; the SMS test code never works for staff). `create_dev_admin` sets the app up
+for you: it prints the secret and ten recovery codes once, and keeps the secret in
+`var/dev-admin-totp.txt` (not in Git). Add the secret to the authenticator app on your phone, or use
+`dev_totp`. The first run makes the Owner when there is none. Staff made with `create_admin` set the
+app up at their first sign in; in the finished panel the owner invites them instead.
 
 The panel is at `/staff-desk` on the site; set `NEXT_PUBLIC_ADMIN_PATH` to your own name before
 going live. `celery beat` runs the weekly payouts, the daily money job (lost entries, plan

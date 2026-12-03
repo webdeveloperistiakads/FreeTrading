@@ -1,12 +1,12 @@
-# Admin routes and the permission each one needs (after admin phase 1)
+# Admin routes and the permission each one needs (after admin phases 1 and 2)
 
 Taken from the running app on 3 December 2026. Paths are under `/api/v1`. Every check is on the
 server; the app refuses to start while a route under `/admin` or `/pharmacy` names no permission.
 Levels: view < edit < approve.
 
-- Routes under `/admin`: **97**, without a permission: **0**
+- Routes under `/admin`: **115**, without a permission: **0**
 - Staff routes under `/pharmacy`: 4
-- New in this phase: `GET /admin/audit`, `GET /admin/audit/export.csv`, `GET /admin/me`
+- New since the list of before: `GET /admin/audit`, `GET /admin/audit/export.csv`, `GET /admin/me`, `GET /admin/sessions`, `POST /admin/sessions/end-all`, `POST /admin/sessions/{session_id}/end`, `GET /admin/settings/sessions`, `PUT /admin/settings/sessions`, `POST /admin/step-up`, `GET /admin/team`, `POST /admin/team`, `POST /admin/team/transfer/confirm`, `POST /admin/team/transfer/start`, `GET /admin/team/{staff_id}`, `POST /admin/team/{staff_id}/delete`, `POST /admin/team/{staff_id}/disable`, `POST /admin/team/{staff_id}/enable`, `POST /admin/team/{staff_id}/resend-invite`, `POST /admin/team/{staff_id}/reset-2fa`, `POST /admin/team/{staff_id}/role`, `POST /admin/team/{staff_id}/sign-out`
 
 ## Default permissions of each role
 
@@ -133,8 +133,26 @@ An admin who is not the owner now counts as a co-admin.
 | POST | `/admin/sellers/{seller_id}/reactivate` | sellers:approve | Owner, Co-admin, Operations |
 | POST | `/admin/sellers/{seller_id}/reject` | sellers:approve | Owner, Co-admin, Operations |
 | POST | `/admin/sellers/{seller_id}/suspend` | sellers:approve | Owner, Co-admin, Operations |
+| GET | `/admin/sessions` | any | any active member of staff |
+| POST | `/admin/sessions/end-all` | any | any active member of staff |
+| POST | `/admin/sessions/{session_id}/end` | any | any active member of staff |
+| GET | `/admin/settings/sessions` | settings:view | Owner |
+| PUT | `/admin/settings/sessions` | settings:approve | Owner |
 | GET | `/admin/sms-messages` | sms:view | Owner, Co-admin, Operations |
 | GET | `/admin/sms-messages/summary` | sms:view | Owner, Co-admin, Operations |
+| POST | `/admin/step-up` | any | any active member of staff |
+| GET | `/admin/team` | team:view | Owner |
+| POST | `/admin/team` | team:approve | Owner |
+| POST | `/admin/team/transfer/confirm` | team:approve | Owner |
+| POST | `/admin/team/transfer/start` | team:approve | Owner |
+| GET | `/admin/team/{staff_id}` | team:view | Owner |
+| POST | `/admin/team/{staff_id}/delete` | team:approve | Owner |
+| POST | `/admin/team/{staff_id}/disable` | team:approve | Owner |
+| POST | `/admin/team/{staff_id}/enable` | team:approve | Owner |
+| POST | `/admin/team/{staff_id}/resend-invite` | team:approve | Owner |
+| POST | `/admin/team/{staff_id}/reset-2fa` | team:approve | Owner |
+| POST | `/admin/team/{staff_id}/role` | team:approve | Owner |
+| POST | `/admin/team/{staff_id}/sign-out` | team:approve | Owner |
 | GET | `/admin/ticket-staff` | support:view | Owner, Co-admin, Operations, Support |
 | GET | `/admin/tickets` | support:view | Owner, Co-admin, Operations, Support |
 | GET | `/admin/tickets/{number}` | support:view | Owner, Co-admin, Operations, Support |

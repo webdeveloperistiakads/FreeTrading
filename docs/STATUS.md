@@ -95,6 +95,22 @@ the server, which uses another PDF engine, after your company details are filled
 - Lists of who may do what: [before](admin/endpoint-permissions-before.md) and
   [after](admin/endpoint-permissions-after.md).
 
+### Admin panel: phase 2 of 7 (team, two-factor, sessions)
+
+- Staff sign in in two steps, password then authenticator app, with their own session (30 minutes
+  idle, 12 hours at most). Staff accounts no longer work on the customer side of the site.
+- The owner can invite staff and co-admins, switch them off, delete them, reset their two-factor,
+  change their role and hand the ownership over. The screens for this come later; the system is ready.
+- **Development sign in:** run `uv run python -m scripts.create_dev_admin` (the first run makes the
+  Owner), add the printed secret to your authenticator app, or get a code with
+  `uv run python -m scripts.dev_totp`. Then sign in at the panel.
+- The panel's sign in page, and a small box asking for a code before dangerous actions, are plain
+  **temporary** versions. So is the invite page (`/api/v1/staff/invite/page`, development only).
+- **Before launch you must choose an email provider** (Amazon SES or Postmark) for invites, and set
+  `STAFF_SECRET_KEY`. With the pretend provider the live system refuses to invite anybody.
+- Not built: "forgot password" for staff, an alert to the owner when an account is locked, and making
+  new recovery codes.
+
 ### Commission and pricing
 
 - Every new order is charged 10 % on the price of the shop's goods, not on the delivery fee.

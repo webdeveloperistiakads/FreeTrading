@@ -272,6 +272,36 @@ nothing else. Every change writes an audit log row.
 | Plans | CRUD (`DELETE` switches a plan off). While `PLANS_ENABLED=false`, every change here and `PUT .../commission` answer `409 plans_off`; reading still works |
 | Log and reports | `GET /audit?actor&entity_type&entity_id&action&from&to&cursor&limit` (`/audit-logs` is the older address), `GET /audit/export.csv` (same filters, at most 10,000 rows, itself logged), `GET /reports/summary?from&to`, `GET /reports/orders.csv, ledger.csv`. Reports read from `DATABASE_READ_URL` when set. |
 
+## Staff sign in, sessions and the team (admin phase 2)
+
+Staff do not use `/auth/*`: those answer a staff account as if it did not exist or the password were
+wrong. Their session is the cookie `freya_staff` (httpOnly, SameSite strict, Secure in production),
+sent only to `/api/v1/admin, pharmacy, staff, uploads`, `/health` and `/metrics`. It has its own CSRF
+cookie `freya_staff_csrf`, sent back in `X-CSRF-Token`. Sessions are kept on the server (hashed), end
+after 30 idle minutes or 12 hours (owner's setting), at most 5 per person, and get a new token at every
+step and step-up.
+
+| Endpoint | What it does / errors |
+| --- | --- |
+| `POST /staff/auth/sign-in {identifier, password}` | Answers `next: code` or `enrol`. Every refusal is `401 sign_in_failed`, whatever the reason. |
+| `POST /staff/auth/code {code}` or `{recovery_code}` | `401 wrong_code`; the fifth wrong try (password and codes together) locks for 15 minutes. |
+| `POST /staff/auth/enrol/start`, `enrol/confirm {code}` | Secret, `otpauth` address and QR picture, once; then 10 recovery codes, once. Until then every staff address answers `403 two_factor_setup_required`. |
+| `POST /staff/auth/sign-out` | Ends this session. |
+| `GET /staff/invite/check` (header `X-Invite-Token`) | `{valid}` and nothing about anybody. |
+| `POST /staff/invite/accept {token, password, code?}` | Without `code`: checks the password, answers the setup. With `code`: finishes and signs in. `400 invite_invalid`, `422 weak_password`. |
+| `GET /staff/invite/page` | **TEMPORARY** plain page to try an invite; development only. |
+| `POST /admin/step-up {code}` | Good for 10 minutes in this session. Dangerous actions answer `403 step_up_required` without it. |
+| `GET /admin/sessions?mine`, `POST /admin/sessions/{id}/end`, `POST /admin/sessions/end-all {staff_id?, everyone?}` | Own; the owner sees and ends everybody's. |
+| `GET, PUT /admin/settings/sessions {idle_minutes 10-120, absolute_hours 1-24, reason}` | Changing: owner, with step-up. Applies from the next sign in. |
+| `GET /admin/team?role&status&search&cursor`, `GET /admin/team/{id}` | Owner only. Phone masked; the detail has permissions, sessions and the last 20 audit rows. |
+| `POST /admin/team {name, email, phone, role, overrides}` | Invites. The link is good 24 hours, once; the answer holds it on a development computer only. `409 email_taken, phone_taken, not_for_this_role`, `422 owner_role, unknown_role`, `503 email_not_configured`. |
+| `POST /admin/team/{id}/disable, delete {reason, confirm}` | `confirm` is the person's work email. Sessions end at once. Delete is soft; email and phone are free after 90 days. |
+| `POST /admin/team/{id}/enable, reset-2fa, sign-out, resend-invite {reason}`, `role {role, overrides, reason}` | `409 self_action, owner_protected, wrong_status`. |
+| `POST /admin/team/transfer/start {reason}`, `confirm {email, code, reason}` | A 6 digit code by SMS to the owner (development: also in the log), 10 minutes, 5 tries. Then the old owner is a co-admin and both are signed out. |
+
+All team changes, the transfer, session settings, payouts run, seller suspend and reactivate and
+`PUT /admin/users/{id}/roles` need a step-up.
+
 ## Private files (Phase 7)
 
 Prescriptions, return photos and ticket photos go straight to private storage: ask for an
@@ -336,10 +366,10 @@ change of mind or size it is also never longer than the product's own return day
 
 ## All endpoints by module
 
-244 endpoints. `tests/security/test_route_auth.py` holds the short list of public ones; every
+278 endpoints. `tests/security/test_route_auth.py` holds the short list of public ones; every
 other one answers 401 to a visitor.
 
-### admin (10)
+### admin (28)
 
 - `GET /api/v1/admin/ping`
 - `GET /api/v1/admin/me`
@@ -351,6 +381,24 @@ other one answers 401 to a visitor.
 - `GET /api/v1/admin/reports/ledger.csv`
 - `GET /api/v1/admin/sms-messages`
 - `GET /api/v1/admin/sms-messages/summary`
+- `GET /api/v1/admin/team`
+- `POST /api/v1/admin/team`
+- `POST /api/v1/admin/team/transfer/start`
+- `POST /api/v1/admin/team/transfer/confirm`
+- `GET /api/v1/admin/team/{staff_id}`
+- `POST /api/v1/admin/team/{staff_id}/disable`
+- `POST /api/v1/admin/team/{staff_id}/enable`
+- `POST /api/v1/admin/team/{staff_id}/delete`
+- `POST /api/v1/admin/team/{staff_id}/reset-2fa`
+- `POST /api/v1/admin/team/{staff_id}/sign-out`
+- `POST /api/v1/admin/team/{staff_id}/role`
+- `POST /api/v1/admin/team/{staff_id}/resend-invite`
+- `GET /api/v1/admin/sessions`
+- `POST /api/v1/admin/sessions/end-all`
+- `POST /api/v1/admin/sessions/{session_id}/end`
+- `GET /api/v1/admin/settings/sessions`
+- `PUT /api/v1/admin/settings/sessions`
+- `POST /api/v1/admin/step-up`
 
 ### app (4)
 
@@ -381,7 +429,7 @@ other one answers 401 to a visitor.
 - `DELETE /api/v1/cart/items/{item_id}`
 - `DELETE /api/v1/cart`
 
-### catalog (37)
+### catalog (38)
 
 - `GET /api/v1/categories`
 - `GET /api/v1/categories/{slug}`
@@ -420,6 +468,7 @@ other one answers 401 to a visitor.
 - `POST /api/v1/admin/brands`
 - `PUT /api/v1/admin/brands/{brand_id}`
 - `DELETE /api/v1/admin/brands/{brand_id}`
+- `PUT /api/v1/seller/products/{product_id}/images/order`
 
 ### checkout (2)
 
@@ -466,7 +515,7 @@ other one answers 401 to a visitor.
 - `POST /api/v1/admin/reviews/{review_id}/hide`
 - `POST /api/v1/admin/reviews/{review_id}/show`
 
-### ledger (13)
+### ledger (14)
 
 - `GET /api/v1/seller/balance`
 - `GET /api/v1/seller/ledger`
@@ -481,6 +530,7 @@ other one answers 401 to a visitor.
 - `POST /api/v1/admin/payouts/{payout_id}/processing`
 - `POST /api/v1/admin/payouts/{payout_id}/paid`
 - `POST /api/v1/admin/payouts/{payout_id}/failed`
+- `GET /api/v1/seller/payouts/{payout_id}/statement`
 
 ### locations (4)
 
@@ -540,7 +590,7 @@ other one answers 401 to a visitor.
 - `PUT /api/v1/admin/coupons/{coupon_id}`
 - `DELETE /api/v1/admin/coupons/{coupon_id}`
 
-### returns (21)
+### returns (22)
 
 - `POST /api/v1/returns/upload-url`
 - `GET /api/v1/returns/returnable`
@@ -563,6 +613,7 @@ other one answers 401 to a visitor.
 - `POST /api/v1/admin/returns/{number}/approve`
 - `POST /api/v1/admin/returns/{number}/reject`
 - `POST /api/v1/admin/returns/{number}/received`
+- `GET /api/v1/seller/returns/summary`
 
 ### search (2)
 
@@ -603,10 +654,22 @@ other one answers 401 to a visitor.
 - `PUT /api/v1/admin/plans/{plan_id}`
 - `DELETE /api/v1/admin/plans/{plan_id}`
 
-### shipping (2)
+### shipping (3)
 
 - `POST /api/v1/seller/orders/{number}/book-courier`
 - `GET /api/v1/seller/orders/{number}/label`
+- `GET /api/v1/seller/orders/{number}/packing-slip`
+
+### staff (8)
+
+- `POST /api/v1/staff/auth/sign-in`
+- `POST /api/v1/staff/auth/code`
+- `POST /api/v1/staff/auth/enrol/start`
+- `POST /api/v1/staff/auth/enrol/confirm`
+- `POST /api/v1/staff/auth/sign-out`
+- `GET /api/v1/staff/invite/check`
+- `POST /api/v1/staff/invite/accept`
+- `GET /api/v1/staff/invite/page` (TEMPORARY, development only)
 
 ### support (11)
 
@@ -642,8 +705,10 @@ other one answers 401 to a visitor.
 - `POST /api/v1/admin/users/{user_id}/reset-sessions`
 - `PUT /api/v1/admin/users/{user_id}/roles`
 
-### webhooks (3)
+### webhooks (5)
 
 - `POST /api/v1/webhooks/pathao`
 - `POST /api/v1/webhooks/steadfast`
 - `POST /api/v1/webhooks/redx`
+- `GET /api/v1/webhooks/fake-pay/{payment_id}`
+- `POST /api/v1/webhooks/fake-pay/{payment_id}`

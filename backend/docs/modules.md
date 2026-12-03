@@ -101,6 +101,13 @@ The audit log, reports and the staff side of accounts (`staff_service.py`: role,
 owner; `app/core/staff_permissions.py` holds the rules). Each module keeps its own admin endpoints in `admin_router.py`, with the
 rules in `admin_service.py` (or `service.py`).
 
+Staff sign in (admin phase 2) is here too, apart from the customers' `auth`: `staff_auth_service.py`
+(two steps, authenticator and recovery codes, lockout, server side sessions, step-up, invites),
+`team_service.py` (owner only), `staff_router.py` (`/staff`) and `team_router.py` (`/admin`).
+Tables `staff_members`, `staff_permission_overrides`, `staff_sessions`, `staff_invites`,
+`staff_recovery_codes`, `staff_sign_in_attempts` (kept 180 days), `staff_settings`,
+`staff_ownership_codes`. Authenticator secrets are encrypted with `STAFF_SECRET_KEY` (`core/totp.py`).
+
 ## webhooks
 
 Courier webhooks: the secret is checked, the raw body is stored once in `webhooks_inbox`, `200` is
