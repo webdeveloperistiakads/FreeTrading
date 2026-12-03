@@ -82,6 +82,7 @@ uv run python -m scripts.review product <slug> active     # or rejected --reason
 uv run python -m scripts.create_admin --phone 01XXXXXXXXX --name "Your Name"     # an admin
 uv run python -m scripts.create_admin --phone 01XXXXXXXXX --role support --name "Helper"
 uv run python -m scripts.create_admin --phone 01XXXXXXXXX --role pharmacist --name "Apa"
+uv run python -m scripts.create_dev_admin   # development only: one admin, asks at the prompt
 ```
 
 The panel is at `/staff-desk` on the site; set `NEXT_PUBLIC_ADMIN_PATH` to your own name before

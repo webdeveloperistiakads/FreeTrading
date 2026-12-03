@@ -9,6 +9,7 @@ import uuid
 from dataclasses import dataclass
 
 import httpx
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.permissions import Role
@@ -18,6 +19,7 @@ from app.modules.users.models import User
 from app.modules.users.repository import UsersRepository
 from app.modules.users.service import UsersService
 
+# Written in the repository, so it protects nothing: only for databases that are thrown away.
 DEFAULT_PASSWORD = "correct-horse-1"
 _counter = itertools.count(10_000_000)
 
@@ -31,6 +33,18 @@ def users_service(session: AsyncSession) -> UsersService:
     return UsersService(UsersRepository(session), LocationsService(LocationsRepository(session)))
 
 
+def is_throwaway_database(name: str) -> bool:
+    return name.endswith("_test") or any(mark in name for mark in ("scale", "load", "rehearsal"))
+
+
+async def _refuse_default_password(session: AsyncSession) -> None:
+    name = str(await session.scalar(text("SELECT current_database()")))
+    if not is_throwaway_database(name):
+        raise RuntimeError(
+            f"The default test password is only for a throwaway database, not '{name}'."
+        )
+
+
 async def create_user(
     session: AsyncSession,
     *,
@@ -42,6 +56,8 @@ async def create_user(
     status: str = "active",
     phone_verified: bool = True,
 ) -> User:
+    if password == DEFAULT_PASSWORD:
+        await _refuse_default_password(session)
     user = await users_service(session).create_user(
         name=name,
         phone=phone or next_phone(),
@@ -153,9 +169,9 @@ def code_from_sms(text: str) -> str:
 
 def last_code(outbox: list[tuple[str, str]], phone: str) -> str:
     """The six digit code of the most recent SMS sent to this phone."""
-    for to, text in reversed(outbox):
+    for to, body in reversed(outbox):
         if to == phone:
-            return code_from_sms(text)
+            return code_from_sms(body)
     raise AssertionError(f"no SMS was sent to {phone}")
 
 
