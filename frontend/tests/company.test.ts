@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emptySiteInfo, fillCompany, invoiceCompanyLines, telHref, vatIncluded, vatPercent, whatsappHref } from "@/lib/company";
-import { contact, help, privacy, terms } from "@/lib/content/footer-pages";
+import { contact, help, plansPage, privacy, sellPage, sellerPolicy, terms } from "@/lib/content/footer-pages";
 
 const empty = emptySiteInfo("example.test");
 const set = { ...empty, address: "Road 1, Dhaka", hotline: "09600-000000", support_email: "help@example.test", privacy_email: "privacy@example.test", dbid: "123" };
@@ -16,6 +16,15 @@ describe("company details", () => {
     expect(bare).not.toMatch(/\{COMPANY_|DBID|Email us at|tel:/);
     expect(bare).toContain("Start a chat");
     expect(fillCompany("Call {COMPANY_HOTLINE}.", empty)).toBe("");
+  });
+
+  it("says the commission from the backend's setting on every seller page, and no plan", () => {
+    const pages = [plansPage, sellPage, sellerPolicy];
+    const ten = JSON.stringify(fillCompany(pages, empty));
+    expect(ten).toContain("10% commission on each sale");
+    expect(ten).not.toMatch(/COMMISSION_PERCENT|Starter|Growth|৳|every 3 days|plan fee/i);
+    expect([...ten.matchAll(/(\d+(?:\.\d+)?)%/g)].map((m) => m[1]).filter((n) => n !== "10")).toEqual([]);
+    expect(JSON.stringify(fillCompany(pages, { ...empty, commission_rate_bps: 750 }))).toContain("7.5% commission");
   });
 
   it("keeps functions of the page content", () => {

@@ -125,7 +125,6 @@ describe("real catalog", () => {
     expect((await lib.getAllSlugs()).products).toEqual([]);
     expect(await lib.searchProducts("kettle")).toEqual([]);
     expect(await lib.getSellers()).toEqual([]);
-    expect(await lib.getSellerPlans()).toEqual([]);
     // the text of a page is not shop data: the built-in words stay
     expect((await lib.getFooterPage("help", { fallback: true })).fallback).toBe(true);
   });

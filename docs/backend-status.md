@@ -31,18 +31,18 @@ proposals: none of them is planned in detail or started.
 | Landing page text (`/lp/...`), including its countdown; the product and its reviews are real | `mock/content.ts` | Phase 11 |
 | The list of removed demo products | `mock/removed-products.json` | Phase 11 (delete with the demo data) |
 | Footer and policy page text, used when the server has no page of that name. Once the pages are loaded, edit them in Admin > Marketing | `src/lib/content/footer-pages.ts` | Phase 11 |
-| **Invented figures in those pages** (also in the server's seeded copy): About "2,400+ verified sellers", "98% on time", "4.8★" and the journey years; Help "12 articles" style counts, "Average reply in 3 minutes", "solved in under 2 minutes"; the Sell page answer naming an 8% commission; the seller log in panel figures and the "Nusrat" quote | `src/lib/content/footer-pages.ts`, `backend/scripts/data/catalog_seed.json` | Phase 11 (check or remove before launch) |
+| **Invented figures in those pages** (also in the server's seeded copy): About "2,400+ verified sellers", "98% on time", "4.8★" and the journey years; Help "12 articles" style counts, "Average reply in 3 minutes", "solved in under 2 minutes"; the seller log in panel figures and the "Nusrat" quote | `src/lib/content/footer-pages.ts`, `backend/scripts/data/catalog_seed.json` | Phase 11 (check or remove before launch) |
 | Help centre articles and top questions, with delivery fees written in the text | `src/lib/content/help.ts` | Phase 11 |
 | Sign up and log in side panels: "12,000+ trusted sellers", the "Rafiq" quote, the example order | `src/components/auth/AuthShell.tsx` | Phase 11 (check or remove before launch) |
 | "11.11 Mega Sale" banner on the home page | `messages/en.json`, `src/app/(store)/page.tsx` | Phase 11 (remove if there is no sale) |
-| Values nobody has confirmed (social links, campaign dates, free delivery amount, plan price, warranty terms): empty, so their lines are hidden; the social buttons go nowhere | `src/config/site.ts` | Phase 11 |
+| Values nobody has confirmed (social links, campaign dates, free delivery amount, warranty terms): empty, so their lines are hidden; the social buttons go nowhere | `src/config/site.ts` | Phase 11 |
 | Example order card on the home page | `src/components/home/hero-carousel.tsx` | Phase 11 |
 | Pharmacy claims such as "Same-day in Dhaka", "Checked by pharmacist · 2 min ago", "100% genuine" | `src/components/pharmacy/` | Phase 11 (check before selling medicine) |
 | Delivery fees written inside help and footer texts. The fees shown on product, cart and area pickers come from the API | `src/lib/content/help.ts`, `footer-pages.ts` | Phase 11 |
 | "Was this article helpful?" and the newsletter box store nothing | `src/components/info/Helpful.tsx`, `src/components/layout/footer-parts.tsx` | Phase 13 |
 | "Continue with Google" only says "coming soon". The API supports Google sign in, but the website needs a Google client id and Google's script, which cannot be tried without a Google account | `src/components/auth/AuthShell.tsx` | Phase 13 |
 | The assistant and "Start a chat": scripted replies (the products shown are real search results) | `src/lib/api/index.ts` (`askAssistant`) | Phase 13 |
-| Earnings calculator on `/sell`: plans, fees and commission come from the API; only the slider ranges are built in | `src/components/info/SellClient.tsx` | nothing needed |
+| Earnings calculator on `/sell`: the commission comes from the API (10 %, no monthly fee); only the slider ranges are built in | `src/components/info/SellClient.tsx` | nothing needed |
 | Developer preview pages under `/dev/...`, not linked from the site | `src/app/dev/` | Phase 11 (remove) |
 | A site built with `NEXT_PUBLIC_API_URL` empty shows the whole demo catalog (browsing only). With an API, none of it is used: a failed call shows nothing | `mock/` | nothing needed |
 

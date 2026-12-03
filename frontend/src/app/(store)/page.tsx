@@ -8,6 +8,8 @@ import { PopularMedicines } from "@/components/pharmacy/PopularMedicines";
 import { getHomeData, getSellers } from "@/lib/api";
 import { t } from "@/lib/messages";
 import { placeholders } from "@/config/site";
+import { getSiteInfo } from "@/lib/api/site-info";
+import { commissionPercent } from "@/lib/company";
 import { HeroCarousel } from "@/components/home/hero-carousel";
 import { BestSellers } from "@/components/home/best-sellers";
 import { TrustStrip } from "@/components/layout/trust-strip";
@@ -26,7 +28,7 @@ const sellerStepIcons: Icon[] = [SealCheck, Package, Truck, Money];
 export const revalidate = 60;
 
 export default async function HomePage() {
-  const [home, sellers] = await Promise.all([getHomeData(), getSellers()]);
+  const [home, sellers, info] = await Promise.all([getHomeData(), getSellers(), getSiteInfo()]);
 
   return (
     <div className="container-page space-y-10 py-6">
@@ -159,7 +161,7 @@ export default async function HomePage() {
             <p className="mt-3 text-sm leading-relaxed text-white/80">{t.sellerBanner.copy}</p>
             <div className="mt-5 flex flex-wrap items-center gap-4">
               <ButtonLink href="/sell">{t.sellerBanner.cta}</ButtonLink>
-              {placeholders.planPrice && <span className="text-sm text-white/70">Plans from {placeholders.planPrice}/month</span>}
+              <span className="text-sm text-white/70">{commissionPercent(info)}% commission on each sale · no monthly fee · weekly payout</span>
             </div>
           </div>
           <ol className="grid gap-3 sm:grid-cols-2">

@@ -407,13 +407,13 @@ export const shipping: LegalDoc = {
 
 /* =====================================================================  11. SELL ON FREYA TRADING */
 export const sellPage = {
-  meta: { ...sell, path: "/sell", kicker: "Seller program", kickerIcon: "Storefront", title: "Sell on Freya Trading", h1: "Your shop, delivered to all 64 districts.", accent: "all 64 districts.", lead: "Open your shop for free, list products in minutes, and we book the courier for you. You get paid every 7 days." } satisfies PageMeta,
-  buttons: [{ label: "Register as a seller", href: "/seller/login", primary: true }, { label: "See plans", href: "/seller/plans" }],
-  ticks: ["Free to start", "Paid every 7 days", "No warehouse needed"],
+  meta: { ...sell, path: "/sell", kicker: "Seller program", kickerIcon: "Storefront", title: "Sell on Freya Trading", h1: "Your shop, delivered to all 64 districts.", accent: "all 64 districts.", lead: "Open your shop for free, list products in minutes, and we book the courier for you. {COMMISSION_PERCENT}% commission on each sale, no monthly fee, weekly payout." } satisfies PageMeta,
+  buttons: [{ label: "Register as a seller", href: "/seller/login", primary: true }, { label: "See pricing", href: "/seller/plans" }],
+  ticks: ["{COMMISSION_PERCENT}% commission on each sale", "No monthly fee", "Weekly payout"],
   whyHeading: "Why sell with Freya",
   why: [
     { title: "One-click courier", text: "Book Pathao, Steadfast or RedX from your Seller Center. We handle the pickup." },
-    { title: "Weekly payouts", text: "Your earnings arrive in your bank or bKash every 7 days." },
+    { title: "Weekly payouts", text: "Your earnings arrive in your bank or bKash every week." },
     { title: "Verified buyers", text: "Every order is confirmed by phone, so fewer fake orders and returns." },
     { title: "Clear numbers", text: "See orders, earnings and fees in one simple dashboard." },
   ] as Card[],
@@ -422,7 +422,7 @@ export const sellPage = {
     { title: "Register", text: "Sign up with your phone number and shop name." },
     { title: "Verify", text: "Upload your NID or trade licence. We check it within 48 hours." },
     { title: "List products", text: "Add photos, price, stock and the return window." },
-    { title: "Get orders", text: "Pack the order, book the courier, and get paid every 7 days." },
+    { title: "Get orders", text: "Pack the order, book the courier, and get paid weekly." },
   ] as Step[],
   calc: {
     heading: "How much can you earn?",
@@ -432,13 +432,14 @@ export const sellPage = {
     result: "You receive per month",
     sales: "Sales",
     commission: "Commission",
-    planFee: "Plan fee",
+    monthlyFee: "Monthly fee",
+    noFee: "None",
     button: "Start selling",
   },
   faqHeading: "Seller questions",
   faq: [
     { q: "What do I need to register?", a: "A phone number, your NID or trade licence, and a bank or bKash account for payouts." },
-    { q: "Is it free?", a: "Yes. The Starter plan is free; you pay only an 8% commission on what you sell." },
+    { q: "What does it cost?", a: "{COMMISSION_PERCENT}% commission on each sale. There is no monthly fee." },
     { q: "Who delivers the orders?", a: "You pack the order and we book the courier. The rider picks it up from your shop." },
   ] as Faq[],
 };
@@ -464,45 +465,30 @@ export const sellerLogin = {
   },
 };
 
-/* =====================================================================  13. SUBSCRIPTION PLANS */
-export interface PlanContent {
-  id: "starter" | "growth" | "pro";
-  name: string;
-  monthly: number;
-  yearly: number;
-  commission: number;
-  tagline: string;
-  badge?: string;
-  included: string[];
-  excluded: string[];
-  button: string;
-}
+/* =====================================================================  13. SELLER PRICING */
+// One flat rule at launch. {COMMISSION_PERCENT} is filled from the backend's COMMISSION_RATE_BPS.
 export const plansPage = {
-  meta: { ...sell, path: "/seller/plans", kicker: "Seller plans", kickerIcon: "Receipt", title: "Subscription plans", h1: "Simple plans. Lower commission as you grow.", accent: "Lower commission", lead: "Start free. Upgrade when you sell more and keep more of every sale. Change or cancel any time." } satisfies PageMeta,
-  toggle: { monthly: "Monthly", yearly: "Yearly · Save 20%" },
-  perMonth: "/month",
-  free: "Free",
-  plans: [
-    { id: "starter", name: "Starter", monthly: 0, yearly: 0, commission: 8, tagline: "For new shops getting started.", included: ["Up to 50 products", "Weekly payouts", "Standard support", "Seller Center app"], excluded: ["Featured listings", "Ads credit"], button: "Start free" },
-    { id: "growth", name: "Growth", monthly: 1199, yearly: 959, commission: 5, tagline: "For shops with regular orders.", badge: "MOST POPULAR", included: ["Up to 500 products", "Weekly payouts", "Priority support", "2 featured listings a month", "Sales reports"], excluded: ["Ads credit"], button: "Choose Growth" },
-    { id: "pro", name: "Pro", monthly: 3999, yearly: 3199, commission: 3, tagline: "For brands and big sellers.", included: ["Unlimited products", "Payouts every 3 days", "A personal account manager", "10 featured listings a month", "৳2,000 ads credit a month"], excluded: [], button: "Choose Pro" },
-  ] as PlanContent[],
-  compareHeading: "Compare plans",
-  compareHead: ["", "Starter", "Growth", "Pro"],
-  compare: [
-    ["Monthly price", "Free", "৳1,199", "৳3,999"],
-    ["Commission", "8%", "5%", "3%"],
-    ["Products", "50", "500", "Unlimited"],
-    ["Payouts", "Every 7 days", "Every 7 days", "Every 3 days"],
-    ["Featured listings", "—", "2 a month", "10 a month"],
-    ["Ads credit", "—", "—", "৳2,000 a month"],
-    ["Support", "Standard", "Priority", "Account manager"],
-  ] as string[][],
-  faqHeading: "Plan questions",
+  meta: { ...sell, path: "/seller/plans", kicker: "Seller pricing", kickerIcon: "Receipt", title: "Simple pricing", h1: "Simple pricing. One rate for every shop.", accent: "One rate", lead: "{COMMISSION_PERCENT}% commission on each sale. No monthly fee. Weekly payout." } satisfies PageMeta,
+  buttons: [{ label: "Register as a seller", href: "/seller/login", primary: true }, { label: "Seller policy", href: "/seller/policy" }],
+  rulesHeading: "The whole price list",
+  rules: [
+    { title: "{COMMISSION_PERCENT}% commission", text: "On each sale. The same for every product and every shop." },
+    { title: "No monthly fee", text: "There is nothing to subscribe to and no plan to choose." },
+    { title: "Weekly payout", text: "Your earnings arrive in your bank or bKash every week." },
+  ] as Card[],
+  stepsHeading: "How it works",
+  steps: [
+    { title: "List products", text: "Add photos, price and stock." },
+    { title: "Sell", text: "Pack the order and we book the courier." },
+    { title: "Commission", text: "Freya keeps {COMMISSION_PERCENT}% of the sale." },
+    { title: "Get paid", text: "The rest comes to you in the weekly payout." },
+  ] as Step[],
+  faqHeading: "Pricing questions",
   faq: [
-    { q: "Can I change plans later?", a: "Yes. Upgrade any time; the new commission starts from your next order. Downgrades start at the next billing month." },
-    { q: "How do I pay for a plan?", a: "The plan fee is taken from your payouts, so you never pay up front." },
-    { q: 'What does "Yearly" save?', a: "Paying yearly saves 20%, for example Growth is ৳959 a month instead of ৳1,199." },
+    { q: "Is there a monthly fee?", a: "No. You pay only the {COMMISSION_PERCENT}% commission on each sale." },
+    { q: "Is commission taken from the delivery fee?", a: "No. It is worked out on the price of your goods." },
+    { q: "What happens to the commission when a customer gets a refund?", a: "The commission on the money returned to the customer is given back to you." },
+    { q: "When am I paid?", a: "Weekly, for delivered orders. Money from an order that can still be returned waits until its return period ends." },
   ] as Faq[],
 };
 
@@ -539,7 +525,7 @@ export const sellerPolicy: LegalDoc = {
       ] },
     ] },
     { id: "payouts", title: "Payouts", blocks: [
-      { p: "Earnings from delivered orders are paid every 7 days (every 3 days on Pro), after commission, plan fees and any refunds. You can see every payout in your Seller Center." },
+      { p: "Freya keeps a commission of {COMMISSION_PERCENT}% on each sale. There is no monthly fee. Earnings from delivered orders are paid weekly, after the commission and any refunds. You can see every payout in your Seller Center." },
     ] },
   ],
 };

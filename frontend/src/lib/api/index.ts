@@ -18,10 +18,9 @@ import { getSiteInfo } from "./site-info";
 import { fillCompany } from "@/lib/company";
 import { listOrders } from "./orders";
 import { fetchDistricts } from "./locations";
-import { fetchSellerPlans, fetchShopCards, fetchCategories, fetchFooterPage, fetchHome, fetchPopular, fetchProduct, fetchProducts, fetchProductsByIds, fetchSlugs, fetchSuggestions, isApiId } from "./catalog";
+import { fetchShopCards, fetchCategories, fetchFooterPage, fetchHome, fetchPopular, fetchProduct, fetchProducts, fetchProductsByIds, fetchSlugs, fetchSuggestions, isApiId } from "./catalog";
 import { landingPages } from "@/mock/content";
 import { emptyReviews, fetchProductReviews, fetchQuestions, type ProductQuestion, type ReviewPage } from "./engagement";
-import type { PlanContent } from "@/components/info/plan-types";
 import type { AssistantReply, Banner, Category, District, FlashSale, LandingPage, Order, Product, Seller } from "@/types";
 
 /** Medicines live in /medicine: they stay out of the general shop lists, best sellers and header search. */
@@ -178,16 +177,6 @@ export async function getDistricts(): Promise<District[]> {
     return await fetchDistricts();
   } catch (error) {
     return orFallback("getDistricts", error, () => []);
-  }
-}
-
-/** The seller plans on offer, or undefined for a site without an API (the pages then show their built-in text). */
-export async function getSellerPlans(): Promise<PlanContent[] | undefined> {
-  if (!apiEnabled) return undefined;
-  try {
-    return await fetchSellerPlans();
-  } catch (error) {
-    return orFallback("getSellerPlans", error, () => []);
   }
 }
 

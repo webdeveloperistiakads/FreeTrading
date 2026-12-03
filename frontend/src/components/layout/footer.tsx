@@ -34,7 +34,7 @@ const columns = [
     links: [
       ["Sell on Freya Trading", "/sell"],
       ["Seller Center login", "/seller/login"],
-      ["Subscription plans", "/seller/plans"],
+      ["Simple pricing", "/seller/plans"],
       ["Seller policy", "/seller/policy"],
     ],
   },

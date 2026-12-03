@@ -3,7 +3,6 @@
  * Every function returns the SAME shapes the UI already uses (Product, Category, Banner ...), so no page changes.
  * lib/api/index.ts calls these when the API is on.
  */
-import type { PlanContent } from "@/components/info/plan-types";
 import type { Banner, Category, FlashSale, Product, Seller, Tint } from "@/types";
 import type { components } from "./schema";
 import { api, ApiError, toApiError } from "./client";
@@ -294,21 +293,4 @@ export async function fetchShopCards(): Promise<Seller[]> {
     cursor = page.next_cursor ?? undefined;
   } while (cursor);
   return out;
-}
-
-/** The seller plans on offer, as the public plans page shows them (money in taka). */
-export async function fetchSellerPlans(): Promise<PlanContent[]> {
-  const plans = need(await unwrap(api.GET("/api/v1/seller-plans")));
-  return plans.map((p) => ({
-    id: p.id,
-    name: p.name,
-    monthly: p.monthly_fee_poisha / 100,
-    commission: p.commission_bps / 100,
-    tagline: p.features?.tagline ?? "",
-    badge: p.features?.badge || undefined,
-    included: p.features?.included ?? [],
-    excluded: p.features?.excluded ?? [],
-    button: p.monthly_fee_poisha ? `Choose ${p.name}` : "Start free",
-    productLimit: p.product_limit ?? null,
-  }));
 }

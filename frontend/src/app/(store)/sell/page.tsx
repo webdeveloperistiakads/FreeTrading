@@ -5,7 +5,7 @@ import { SectionHead } from "@/components/info/parts";
 import { CardsSection, FaqSection, HeroButtons, StepsSection } from "@/components/info/sections";
 import { EarningsCalculator } from "@/components/info/SellClient";
 import { sellPage as cStatic } from "@/lib/content/footer-pages";
-import { getFooterPage, getSellerPlans } from "@/lib/api";
+import { getFooterPage } from "@/lib/api";
 
 // The text comes from the backend (GET /pages/sell); the built-in text is used if it cannot be reached.
 export const revalidate = 60;
@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SellPage() {
-  const [c, plans] = await Promise.all([getFooterPage("sell", cStatic), getSellerPlans()]);
+  const c = await getFooterPage("sell", cStatic);
   return (
     <InfoPageLayout
       meta={c.meta}
@@ -33,7 +33,7 @@ export default async function SellPage() {
       <StepsSection heading={c.stepsHeading} steps={c.steps} />
       <section className="grid gap-4">
         <SectionHead title={c.calc.heading} sub={c.calc.text} />
-        <EarningsCalculator live={plans} />
+        <EarningsCalculator />
       </section>
       <FaqSection heading={c.faqHeading} items={c.faq} />
     </InfoPageLayout>

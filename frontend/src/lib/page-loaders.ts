@@ -14,7 +14,7 @@ export const loaders: Record<LoaderVariant, { path: string; name: string; captio
   ship: { path: "/shipping-policy", name: "Shipping policy", caption: "Loading shipping info…" },
   sell: { path: "/sell", name: "Sell with us", caption: "Opening your shop…" },
   login: { path: "/seller/login", name: "Seller Center", caption: "Verifying securely…" },
-  plans: { path: "/seller/plans", name: "Plans", caption: "Loading plans…" },
+  plans: { path: "/seller/plans", name: "Pricing", caption: "Loading pricing…" },
   spolicy: { path: "/seller/policy", name: "Seller policy", caption: "Loading seller rules…" },
 };
 

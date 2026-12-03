@@ -7,7 +7,6 @@ import { SITE_DOMAIN, SITE_URL } from "./site-url";
 export const placeholders = {
   campaignDates: "",
   freeDeliveryAmount: "",
-  planPrice: "",
   facebookUrl: "",
   instagramUrl: "",
   youtubeUrl: "",

@@ -3,6 +3,8 @@
 Phase: 9
 """
 
+import json
+import re
 import uuid
 
 import pytest
@@ -10,12 +12,14 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.commission import commission_back, commission_rate, order_commission
+from app.core.company import fill
 from app.core.config import get_settings
 from app.modules.ledger.dependencies import build_ledger_service
 from app.modules.sellers.dependencies import build_plans_service, build_sellers_service
 from app.modules.sellers.exceptions import PlansOff
 from app.modules.sellers.schemas import PlanIn
 from conftest import LoggedIn
+from scripts import seed
 from tests.factories import create_shop_member
 from tests.factories.checkout import advance, idempotency
 from tests.factories.money import TO_DOOR, entries, parcel_id, placed, priced, staff
@@ -229,3 +233,18 @@ async def test_a_seller_cannot_join_a_plan_and_sees_ten_percent(
     # the number the "Your earnings on this product" card and the shop profile use
     assert (await http.get("/api/v1/seller/shop")).json()["commission_bps"] == 1000
     assert (await http.get("/api/v1/seller/plans")).json()["commission_bps"] == 1000
+
+
+def test_the_seeded_seller_pages_state_the_flat_rule(monkeypatch: pytest.MonkeyPatch) -> None:
+    pages = [
+        p
+        for p in json.loads(seed.DATA.read_text(encoding="utf-8"))["pages"]
+        if p["slug"] in ("sell", "seller/plans", "seller/policy")
+    ]
+    assert len(pages) == 3
+    words = json.dumps(fill(pages), ensure_ascii=False)
+    assert "10% commission on each sale" in words
+    assert not re.search("COMMISSION_PERCENT|Starter|Growth|৳|every 3 days|plan fee", words, re.I)
+    assert set(re.findall(r"(\d+)%", words)) == {"10"}
+    monkeypatch.setattr(get_settings(), "COMMISSION_RATE_BPS", 750)
+    assert fill("{COMMISSION_PERCENT}% commission") == "7.5% commission"

@@ -17,7 +17,7 @@ the shop you need to provide accounts and make some decisions: see the list at t
 | 3. Products | Categories, products, search, flash sales, information pages, picture uploads |
 | 4. Orders | Cart, checkout, cash on delivery, order tracking, invoices |
 | 5. Seller Center | Shops, their documents and staff, products, stock, courier booking |
-| 6. Admin and money | Money owed to each shop, payouts, refunds, seller plans, admin panel, reports |
+| 6. Admin and money | Money owed to each shop, payouts, refunds, seller plans (switched off), admin panel, reports |
 | 7. Medicine and service | Prescriptions checked by a pharmacist, returns, reviews, questions, support tickets |
 | 8. Launch preparation | Security tests, speed tests, backup practice, instructions for the server |
 
@@ -41,8 +41,8 @@ The earlier pictures made with made-up answers are in [seller-center](seller-cen
   "Low stock"; the return panel showed its title twice and the shop's own name instead of the customer;
   money held until the return period ended was shown nowhere; saved photos could not be put in order.
 - Nothing here changes money rules, the ledger or the order flow. Every new answer only reads.
-- **Commission at launch is a flat 10 % for all products** (your decision). Commission per category is
-  not built.
+- **Commission is a flat 10 % for every product and every shop, with no monthly fee and a weekly
+  payout** (your decision). The system enforces it: see "Commission and pricing" below.
 - The 6 old test admin accounts on the development computer are switched off: no password, signed
   out, blocked. A development admin is made with `uv run python -m scripts.create_dev_admin`, which
   asks for the phone and a password.
@@ -76,15 +76,24 @@ The earlier pictures made with made-up answers are in [seller-center](seller-cen
 | Orders | Tracking link for Pathao, "my own delivery", and in fake mode | Pathao's page also needs the receiver's phone; the others have no page | Copies the tracking code, when the courier gave one |
 | Payouts | Return number on older money movements, and on refunds made without a return | Money records are never changed | Shows the order number |
 | Payouts | A stored copy of each statement | It is made when asked for. The money records do not say which payout took which line, so it counts what became payable since the payout before, and shows what was carried over or kept back | Makes the PDF again each time |
-| Products | Commission rate per category | Not wanted: one flat rate at launch | Shows the shop's own rate |
+| Products | Commission rate per category | Not wanted at launch; may come later | Shows 10 % |
 
 The new PDFs were tried with the Chrome engine of the development computer only. Check them once on
 the server, which uses another PDF engine, after your company details are filled in.
 
-**Before launch, to keep commission at 10 % for everyone:** the system still lets an admin give a shop
-its own rate, and a seller plan has its own rate, which wins over 10 %. The demo plans are Starter 8 %,
-Growth 5 % and Pro 3 %. Do not run the demo data on the real server, give no shop its own rate, and
-either offer no plans or set each plan to 10 %. On the development computer 5 test shops have 8 %.
+### Commission and pricing
+
+- Every new order is charged 10 % on the price of the shop's goods, not on the delivery fee.
+- The system has a switch for seller plans, and it is **off**. While it is off, a shop's own rate and
+  a plan's rate are kept but not used, no plan fee is charged, plan product limits do not apply, and
+  the admin panel cannot set a rate or a plan.
+- Orders already placed keep the commission they were placed with. A refund gives back the same share
+  of what was charged.
+- The public "Subscription plans" page is now "Simple pricing" at the same address. A database that
+  already holds the old pages shows the new wording after
+  `uv run python -m scripts.seed --pages-only` (it replaces edits made to those pages).
+- **Before ever switching plans on:** end the old test subscriptions first (the daily job would
+  charge each missed month), and rewrite the pricing pages, which state the flat rule.
 
 ### Database work
 
@@ -159,9 +168,9 @@ works, not how fast your shop will be.
 4. **Company details.** Registered name, address, phone numbers, emails, trade licence, tax numbers.
 5. **Courier accounts** with Pathao, Steadfast and RedX, including their test access.
 6. **Email service** for the shop's emails.
-7. **Business rules.** Commission is decided: a flat 10 % for all products at launch. Confirm
-   smallest payout (Tk 500), payout day (Sunday), return period (7 days), delivery fees (Tk 60 in
-   Dhaka, Tk 120 outside), and whether seller plans are offered at launch and at what price.
+7. **Business rules.** Decided: a flat 10 % commission, no seller plans at launch. Confirm
+   smallest payout (Tk 500), payout day (Sunday), return period (7 days) and delivery fees (Tk 60 in
+   Dhaka, Tk 120 outside).
 8. **Accountant:** whether and how to show VAT.
 9. **Medicine:** sell it at launch or not. It needs your drug licence and a real pharmacist.
 10. **Website content:** true facts and your own photos, or remove the invented ones. Decide about
