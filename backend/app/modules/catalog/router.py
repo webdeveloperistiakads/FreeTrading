@@ -10,7 +10,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, Query, Request, Response
 
-from app.api.deps import Access, CurrentUserDep
+from app.api.deps import Access, UploaderDep
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.pagination import CursorPage
@@ -130,9 +130,10 @@ def _edits_pictures(access: Access) -> bool:
     )
 
 
-async def _uploader(user: CurrentUserDep, access: Access) -> None:
+async def _uploader(who: UploaderDep) -> None:
     """A shop, or a member of staff who works on products or the storefront."""
-    if not (user.has_role(Role.SELLER_OWNER, Role.SELLER_STAFF) or _edits_pictures(access)):
+    shop = who.user.has_role(Role.SELLER_OWNER, Role.SELLER_STAFF)
+    if not (shop or _edits_pictures(who.staff)):
         raise Forbidden
 
 
@@ -143,9 +144,9 @@ SellerOrAdmin = Depends(_uploader)
     "/image-url", response_model=UploadUrlOut, summary="A signed link to PUT a picture to"
 )
 async def image_url(
-    body: UploadUrlIn, user: CurrentUserDep, service: CatalogSvc, _: object = SellerOrAdmin
+    body: UploadUrlIn, who: UploaderDep, service: CatalogSvc, _: object = SellerOrAdmin
 ) -> UploadUrlOut:
-    return await service.create_upload_url(user.id, body.content_type, body.size_bytes)
+    return await service.create_upload_url(who.user.id, body.content_type, body.size_bytes)
 
 
 @uploads_router.post(
@@ -156,15 +157,14 @@ async def image_url(
 )
 async def confirm_upload(
     body: UploadConfirmIn,
-    user: CurrentUserDep,
+    who: UploaderDep,
     service: CatalogSvc,
-    access: Access,
     _: object = SellerOrAdmin,
 ) -> UploadConfirmOut:
-    if body.product_id is not None and not _edits_pictures(access):
+    if body.product_id is not None and not _edits_pictures(who.staff):
         raise Forbidden  # shops attach pictures through their own product screens (Phase 5)
     return await service.confirm_upload(
-        user.id, body.key, product_id=body.product_id, variant_id=body.variant_id, alt=body.alt
+        who.user.id, body.key, product_id=body.product_id, variant_id=body.variant_id, alt=body.alt
     )
 
 

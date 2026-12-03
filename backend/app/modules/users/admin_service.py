@@ -101,6 +101,7 @@ class UsersAdminService:
         await self.repo.flush()
         if blocked:  # signed out everywhere at once
             await self.auth.logout_all(user.id)
+            await self.staff.end_sessions(user.id, "blocked")
         await self._audit(
             staff,
             "user.block" if blocked else "user.unblock",
@@ -116,6 +117,7 @@ class UsersAdminService:
         user = await self._user(user_id)
         await self.staff.guard_account_change(staff, user.id, user.role_names)
         ended = await self.auth.logout_all(user.id)
+        ended += await self.staff.end_sessions(user.id, "ended")
         await self._audit(staff, "user.reset_sessions", user.id, after={"sessions_ended": ended})
         return await self.detail(user.id)
 

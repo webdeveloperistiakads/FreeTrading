@@ -11,6 +11,7 @@ import uuid
 from collections.abc import Collection
 from datetime import UTC, datetime
 
+from app.core import clock
 from app.core.audit_context import area_of, device_of
 from app.core.permissions import Role
 from app.core.staff_permissions import (
@@ -31,11 +32,14 @@ from app.modules.admin.exceptions import (
     OwnerOnly,
     OwnerProtected,
     UnknownPermission,
+    WrongStatus,
 )
 from app.modules.admin.models import StaffMember
-from app.modules.admin.repository import AdminRepository
 from app.modules.admin.schemas import Staff, StaffAccess
 from app.modules.admin.service import AdminService
+from app.modules.admin.staff_repository import StaffRepository
+
+NO_ROLE = "no staff role left"
 
 
 def staff_roles_of(roles: Collection[str]) -> list[StaffRole]:
@@ -44,7 +48,7 @@ def staff_roles_of(roles: Collection[str]) -> list[StaffRole]:
 
 
 class StaffService:
-    def __init__(self, repo: AdminRepository, audit: AdminService) -> None:
+    def __init__(self, repo: StaffRepository, audit: AdminService) -> None:
         self.repo = repo
         self.audit = audit
 
@@ -96,6 +100,14 @@ class StaffService:
             )
         return row
 
+    async def member_row(self, user_id: uuid.UUID, role: StaffRole) -> StaffMember:
+        """The staff row of an account that has a staff role, made if it is still missing."""
+        return await self._row(user_id, role, None)
+
+    async def end_sessions(self, user_id: uuid.UUID, reason: str) -> int:
+        """End every staff session of one person at once."""
+        return await self.repo.revoke_sessions(clock.utcnow(), reason, user_id=user_id)
+
     async def sync(
         self, user_id: uuid.UUID, roles: Collection[str], by: uuid.UUID | None = None
     ) -> None:
@@ -107,19 +119,25 @@ class StaffService:
                 await self._row(user_id, derived[0], by)
             return
         await self.protect_owner(user_id)
+        await self.end_sessions(user_id, "role_changed")
+        if row.status == "deleted":
+            return
         if not derived:
             if row.status != "disabled":
                 row.status = "disabled"
                 row.disabled_at = datetime.now(UTC)
                 row.disabled_by = by
-                row.disabled_reason = "no staff role left"
+                row.disabled_reason = NO_ROLE
                 await self.repo.clear_overrides(row.id)
         else:
             if LEGACY_OF[StaffRole(row.role)].value not in roles:
                 row.role = derived[0].value
                 await self.repo.clear_overrides(row.id)  # extras belong to the old role
-            row.status = "active"
-            row.disabled_at = row.disabled_by = row.disabled_reason = None
+            # a role given back undoes only what taking the roles away did: an invite stays an
+            # invite, and somebody disabled on purpose stays disabled
+            if row.status == "disabled" and row.disabled_reason == NO_ROLE:
+                row.status = "active"
+                row.disabled_at = row.disabled_by = row.disabled_reason = None
         await self.repo.flush()
 
     async def has_owner(self) -> bool:
@@ -130,6 +148,12 @@ class StaffService:
         admin made while there is no owner becomes the owner. True if this account is the owner."""
         if await self.is_owner(user_id):
             return True
+        existing = await self.repo.staff_member(user_id)
+        if existing is not None and existing.status == "deleted":
+            raise WrongStatus("That staff account was deleted. Use another phone number.")
+        if existing is not None and existing.status == "disabled":
+            existing.status = "active"  # the server's own scripts switch an account back on
+            existing.disabled_at = existing.disabled_by = existing.disabled_reason = None
         if Role.ADMIN.value in roles and not await self.has_owner():
             await self.make_owner(user_id)
             return True

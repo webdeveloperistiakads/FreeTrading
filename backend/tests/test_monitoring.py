@@ -82,9 +82,9 @@ async def test_without_a_token_setting_no_token_is_accepted(
         assert r.status_code == 401
 
 
-async def test_a_customer_gets_403(customer_user: LoggedIn) -> None:
+async def test_a_customer_gets_401(customer_user: LoggedIn) -> None:
     for path in ("/health/deep", "/metrics"):
-        assert (await customer_user.client.get(path)).status_code == 403
+        assert (await customer_user.client.get(path)).status_code == 401
 
 
 async def test_an_admin_reads_both_pages(

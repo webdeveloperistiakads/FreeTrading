@@ -32,7 +32,8 @@ from app.modules.admin.exceptions import (
 )
 from app.modules.admin.schemas import Staff
 from conftest import LoggedIn
-from tests.factories import DEFAULT_PASSWORD, create_user, csrf_headers
+from tests.factories import DEFAULT_PASSWORD, create_user
+from tests.factories.staff import sign_in_as
 
 A = "/api/v1/admin"
 CHROME = "Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/131.0 Safari/537.36"
@@ -49,11 +50,7 @@ async def member(db_session: AsyncSession, new_client: Any) -> AsyncIterator[Mem
         user = await create_user(db_session, roles=roles, name="Staff Person")
         http: httpx.AsyncClient = new_client()
         clients.append(http)
-        r = await http.post(
-            "/api/v1/auth/login", json={"identifier": user.phone, "password": DEFAULT_PASSWORD}
-        )
-        assert r.status_code == 200, r.text
-        http.headers.update(csrf_headers(http))
+        await sign_in_as(db_session, http, user)
         return LoggedIn(user=user, password=DEFAULT_PASSWORD, client=http)
 
     yield make
@@ -145,13 +142,15 @@ async def test_only_the_owner_changes_other_staff(
         f"{A}/users/{support.user.id}/roles", json={"roles": ["finance"]}
     )
     assert r.status_code == 200, r.text
+    assert (await support.client.get(f"{A}/me")).status_code == 401  # signed out: new rights
+    await sign_in_as(db_session, support.client, support.user)
     me = (await support.client.get(f"{A}/me")).json()
     assert me["role"] == "finance" and set(me["permissions"]) == {"payouts", "cod", "reports"}
     r = await admin_user.client.put(
         f"{A}/users/{support.user.id}/roles", json={"roles": ["customer"]}
     )
     assert r.status_code == 200, r.text
-    assert (await support.client.get(f"{A}/me")).status_code == 403
+    assert (await support.client.get(f"{A}/me")).status_code == 401
     assert (
         await count(
             db_session,
@@ -209,7 +208,7 @@ async def test_without_the_permission_every_route_answers_403_and_names_it(
     wrong = []
     for method, path, (key, level) in staff_routes():
         if key == "*":
-            continue
+            continue  # who am I, my sessions, step-up: tests/test_staff_sign_in.py
         url = re.sub(r"\{[^}]+\}", str(uuid.uuid4()), path)
         r = await nobody.client.request(method, url)
         body = r.json().get("error", {}) if r.status_code == 403 else {}
@@ -285,7 +284,7 @@ async def test_disabled_staff_may_do_nothing(
         text("UPDATE staff_members SET status = 'disabled' WHERE user_id = :u"), {"u": co.user.id}
     )
     for url in (f"{A}/me", f"{A}/orders", "/health/deep"):
-        assert (await co.client.get(url)).status_code == 403, url
+        assert (await co.client.get(url)).status_code == 401, url  # on the very next request
 
 
 # ------------------------------------------------------------------ GET /admin/me
@@ -306,7 +305,7 @@ async def test_me_lists_exactly_what_the_role_may_see(
     me = (await who.client.get(f"{A}/me")).json()
     expected = effective_permissions(role)
     assert me["role"] == role and me["status"] == "active"
-    assert (me["owner"], me["two_factor"], me["must_set_up_2fa"]) == (False, False, True)
+    assert (me["owner"], me["two_factor"], me["must_set_up_2fa"]) == (False, True, False)
     assert me["permissions"] == {k: v.word for k, v in expected.items()}
     assert [(n["group"], n["id"], n["label"]) for n in me["nav"]] == navigation(expected)
 
@@ -317,8 +316,7 @@ async def test_me_for_the_owner_and_for_nobody(
     me = (await admin_user.client.get(f"{A}/me")).json()
     assert me["owner"] and me["role"] == "owner" and len(me["nav"]) == 30
     assert set(me["permissions"].values()) == {Level.APPROVE.word}
-    r = await customer_user.client.get(f"{A}/me")
-    assert (r.status_code, r.json()["error"]["details"]) == (403, {"permission": "staff:view"})
+    assert (await customer_user.client.get(f"{A}/me")).status_code == 401  # not a staff session
     assert (await client.get(f"{A}/me")).status_code == 401
 
 
@@ -410,39 +408,6 @@ async def test_filters_pages_and_the_csv_export(
     )
     support = await member(Role.SUPPORT)
     assert (await support.client.get(f"{A}/audit/export.csv")).status_code == 403
-
-
-async def test_staff_sign_ins_are_recorded(
-    member: Member, db_session: AsyncSession, new_client: Any
-) -> None:
-    who = await member(Role.SUPPORT)
-    http: httpx.AsyncClient = new_client()
-    try:
-        r = await http.post(
-            "/api/v1/auth/login", json={"identifier": who.user.phone, "password": "not-this-one"}
-        )
-        assert r.status_code >= 400
-    finally:
-        await http.aclose()
-    assert (await who.client.post("/api/v1/auth/logout")).status_code == 200
-    actions = [
-        row.action
-        for row in await db_session.execute(
-            text("SELECT action FROM audit_logs WHERE actor_user_id = :u ORDER BY created_at"),
-            {"u": who.user.id},
-        )
-    ]
-    assert sorted(actions) == ["staff.sign_in", "staff.sign_in_failed", "staff.sign_out"]
-    blank = "SELECT count(*) FROM audit_logs WHERE actor_user_id = :u AND ip_hash IS NULL"
-    assert await count(db_session, blank, u=who.user.id) == 0
-    assert (
-        await count(
-            db_session,
-            "SELECT count(*) FROM staff_members WHERE user_id = :u AND last_sign_in_at IS NOT NULL",
-            u=who.user.id,
-        )
-        == 1
-    )
 
 
 async def test_a_customer_signing_in_is_not_a_staff_event(

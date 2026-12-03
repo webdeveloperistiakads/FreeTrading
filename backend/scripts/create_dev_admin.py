@@ -2,11 +2,15 @@
 
     uv run python -m scripts.create_dev_admin
 
-It asks for the phone number and then twice for a password (12 characters or more; nothing is
-shown as you type). The password cannot be given on the command line or in an environment
-variable, and it is never printed or written to a file: only its hash goes into the database.
+It asks for the phone number and then twice for a password (12 characters or more, not a common
+one; nothing is shown as you type). The password cannot be given on the command line or in an
+environment variable, and it is never printed or written to a file: only its hash goes into the
+database.
 
-While there is no owner, the account becomes the owner.
+While there is no owner, the account becomes the owner. Two-factor is set up at once: the
+authenticator secret and ten recovery codes are printed this one time, and the secret is also
+written to var/dev-admin-totp.txt (not in Git) so that  scripts.dev_totp  can make codes. Add the
+secret to an authenticator app on your phone. Running it again makes new ones.
 
 A new phone number gets a new admin account. The number of an existing admin gets the new
 password: the account is made active again and every device signed in to it is signed out. The
@@ -21,12 +25,15 @@ import sys
 import warnings
 
 from app.core.config import get_settings
+from app.core.password_rules import password_problem
 from app.core.permissions import Role
 from app.core.phone import normalize_phone
 from app.modules.admin.dependencies import build_admin_service, build_staff_service
+from app.modules.admin.staff_dependencies import build_staff_auth_service
 from app.modules.auth.dependencies import build_auth_service
 from app.modules.users.dependencies import build_users_service
 from app.workers.db import task_session
+from scripts.dev_totp import SECRET_FILE
 
 MIN_LENGTH = 12
 MAX_LENGTH = 128
@@ -63,6 +70,9 @@ def ask_password() -> str:
     first = _hidden(f"Password ({MIN_LENGTH} characters or more): ")
     if not MIN_LENGTH <= len(first) <= MAX_LENGTH:
         raise Refusal(f"The password needs {MIN_LENGTH} to {MAX_LENGTH} characters.")
+    problem = password_problem(first, name=NAME, email=None)
+    if problem:
+        raise Refusal(problem)
     if first != _hidden("Again: "):
         raise Refusal("The two passwords are not the same.")
     return first
@@ -103,7 +113,21 @@ async def run() -> str:
         )
         user_id = user.id
         owner = await build_staff_service(session).register(user_id, [Role.ADMIN.value])
-    return f"{done} the development admin {user_id}{' (the owner)' if owner else ''}."
+        secret, uri, codes = await build_staff_auth_service(session).enrol_development(user_id)
+    SECRET_FILE.parent.mkdir(parents=True, exist_ok=True)
+    SECRET_FILE.write_text(secret + "\n", encoding="utf-8")
+    lines = (
+        f"{done} the development admin {user_id}{' (the owner)' if owner else ''}.",
+        "",
+        "Add this to your authenticator app (shown only now):",
+        f"  secret: {secret}",
+        f"  {uri}",
+        f"It is also in var/{SECRET_FILE.name}; a code any time: uv run python -m scripts.dev_totp",
+        "",
+        "Recovery codes, each works once (shown only now):",
+        *(f"  {code}" for code in codes),
+    )
+    return "\n".join(lines)
 
 
 def main() -> None:

@@ -23,6 +23,10 @@ beat_schedule: dict[str, Any] = {
     "poll-couriers": {"task": "couriers.poll", "schedule": crontab(minute="*/30")},
     # the next months of the monthly tables, long before they are needed
     "partitions": {"task": "maintenance.partitions", "schedule": crontab(hour=0, minute=45)},
+    "cleanup-staff": {
+        "task": "maintenance.cleanup_staff",
+        "schedule": crontab(hour=3, minute=40),
+    },
     "cleanup-sessions": {
         "task": "maintenance.cleanup_sessions",
         "schedule": crontab(hour=3, minute=30),

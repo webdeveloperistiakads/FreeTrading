@@ -70,7 +70,7 @@ async def reset_sessions(
 async def roles(
     user_id: uuid.UUID,
     body: RolesIn,
-    staff: Annotated[Staff, may("team", "approve")],
+    staff: Annotated[Staff, may("team", "approve", step_up=True)],
     service: Service,
 ) -> AdminUserDetail:
     return await service.set_roles(user_id, body, staff)

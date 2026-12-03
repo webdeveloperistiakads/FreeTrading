@@ -6,6 +6,8 @@ Phase: 1
 from fastapi import APIRouter
 
 from app.modules.admin.router import router as admin_router
+from app.modules.admin.staff_router import router as staff_router
+from app.modules.admin.team_router import router as team_router
 from app.modules.auth.router import router as auth_router
 from app.modules.cart.router import router as cart_router
 from app.modules.catalog.admin_router import router as admin_catalog_router
@@ -86,6 +88,8 @@ api_router.include_router(content_router, tags=["content"])
 api_router.include_router(invoices_router, prefix="/invoices", tags=["invoices"])
 api_router.include_router(notifications_router, prefix="/notifications", tags=["notifications"])
 api_router.include_router(admin_router, prefix="/admin", tags=["admin"])
+api_router.include_router(team_router, prefix="/admin", tags=["admin"])
+api_router.include_router(staff_router, prefix="/staff", tags=["staff sign in"])
 api_router.include_router(admin_sellers_router, prefix="/admin", tags=["admin"])
 api_router.include_router(admin_ledger_router, prefix="/admin", tags=["admin"])
 api_router.include_router(admin_returns_router, prefix="/admin", tags=["admin"])

@@ -83,7 +83,7 @@ async def reject(
 async def suspend(
     seller_id: uuid.UUID,
     body: ReasonIn,
-    staff: Annotated[Staff, may("sellers", "approve")],
+    staff: Annotated[Staff, may("sellers", "approve", step_up=True)],
     service: SellerAdmin,
 ) -> AdminShopDetail:
     return await service.decide(seller_id, "suspend", staff, body.reason)
@@ -95,7 +95,9 @@ async def suspend(
     summary="Open a suspended shop again",
 )
 async def reactivate(
-    seller_id: uuid.UUID, staff: Annotated[Staff, may("sellers", "approve")], service: SellerAdmin
+    seller_id: uuid.UUID,
+    staff: Annotated[Staff, may("sellers", "approve", step_up=True)],
+    service: SellerAdmin,
 ) -> AdminShopDetail:
     return await service.decide(seller_id, "reactivate", staff)
 

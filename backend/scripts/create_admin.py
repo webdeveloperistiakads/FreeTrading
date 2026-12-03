@@ -6,7 +6,9 @@ account that role. The first admin made while there is no owner becomes the owne
     uv run python -m scripts.create_admin --phone 01712345678 --role pharmacist --name "Apa"
 
 A new account asks for its password twice (nothing is shown as you type), or reads it from the
-ADMIN_PASSWORD environment variable. An existing account keeps its password.
+ADMIN_PASSWORD environment variable: 12 characters or more and not a common one. An existing
+account keeps its password. Staff set up two-factor at their first sign in. In the admin panel the
+owner invites staff instead and never sees a password.
 
 Run it only on your own machine or on the server by the owner: whoever can run it is an admin.
 
@@ -18,16 +20,15 @@ import asyncio
 import getpass
 import os
 
-from pydantic import TypeAdapter, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.password_rules import password_problem
 from app.core.permissions import Role
 from app.core.phone import normalize_phone
 from app.modules.admin.dependencies import build_admin_service, build_staff_service
 from app.modules.locations.repository import LocationsRepository
 from app.modules.locations.service import LocationsService
 from app.modules.users.repository import UsersRepository
-from app.modules.users.schemas import NewPassword
 from app.modules.users.service import UsersService
 from app.workers.db import task_session
 
@@ -38,7 +39,7 @@ def ask_password() -> str:
     given = os.environ.get("ADMIN_PASSWORD")
     if given:
         return given
-    first = getpass.getpass("Password (8 characters or more): ")
+    first = getpass.getpass("Password (12 characters or more): ")
     if first != getpass.getpass("Again: "):
         raise SystemExit("The two passwords are not the same.")
     return first
@@ -61,10 +62,10 @@ async def run(phone: str, role: str, name: str | None, email: str | None) -> str
         if user is None:
             if not name:
                 raise SystemExit("There is no account with this number: give --name to make one.")
-            try:
-                password = TypeAdapter(NewPassword).validate_python(ask_password())
-            except ValidationError as exc:
-                raise SystemExit("The password needs 8 to 128 characters.") from exc
+            password = ask_password()
+            problem = password_problem(password, name=name, email=email)
+            if problem:
+                raise SystemExit(problem)
             user = await users.create_user(
                 name=name,
                 phone=number,

@@ -52,3 +52,86 @@ class NotForThisRole(AdminError):
         super().__init__(
             "not_for_this_role", f"This role can never be given the {key} permission.", 409
         )
+
+
+# ------------------------------------------------------------------ admin phase 2
+class SignInFailed(AdminError):
+    """Wrong, unknown, locked, disabled, deleted or only invited: always these words."""
+
+    def __init__(self) -> None:
+        super().__init__("sign_in_failed", "The email or password is not right.", 401)
+
+
+class WrongStaffCode(AdminError):
+    def __init__(self) -> None:
+        super().__init__("wrong_code", "That code is not right.", 401)
+
+
+class SetupRequired(AdminError):
+    def __init__(self) -> None:
+        super().__init__(
+            "two_factor_setup_required", "Set up the authenticator app before anything else.", 403
+        )
+
+
+class StepUpRequired(AdminError):
+    def __init__(self) -> None:
+        super().__init__("step_up_required", "Confirm with your two-factor code first.", 403)
+
+
+class InviteInvalid(AdminError):
+    def __init__(self) -> None:
+        super().__init__(
+            "invite_invalid", "This invite link does not work. Ask for a new one.", 400
+        )
+
+
+class WeakPassword(AdminError):
+    def __init__(self, problem: str) -> None:
+        super().__init__("weak_password", problem, 422)
+
+
+class SelfAction(AdminError):
+    def __init__(self) -> None:
+        super().__init__("self_action", "You cannot do this to your own account.", 409)
+
+
+class OwnerRoleRefused(AdminError):
+    def __init__(self) -> None:
+        super().__init__(
+            "owner_role", "The Owner role cannot be given here. Use Transfer ownership.", 422
+        )
+
+
+class UnknownRole(AdminError):
+    def __init__(self) -> None:
+        super().__init__("unknown_role", "That role does not exist.", 422)
+
+
+class WrongConfirmation(AdminError):
+    def __init__(self) -> None:
+        super().__init__(
+            "confirmation_wrong", "Type the person's work email exactly to confirm.", 422
+        )
+
+
+class WrongStatus(AdminError):
+    def __init__(self, message: str) -> None:
+        super().__init__("wrong_status", message, 409)
+
+
+class MemberNotFound(AdminError):
+    def __init__(self) -> None:
+        super().__init__("not_found", "No such member of staff.", 404)
+
+
+class StaffSessionNotFound(AdminError):
+    def __init__(self) -> None:
+        super().__init__("session_not_found", "No such session.", 404)
+
+
+class EmailNotConfigured(AdminError):
+    def __init__(self) -> None:
+        super().__init__(
+            "email_not_configured", "No email provider is set up, so no invite can be sent.", 503
+        )

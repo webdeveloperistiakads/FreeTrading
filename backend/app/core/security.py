@@ -10,6 +10,8 @@ Cookies (all SameSite=Lax):
   freya_access   httpOnly, path /, 15 minutes, a signed JWT.
   freya_refresh  httpOnly, path /api/v1/auth, 30 days (or until the browser closes), opaque.
   freya_csrf     readable by JavaScript, path /. The site copies it into the X-CSRF-Token header.
+  freya_staff    staff only: httpOnly, SameSite=Strict, only the staff addresses, opaque (the
+                 session is kept in the database).
 """
 
 import asyncio
@@ -34,6 +36,16 @@ REFRESH_COOKIE = "freya_refresh"
 CSRF_COOKIE = "freya_csrf"
 REFRESH_COOKIE_PATH = "/api/v1/auth"
 CSRF_HEADER = "X-CSRF-Token"
+# The staff session cookie goes only to the addresses staff work with.
+STAFF_COOKIE = "freya_staff"
+STAFF_COOKIE_PATHS = (
+    "/api/v1/admin",
+    "/api/v1/pharmacy",
+    "/api/v1/staff",
+    "/api/v1/uploads",
+    "/health",
+    "/metrics",
+)
 
 TokenType = Literal["access", "signup"]
 _ALGORITHM = "HS256"
@@ -209,6 +221,25 @@ def set_auth_cookies(
 def set_csrf_cookie(response: Response, csrf_token: str, *, remember_me: bool = True) -> None:
     persistent = get_settings().REFRESH_TOKEN_DAYS * 24 * 3600 if remember_me else None
     _set_cookie(response, CSRF_COOKIE, csrf_token, path="/", http_only=False, max_age=persistent)
+
+
+def set_staff_cookie(response: Response, token: str) -> None:
+    """httpOnly and SameSite=Strict; ends with the browser, and on the server much sooner."""
+    for path in STAFF_COOKIE_PATHS:
+        response.set_cookie(
+            STAFF_COOKIE,
+            token,
+            path=path,
+            domain=_cookie_domain(),
+            secure=get_settings().COOKIE_SECURE,
+            httponly=True,
+            samesite="strict",
+        )
+
+
+def clear_staff_cookie(response: Response) -> None:
+    for path in STAFF_COOKIE_PATHS:
+        response.delete_cookie(STAFF_COOKIE, path=path, domain=_cookie_domain())
 
 
 def clear_auth_cookies(response: Response) -> None:

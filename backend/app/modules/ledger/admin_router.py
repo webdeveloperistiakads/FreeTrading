@@ -94,7 +94,7 @@ async def payouts(
     summary="Make today's payouts now (a second run creates nothing)",
 )
 async def run_payouts(
-    staff: Annotated[Staff, may("payouts", "approve")], service: LedgerSvc
+    staff: Annotated[Staff, may("payouts", "approve", step_up=True)], service: LedgerSvc
 ) -> PayoutRunOut:
     return await service.run_payouts(staff)
 

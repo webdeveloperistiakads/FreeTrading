@@ -43,6 +43,7 @@ from app.modules.admin.dependencies import build_staff_service
 from app.modules.users.models import User
 from app.workers.tasks.sms import send_sms
 from tests.factories import DEFAULT_PASSWORD, create_user
+from tests.factories.staff import sign_in_as
 
 TEST_DB_NAME = "freya_test"
 
@@ -345,7 +346,8 @@ async def new_client(
 
 @dataclass
 class LoggedIn:
-    """A real user who logged in through POST /auth/login. `client` carries the cookies."""
+    """A real signed in user (customers through POST /auth/login, staff with a staff session).
+    `client` carries the cookies."""
 
     user: User
     password: str
@@ -355,10 +357,9 @@ class LoggedIn:
 async def _logged_in(db_session: AsyncSession, role: Role) -> AsyncIterator[LoggedIn]:
     user = await create_user(db_session, roles=(role,))
     http = _build_client(db_session, auto_csrf=True)
-    response = await http.post(
-        "/api/v1/auth/login", json={"identifier": user.phone, "password": DEFAULT_PASSWORD}
-    )
-    assert response.status_code == 200, response.text  # noqa: S101
+    if role is Role.ADMIN:  # the admin who may do everything: the owner
+        await build_staff_service(db_session).make_owner(user.id)
+    await sign_in_as(db_session, http, user)
     yield LoggedIn(user=user, password=DEFAULT_PASSWORD, client=http)
     await http.aclose()
 
@@ -377,7 +378,6 @@ async def seller_user(db_session: AsyncSession) -> AsyncIterator[LoggedIn]:
 
 @pytest_asyncio.fixture(loop_scope="session")
 async def admin_user(db_session: AsyncSession) -> AsyncIterator[LoggedIn]:
-    """The admin who may do everything: the owner."""
+    """The owner, signed in and freshly confirmed with the authenticator."""
     async for item in _logged_in(db_session, Role.ADMIN):
-        await build_staff_service(db_session).make_owner(item.user.id)
         yield item

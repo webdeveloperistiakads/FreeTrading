@@ -127,6 +127,22 @@ class UsersRepository:
         )
         return list(result.scalars())
 
+    # ------------------------------------------------------------------ staff
+    async def by_ids(self, ids: list[uuid.UUID]) -> list[User]:
+        return list((await self.session.execute(select(User).where(User.id.in_(ids)))).scalars())
+
+    async def matching_ids(self, ids: list[uuid.UUID], text: str) -> list[uuid.UUID]:
+        """Those of these accounts whose name, email or phone holds the text."""
+        digits = "".join(c for c in text if c not in " -()+")
+        found = [
+            User.name.icontains(text, autoescape=True),
+            cast(User.email, Text).icontains(text, autoescape=True),
+        ]
+        if digits.isdigit() and len(digits) >= 4:
+            found.append(User.phone.contains(digits[-10:], autoescape=True))
+        query = select(User.id).where(User.id.in_(ids), or_(*found))
+        return list((await self.session.execute(query)).scalars())
+
     # ------------------------------------------------------------------ admin
     async def search(
         self,

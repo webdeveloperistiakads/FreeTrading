@@ -3,7 +3,8 @@
 Phase: 2
 
 Login by code, login by password, sign up, refresh with rotation, logout, password reset and
-Google sign in. Slow work (sending the SMS) is queued after the database commit through
+Google sign in. All of it is for customers and shops: a staff account is refused everywhere here and
+signs in only through /staff (app/modules/admin/staff_auth_service.py), with two factors. Slow work (sending the SMS) is queued after the database commit through
 core/events.py, never inside the request.
 """
 
@@ -35,7 +36,7 @@ from app.core.security import (
 )
 from app.integrations.google import GoogleVerifier
 from app.integrations.google.base import InvalidGoogleToken
-from app.modules.admin.staff_service import StaffService
+from app.modules.admin.staff_service import staff_roles_of
 from app.modules.auth.exceptions import (
     GoogleDisabled,
     GoogleTokenInvalid,
@@ -111,8 +112,7 @@ def _login_key(identifier: str) -> str:
 class AuthService:
     """The only file other modules may import from this module."""
 
-    def __init__(self, repo: AuthRepository, users: UsersService, staff: StaffService) -> None:
-        self.staff = staff
+    def __init__(self, repo: AuthRepository, users: UsersService) -> None:
         self.repo = repo
         self.users = users
         self.otp = OtpStore()
@@ -145,9 +145,6 @@ class AuthService:
         await self.repo.add_session(row)
         if real_login:
             await self.users.record_login(user)
-            await self.staff.signed_in(
-                user.id, user.name, user.role_names, ip=ip, user_agent=user_agent
-            )
         return IssuedSession(
             user=user,
             session_id=row.id,
@@ -156,6 +153,10 @@ class AuthService:
             csrf_token=new_csrf_token(),
             remember_me=remember_me,
         )
+
+    @staticmethod
+    def _is_staff(user: UserAccount) -> bool:
+        return bool(staff_roles_of(user.role_names))
 
     @staticmethod
     def _ensure_active(user: UserAccount) -> None:
@@ -182,7 +183,7 @@ class AuthService:
         ):
             raise SessionEnded
         user = await self.users.get_user(user_id)
-        if user is None:
+        if user is None or self._is_staff(user):
             raise SessionEnded
         self._ensure_active(user)
         return CurrentUser(
@@ -218,13 +219,13 @@ class AuthService:
         await self.otp.ensure_not_blocked(phone)
         user = await self.users.get_by_phone(phone)
         if purpose == "login":
-            if user is None:
+            if user is None or self._is_staff(user):
                 raise NoAccount
             self._ensure_active(user)
         elif purpose == "signup":
             if user is not None:
                 raise PhoneTaken
-        elif user is None:
+        elif user is None or self._is_staff(user):
             return  # reset_password: never reveal whether a number has an account
         code = await self.otp.issue(purpose, phone)
         await events.publish(OTP_EVENT, {"phone": phone, "code": code, "purpose": purpose})
@@ -256,7 +257,7 @@ class AuthService:
             if user is not None:
                 raise PhoneTaken
             return VerifyResult(signup_token=create_signup_token(phone))
-        if user is None:
+        if user is None or self._is_staff(user):
             raise NoAccount
         self._ensure_active(user)
         await self.users.mark_phone_verified(user)
@@ -327,23 +328,18 @@ class AuthService:
         if user is None:
             _count_refusal("no_account")
             raise NoAccount
+        staff = self._is_staff(user)
         if user.password_hash is None:
             _count_refusal("no_password")
+            if staff:
+                raise WrongPassword
             raise NoPassword
         # Checking the password takes long when many log in at once: no database connection (and
         # no open transaction) is held meanwhile. Nothing has been written yet.
         await self.repo.end_read()
-        if not await verify_password_async(password, user.password_hash):
-            _count_refusal("wrong_password")
-            if await self.staff.sign_event(
-                "staff.sign_in_failed",
-                user.id,
-                user.name,
-                user.role_names,
-                ip=ip,
-                user_agent=user_agent,
-            ):
-                await self.repo.commit()  # kept although the request now fails
+        right = await verify_password_async(password, user.password_hash)
+        if staff or not right:  # staff sign in elsewhere; here their password opens nothing
+            _count_refusal("staff_account" if staff else "wrong_password")
             raise WrongPassword
         if user.status != "active":
             _count_refusal("blocked")
@@ -371,7 +367,7 @@ class AuthService:
         if row.expires_at <= now:
             return RefreshResult(failure=RefreshFailure.INVALID)
         user = await self.users.get_user(row.user_id)
-        if user is None:
+        if user is None or self._is_staff(user):
             return RefreshResult(failure=RefreshFailure.INVALID)
         if user.status != "active":
             return RefreshResult(failure=RefreshFailure.BLOCKED)
@@ -401,18 +397,7 @@ class AuthService:
             except (TokenError, KeyError, ValueError):
                 row = None
         if row is not None:
-            was_open = row.revoked_at is None
             await self.repo.revoke(row, "logout", datetime.now(UTC))
-            user = await self.users.get_user(row.user_id) if was_open else None
-            if user is not None:
-                await self.staff.sign_event(
-                    "staff.sign_out",
-                    user.id,
-                    user.name,
-                    user.role_names,
-                    ip=row.ip,
-                    user_agent=row.user_agent,
-                )
 
     async def logout_all(self, user_id: uuid.UUID) -> int:
         return await self.repo.revoke_all(user_id, "logout_all", datetime.now(UTC))
@@ -466,7 +451,7 @@ class AuthService:
         await limit(f"otp_verify_ip:{ip}", 30, 15 * 60, fail_open=False)
         await self.otp.check("reset_password", phone, code)
         user = await self.users.get_by_phone(phone)
-        if user is None:
+        if user is None or self._is_staff(user):
             raise NoAccount
         self._ensure_active(user)
         await self.users.set_password(user, new_password)
@@ -492,7 +477,7 @@ class AuthService:
         verified_email = identity.email if identity.email and identity.email_verified else None
         if user is None and verified_email:
             user = await self.users.get_by_email(verified_email)
-            if user is not None:
+            if user is not None and not self._is_staff(user):
                 await self.users.link_google(user, identity.sub)
         if user is None:
             taken = verified_email and await self.users.get_by_email(verified_email)
@@ -504,6 +489,8 @@ class AuthService:
                 google_sub=identity.sub,
                 roles=[Role.CUSTOMER],
             )
+        if self._is_staff(user):
+            raise GoogleTokenInvalid
         self._ensure_active(user)
         return await self._start_session(user, remember_me=True, user_agent=user_agent, ip=ip)
 

@@ -27,7 +27,7 @@ def in_test_session(monkeypatch: pytest.MonkeyPatch, db_session: AsyncSession) -
 async def test_new_account_then_another_role(
     db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    secret = "t" * 12
+    secret = "made-up-test-phrase"
     monkeypatch.setenv("ADMIN_PASSWORD", secret)
     made = await create_admin.run(PHONE, "admin", "Owner", None)
     assert "Created" in made and "is the owner" in made  # the first admin while there is none

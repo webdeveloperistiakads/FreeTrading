@@ -17,6 +17,7 @@ from tests.factories import DEFAULT_PASSWORD, create_user
 from tests.factories.checkout import fill, idempotency
 from tests.factories.phase7 import medicine, phone_of, picture
 from tests.factories.seller import make_world, one
+from tests.factories.staff import staff_sign_in
 
 V = "/api/v1"
 
@@ -32,12 +33,12 @@ async def test_medicine_needs_an_approved_prescription(
     new_client: Callable[[], httpx.AsyncClient], db_session: AsyncSession
 ) -> None:
     pharmacist_user = await create_user(db_session, roles=(Role.PHARMACIST,))
-    pharmacist_phone = str(pharmacist_user.phone)
     world = await make_world(db_session)
     item = await medicine(db_session, world.context.seller_id)
     await fill(db_session, world.buyer, (item.variant_id, 1))
     me = await sign_in(new_client, await phone_of(db_session, world.buyer.user_id))
-    pharmacist = await sign_in(new_client, pharmacist_phone)
+    pharmacist = new_client()
+    await staff_sign_in(db_session, pharmacist, pharmacist_user)
     ask = {"address_id": str(world.buyer.address_id)}
 
     quote = (await me.post(f"{V}/checkout/quote", json=ask)).json()

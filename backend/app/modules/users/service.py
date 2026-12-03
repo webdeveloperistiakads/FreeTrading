@@ -126,6 +126,30 @@ class UsersService:
     async def names(self, ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
         return await self.repo.names(ids)
 
+    # ---- staff accounts (app/modules/admin/team_service.py)
+    async def by_ids(self, ids: list[uuid.UUID]) -> dict[uuid.UUID, User]:
+        return {user.id: user for user in await self.repo.by_ids(ids)}
+
+    async def matching_ids(self, ids: list[uuid.UUID], text: str) -> list[uuid.UUID]:
+        return await self.repo.matching_ids(ids, text.strip())
+
+    async def replace_roles(self, user: User, give: Role, taken: list[Role]) -> None:
+        """Take every role of `taken` away and give one."""
+        for role in taken:
+            if role != give:
+                await self.repo.remove_role(user.id, str(role))
+        await self.repo.add_role(user.id, str(give))
+
+    async def set_blocked(self, user: User, blocked: bool) -> None:
+        user.status = "blocked" if blocked else "active"
+        await self.repo.flush()
+
+    async def release_contact(self, user: User) -> None:
+        """Give the phone number and email of a long deleted account free. The name stays."""
+        user.phone = user.email = user.google_sub = None
+        user.phone_verified_at = None
+        await self.repo.flush()
+
     async def record_login(self, user: User) -> None:
         user.last_login_at = datetime.now(UTC)
         await self.repo.flush()

@@ -12,25 +12,25 @@ import hmac
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 
-from app.api.deps import get_current_user
+from app.api.deps import get_signed_in_staff, get_staff_session
 from app.core import monitoring
 from app.core.config import get_settings
 from app.core.database import DbSession
 from app.core.errors import ERROR_RESPONSES
 from app.core.staff_permissions import Level
 from app.modules.admin.dependencies import build_staff_service
-from app.modules.auth.dependencies import AuthSvc
+from app.modules.admin.staff_dependencies import StaffSignIn
 from app.modules.auth.exceptions import Forbidden
 
 PROMETHEUS = "text/plain; version=0.0.4; charset=utf-8"
 
 
-async def monitoring_staff(request: Request, auth: AuthSvc, db: DbSession) -> None:
+async def monitoring_staff(request: Request, sign_in: StaffSignIn, db: DbSession) -> None:
     token = get_settings().METRICS_TOKEN
     given = request.headers.get("authorization", "")
     if token and hmac.compare_digest(given.encode(), f"Bearer {token}".encode()):
         return
-    user = await get_current_user(request, auth)
+    user = (await get_signed_in_staff(await get_staff_session(request, sign_in))).user
     access = await build_staff_service(db).access_for(user.id, user.roles)
     if access is None or not access.allows("health", Level.VIEW):
         raise Forbidden

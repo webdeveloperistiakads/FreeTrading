@@ -3,21 +3,33 @@
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import totp
 from app.core.config import get_settings
 from app.core.permissions import Role
 from app.core.security import verify_password
 from app.modules.admin.dependencies import build_staff_service
 from app.modules.auth.models import UserSession
-from scripts import create_dev_admin
+from scripts import create_dev_admin, dev_totp
 from tests.factories import create_user, users_service
 from tests.factories.seller import one
 
 TYPED = "01712000888"
 PHONE = "+8801712000888"
+
+
+@pytest.fixture(autouse=True)
+def secret_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    """Never the real file of this computer."""
+    where = tmp_path / "dev-admin-totp.txt"
+    for module in (create_dev_admin, dev_totp):
+        monkeypatch.setattr(module, "SECRET_FILE", where)
+    return where
 
 
 @pytest.fixture(autouse=True)
@@ -44,7 +56,7 @@ async def test_creates_then_resets_the_same_account(
     # somebody else is the owner already (the owner's account can never be blocked)
     other = await create_user(db_session, roles=(Role.ADMIN,))
     await build_staff_service(db_session).make_owner(other.id)
-    first, second = "f" * 12, "s" * 12
+    first, second = "first-made-up-words", "second-made-up-words"
     type_at_the_prompt(monkeypatch, TYPED, first, first)
     made = await create_dev_admin.run()
     user = await users_service(db_session).get_by_phone(PHONE)
@@ -82,18 +94,49 @@ async def test_creates_then_resets_the_same_account(
 async def test_the_first_development_admin_is_the_owner_and_can_be_reset(
     db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    type_at_the_prompt(monkeypatch, TYPED, "f" * 12, "f" * 12)
+    type_at_the_prompt(monkeypatch, TYPED, "first-made-up-words", "first-made-up-words")
     assert "(the owner)" in await create_dev_admin.run()
-    type_at_the_prompt(monkeypatch, TYPED, "s" * 12, "s" * 12)
+    type_at_the_prompt(monkeypatch, TYPED, "second-made-up-words", "second-made-up-words")
     reset = await create_dev_admin.run()
     assert "Reset" in reset and "(the owner)" in reset
     owners = await one(db_session, "SELECT count(*) FROM staff_members WHERE role = 'owner'")
     assert owners == 1
 
 
+async def test_the_owner_comes_with_two_factor_set_up(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch, secret_file: Path
+) -> None:
+    password = "first-made-up-words"
+    type_at_the_prompt(monkeypatch, TYPED, password, password)
+    said = await create_dev_admin.run()
+    secret = secret_file.read_text(encoding="utf-8").strip()
+    assert secret in said and "otpauth://totp/" in said and password not in said
+    row = (
+        await db_session.execute(
+            text(
+                "SELECT role, status, totp_secret_enc, totp_confirmed_at, must_set_up_2fa "
+                "FROM staff_members"
+            )
+        )
+    ).one()
+    assert (row.role, row.status, row.must_set_up_2fa) == ("owner", "active", False)
+    assert secret not in row.totp_secret_enc and row.totp_confirmed_at is not None
+    assert totp.decrypt_secret(row.totp_secret_enc) == secret
+    codes = await one(db_session, "SELECT count(*) FROM staff_recovery_codes")
+    assert codes == 10
+    assert dev_totp.current()[:6].isdigit()
+    monkeypatch.setattr(get_settings(), "ENV", "production")
+    with pytest.raises(SystemExit, match="development"):
+        dev_totp.current()
+
+
 @pytest.mark.parametrize(
     ("passwords", "message"),
-    [(("x" * 11,), "12 to 128"), (("a" * 12, "b" * 12), "not the same")],
+    [
+        (("x" * 11,), "12 to 128"),
+        (("password1234",), "too common"),
+        (("first-made-up-words", "second-made-up-words"), "not the same"),
+    ],
 )
 async def test_refuses_a_weak_or_mistyped_password(
     db_session: AsyncSession,

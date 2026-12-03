@@ -11,7 +11,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Response
 
-from app.api.deps import Access, AnyStaff, CurrentUserDep, may
+from app.api.deps import Access, AnyStaff, StaffNow, may
 from app.core.pagination import CursorPage
 from app.core.staff_permissions import StaffRole, navigation
 from app.modules.admin.dependencies import get_admin_service, get_audit_reader, get_reports_service
@@ -35,15 +35,16 @@ async def ping(staff: Annotated[Staff, may("health")]) -> dict[str, str]:
 
 
 @router.get("/me", response_model=StaffMeOut, summary="Me as staff: role, permissions, navigation")
-async def me(staff: AnyStaff, user: CurrentUserDep, access: Access) -> StaffMeOut:
+async def me(staff: AnyStaff, now: StaffNow, access: Access) -> StaffMeOut:
     assert access is not None  # noqa: S101  (AnyStaff has refused everybody else)
+    user = now.user
     return StaffMeOut(
         id=user.id,
         name=user.name,
         role=access.role,
         status=access.status,
         owner=access.role is StaffRole.OWNER,
-        two_factor=False,  # admin phase 2 builds it
+        two_factor=not access.must_set_up_2fa,
         must_set_up_2fa=access.must_set_up_2fa,
         permissions={key: level.word for key, level in access.permissions.items()},
         nav=[

@@ -6,9 +6,13 @@ Phase: 2
   get_optional_user   the same, or None for guests (and for a broken or expired cookie)
   require_role(...)   the logged in person, who must have one of the roles, or 403
   may(key, level)     a member of staff with that permission (admin routes), or 403
+
+Staff are known by their own session (the freya_staff cookie, staff_auth_service.py) and by nothing
+else: a customer login of any kind gets 401 on an admin route.
 """
 
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from typing import Annotated, Any
 
 from fastapi import Depends, Request
@@ -19,11 +23,13 @@ from app.core.database import DbSession, get_db
 from app.core.errors import AppError
 from app.core.permissions import Role
 from app.core.rate_limit import client_ip
-from app.core.security import ACCESS_COOKIE
+from app.core.security import ACCESS_COOKIE, STAFF_COOKIE
 from app.core.staff_permissions import KEYS, LEGACY_OF, Level
 from app.modules.admin.dependencies import get_staff_service
-from app.modules.admin.exceptions import PermissionDenied
+from app.modules.admin.exceptions import PermissionDenied, SetupRequired
 from app.modules.admin.schemas import Staff, StaffAccess
+from app.modules.admin.staff_auth_service import StaffAuthService, StaffSessionRow
+from app.modules.admin.staff_dependencies import StaffSignIn
 from app.modules.admin.staff_service import StaffService
 from app.modules.auth.dependencies import AuthSvc
 from app.modules.auth.exceptions import Forbidden, NotLoggedIn
@@ -32,11 +38,15 @@ from app.modules.sellers.schemas import SellerContext
 from app.modules.users.schemas import CurrentUser
 
 __all__ = [
+    "AnySession",
     "AnyStaff",
     "CurrentUserDep",
     "DbSession",
+    "HalfSignedIn",
     "OptionalUser",
     "SellerCtx",
+    "StaffNow",
+    "UploaderDep",
     "get_current_user",
     "get_db",
     "get_optional_user",
@@ -96,25 +106,68 @@ async def require_seller_member(user: CurrentUserDep, accounts: SellerAccounts) 
 SellerCtx = Annotated[SellerContext, Depends(require_seller_member)]
 
 
+@dataclass(frozen=True)
+class StaffContext:
+    session: StaffSessionRow
+    user: CurrentUser
+
+
+async def get_staff_session(request: Request, sign_in: StaffSignIn) -> StaffContext:
+    """Whoever holds a live staff session, of any kind. Looked up on every request."""
+    row, user = await sign_in.resolve(request.cookies.get(STAFF_COOKIE))
+    request.state.user_id = str(user.id)
+    request_actor.set(
+        RequestActor(user.id, user.name, client_ip(request), request.headers.get("user-agent"))
+    )
+    return StaffContext(row, user)
+
+
+AnySession = Annotated[StaffContext, Depends(get_staff_session)]
+
+
+async def get_half_signed_in(context: AnySession) -> StaffSessionRow:
+    """For the steps between the password and a finished sign in."""
+    return context.session
+
+
+HalfSignedIn = Annotated[StaffSessionRow, Depends(get_half_signed_in)]
+
+
+async def get_signed_in_staff(context: AnySession) -> StaffContext:
+    """Signed in with both steps. Somebody who still has to set the authenticator app up is told
+    so; somebody who has not typed the code yet is not signed in."""
+    if context.session.kind == "enrol":
+        raise SetupRequired
+    if context.session.kind != "full":
+        raise NotLoggedIn
+    return context
+
+
+StaffNow = Annotated[StaffContext, Depends(get_signed_in_staff)]
+
+
 async def get_staff_access(
-    user: CurrentUserDep, staff: Annotated[StaffService, Depends(get_staff_service)]
+    context: StaffNow, staff: Annotated[StaffService, Depends(get_staff_service)]
 ) -> StaffAccess | None:
     """The caller's staff role and permissions. FastAPI keeps it for this request only."""
-    return await staff.access_for(user.id, user.roles)
+    return await staff.access_for(context.user.id, context.user.roles)
 
 
 Access = Annotated[StaffAccess | None, Depends(get_staff_access)]
 ANY_STAFF = "*"
 
 
-def require_permission(key: str, level: str = "view") -> Callable[..., Awaitable[Staff]]:
+def require_permission(
+    key: str, level: str = "view", *, step_up: bool = False
+) -> Callable[..., Awaitable[Staff]]:
     """Every admin route declares one of these. No session: 401. Without the permission: 403 with
-    the permission's key and nothing else."""
+    the permission's key and nothing else. `step_up`: a dangerous action, which also needs a
+    two-factor code from the last 10 minutes (403 step_up_required)."""
     if key != ANY_STAFF and key not in KEYS:
         raise ValueError(f"unknown permission key: {key}")
     needed = Level.of(level)
 
-    async def checker(request: Request, access: Access) -> Staff:
+    async def checker(request: Request, context: StaffNow, access: Access) -> Staff:
         allowed = (
             access is not None
             and access.status == "active"
@@ -122,6 +175,8 @@ def require_permission(key: str, level: str = "view") -> Callable[..., Awaitable
         )
         if access is None or not allowed:
             raise PermissionDenied("staff" if key == ANY_STAFF else key, level)
+        if step_up:
+            StaffAuthService.require_step_up(context.session)
         return Staff(
             user_id=access.user_id,
             role=LEGACY_OF[access.role].value,
@@ -130,12 +185,41 @@ def require_permission(key: str, level: str = "view") -> Callable[..., Awaitable
         )
 
     checker.permission = (key, level)  # type: ignore[attr-defined]
+    checker.step_up = step_up  # type: ignore[attr-defined]
     return checker
 
 
-def may(key: str, level: str = "view") -> Any:
+def may(key: str, level: str = "view", *, step_up: bool = False) -> Any:
     """`staff: Annotated[Staff, may("orders", "edit")]`"""
-    return Depends(require_permission(key, level))
+    return Depends(require_permission(key, level, step_up=step_up))
+
+
+@dataclass(frozen=True)
+class Uploader:
+    user: CurrentUser
+    staff: StaffAccess | None
+
+
+async def get_uploader(
+    request: Request,
+    auth: AuthSvc,
+    sign_in: StaffSignIn,
+    staff: Annotated[StaffService, Depends(get_staff_service)],
+) -> Uploader:
+    """Uploads are used by shops (customer login) and by staff (staff session)."""
+    if request.cookies.get(STAFF_COOKIE):
+        try:
+            context = await get_signed_in_staff(await get_staff_session(request, sign_in))
+        except AppError:
+            if not request.cookies.get(ACCESS_COOKIE):
+                raise
+        else:
+            access = await staff.access_for(context.user.id, context.user.roles)
+            return Uploader(context.user, access)
+    return Uploader(await get_current_user(request, auth), None)
+
+
+UploaderDep = Annotated[Uploader, Depends(get_uploader)]
 
 
 AnyStaff = Annotated[Staff, may(ANY_STAFF)]

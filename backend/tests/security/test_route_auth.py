@@ -14,7 +14,7 @@ from typing import Any
 import httpx
 from fastapi.routing import iter_route_contexts
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, get_staff_session, get_uploader
 from app.api.monitoring import monitoring_staff
 from app.main import create_app
 from app.modules.cart.dependencies import get_shopper
@@ -23,6 +23,8 @@ from conftest import LoggedIn
 AUTH_DEPENDENCIES: tuple[Callable[..., Any], ...] = (
     get_current_user,
     get_shopper,
+    get_staff_session,
+    get_uploader,
     monitoring_staff,
 )
 
@@ -39,6 +41,12 @@ PUBLIC = {
     f"POST {V}/auth/password/reset",
     f"POST {V}/auth/google",
     f"GET {V}/auth/csrf",
+    # staff sign in and invites: rate limited, answered the same for every wrong try
+    f"POST {V}/staff/auth/sign-in",
+    f"POST {V}/staff/auth/sign-out",
+    f"GET {V}/staff/invite/check",  # proven by the invite token
+    f"POST {V}/staff/invite/accept",
+    f"GET {V}/staff/invite/page",  # a temporary page, development only
     # browsing
     f"GET {V}/categories",
     f"GET {V}/categories/{{slug}}",
@@ -165,17 +173,25 @@ async def test_a_visitor_gets_401(db_client: httpx.AsyncClient) -> None:
     assert await wrong_answers(db_client, 401, PRIVATE) == []
 
 
-async def test_a_customer_gets_403_in_the_staff_and_seller_areas(customer_user: LoggedIn) -> None:
+STAFF_ONLY = (f"{V}/admin/", f"{V}/pharmacy/", "/health/deep", "/metrics")
+
+
+async def test_a_customer_gets_403_in_the_seller_areas(customer_user: LoggedIn) -> None:
     paths = [
-        (m, p) for m, p in PRIVATE if p.startswith(STAFF_AREAS) and p != f"{V}/seller/register"
+        (m, p)
+        for m, p in PRIVATE
+        if p.startswith(STAFF_AREAS)
+        and not p.startswith(STAFF_ONLY)
+        and p != f"{V}/seller/register"
     ]
     assert await wrong_answers(customer_user.client, 403, paths) == []
 
 
+async def test_a_customer_login_is_nothing_to_the_staff_area(customer_user: LoggedIn) -> None:
+    paths = [(m, p) for m, p in PRIVATE if p.startswith(STAFF_ONLY)]
+    assert await wrong_answers(customer_user.client, 401, paths) == []
+
+
 async def test_a_shop_owner_is_no_member_of_staff(seller_user: LoggedIn) -> None:
-    paths = [
-        (m, p)
-        for m, p in PRIVATE
-        if p.startswith((f"{V}/admin/", f"{V}/pharmacy/", "/health/deep", "/metrics"))
-    ]
-    assert await wrong_answers(seller_user.client, 403, paths) == []
+    paths = [(m, p) for m, p in PRIVATE if p.startswith(STAFF_ONLY)]
+    assert await wrong_answers(seller_user.client, 401, paths) == []

@@ -17,7 +17,13 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.config import get_settings
 from app.core.errors import error_response
-from app.core.security import ACCESS_COOKIE, CSRF_COOKIE, CSRF_HEADER, REFRESH_COOKIE
+from app.core.security import (
+    ACCESS_COOKIE,
+    CSRF_COOKIE,
+    CSRF_HEADER,
+    REFRESH_COOKIE,
+    STAFF_COOKIE,
+)
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 # Webhooks and signed upload links carry their own proof (a signature), not a login cookie.
@@ -69,7 +75,7 @@ class CsrfMiddleware:
             return
         headers = Headers(scope=scope)
         cookies = _cookies(headers)
-        if ACCESS_COOKIE in cookies or REFRESH_COOKIE in cookies:
+        if any(name in cookies for name in (ACCESS_COOKIE, REFRESH_COOKIE, STAFF_COOKIE)):
             cookie = cookies.get(CSRF_COOKIE, "")
             header = headers.get(CSRF_HEADER, "")
             if not cookie or not hmac.compare_digest(cookie, header):

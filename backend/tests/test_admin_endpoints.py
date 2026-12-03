@@ -27,12 +27,13 @@ from app.modules.returns.schemas import ReturnIn, ReturnItemIn
 from app.modules.support.dependencies import build_support_service
 from app.modules.support.schemas import TicketIn
 from conftest import LoggedIn
-from tests.factories import DEFAULT_PASSWORD, create_category, create_user
+from tests.factories import create_category, create_user
 from tests.factories.checkout import idempotency
 from tests.factories.money import delivered, parcel_id, placed, priced, verified_account
 from tests.factories.payments import online_order, pay, payment_id, switch_on
 from tests.factories.phase7 import received_parcel
 from tests.factories.seller import make_world, one, set_shop
+from tests.factories.staff import sign_in_as
 
 A = "/api/v1/admin"
 ID = str(uuid.uuid4())
@@ -49,7 +50,13 @@ def operations() -> list[tuple[str, str]]:
     )
 
 
-# any active member of staff may ask who they are
+# any active member of staff may ask who they are and manage their own sessions and step-up
+OWN = {
+    ("GET", f"{A}/sessions"),
+    ("POST", f"{A}/sessions/end-all"),
+    ("POST", f"{A}/sessions/{{session_id}}/end"),
+    ("POST", f"{A}/step-up"),
+}
 ANY_STAFF = {("GET", f"{A}/me")}
 # what support may read: orders (with their refunds) and users; reviews are no support screen in the
 # admin design
@@ -86,18 +93,19 @@ async def test_other_people_are_refused(
 ) -> None:
     http = await signed_in(new_client, db_session, role)
     for method, path in OPS:
+        if role is Role.PHARMACIST and (method, path) in OWN:
+            continue  # their own: tests/test_staff_sign_in.py
         r = await http.request(method, filled(path), json={}, headers=idempotency())
         wanted = 200 if role is Role.PHARMACIST and (method, path) in ANY_STAFF else 403
+        if role is not Role.PHARMACIST:
+            wanted = 401  # a customer login is nothing to the staff area
         assert r.status_code == wanted, f"{role} {method} {path}: {r.status_code} {r.text}"
 
 
 async def signed_in(new_client: Any, session: AsyncSession, role: Role) -> httpx.AsyncClient:
     user = await create_user(session, roles=(role,))
     http: httpx.AsyncClient = new_client()
-    r = await http.post(
-        "/api/v1/auth/login", json={"identifier": user.phone, "password": DEFAULT_PASSWORD}
-    )
-    assert r.status_code == 200, r.text
+    await sign_in_as(session, http, user)
     return http
 
 
@@ -135,6 +143,8 @@ async def test_support_reads_orders_users_and_refunds_and_changes_nothing(
         for key, value in real.items():
             url = url.replace(key, value)
         url = filled(url)
+        if (method, path) in OWN:
+            continue
         r = await support.request(method, url, json={}, headers=idempotency())
         if (method, path) in SUPPORT_WORKS:
             assert r.status_code not in (401, 403), f"support {method} {path}: {r.text}"
@@ -488,5 +498,7 @@ async def test_every_endpoint_works_for_an_admin(
     assert "order,placed_at" in await call("GET", "/reports/orders.csv")
     assert "created_at,shop" in await call("GET", "/reports/ledger.csv")
 
-    missing = set(OPS) - call.reached
+    # the team, sessions and step-up are walked in tests/test_staff_team.py
+    team = {(m, p) for m, p in OPS if p.startswith((f"{A}/team", f"{A}/settings"))} | OWN
+    missing = set(OPS) - call.reached - team
     assert not missing, f"not exercised: {sorted(missing)}"

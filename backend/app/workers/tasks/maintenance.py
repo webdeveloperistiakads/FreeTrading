@@ -41,6 +41,22 @@ def cleanup_sessions() -> int:
     return asyncio.run(_cleanup_sessions())
 
 
+async def _cleanup_staff() -> int:
+    from app.modules.admin.staff_dependencies import build_staff_auth_service, build_team_service
+
+    async with task_session() as session:
+        await long_job(session, "maintenance.cleanup")
+        released = await build_team_service(session).release_old_contacts()
+        return released + await build_staff_auth_service(session).clean_up()
+
+
+@celery_app.task(name="maintenance.cleanup_staff")
+def cleanup_staff() -> int:
+    """Sign in attempts older than 180 days, long ended staff sessions, and the email and phone
+    of accounts deleted more than 90 days ago. Runs every day (see schedules.py)."""
+    return asyncio.run(_cleanup_staff())
+
+
 async def _partitions() -> dict[str, Any]:
     async with task_session() as session:
         made, failed = await create_ahead(session)

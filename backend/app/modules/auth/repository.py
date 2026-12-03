@@ -21,9 +21,6 @@ class AuthRepository:
         already loaded stay usable, and the next query starts a new transaction."""
         await self.session.commit()
 
-    async def commit(self) -> None:
-        await self.session.commit()
-
     async def add_session(self, row: UserSession) -> UserSession:
         self.session.add(row)
         await self.session.flush()
