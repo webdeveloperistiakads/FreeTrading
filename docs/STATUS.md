@@ -1,6 +1,6 @@
 # Freya Trading: where we are
 
-For the owner. As of 1 December 2026.
+For the owner. As of 3 December 2026.
 
 ## In short
 
@@ -41,8 +41,14 @@ The earlier pictures made with made-up answers are in [seller-center](seller-cen
   "Low stock"; the return panel showed its title twice and the shop's own name instead of the customer;
   money held until the return period ended was shown nowhere; saved photos could not be put in order.
 - Nothing here changes money rules, the ledger or the order flow. Every new answer only reads.
-- Still to clean on the development computer: its database holds 6 older test admin accounts that are
-  active and have passwords, and the demo shop has 3 extra test products (11 instead of 8).
+- **Commission at launch is a flat 10 % for all products** (your decision). Commission per category is
+  not built.
+- The 6 old test admin accounts on the development computer are switched off: no password, signed
+  out, blocked. A development admin is made with `uv run python -m scripts.create_dev_admin`, which
+  asks for the phone and a password.
+- Still to clean on the development computer: 14 other test staff accounts (5 support, 5 pharmacist,
+  4 "Money Buyer" with the pharmacist role) are still active, and the demo shop has 3 extra test
+  products (11 instead of 8).
 
 ### What the system gave the Seller Center since (filled gaps)
 
@@ -59,19 +65,26 @@ The earlier pictures made with made-up answers are in [seller-center](seller-cen
 | Payouts | Payout day, next payout date | In `/seller/balance`, from the weekly schedule setting |
 | Payouts | Money on the way | In `/seller/balance`, with the number of orders |
 | Returns | Customer name | In the list and in the detail |
+| Orders | A packing slip made by the system | A PDF of one order, with or without a courier. The courier label has its own button |
+| Payouts | Statement PDF | "Statement PDF" in the payout history: orders, commission, returns, total, account shortened |
+| Payouts | Return number on a money movement | Shown for refunds of a return, from 3 December on |
 
 ### What the system still does not give (and why)
 
 | Screen | Missing | Why | What the screen does |
 | --- | --- | --- | --- |
-| Orders | A packing slip before the courier label exists | Needs a printable PDF made by the system | The browser prints one from the order |
 | Orders | Tracking link for Pathao, "my own delivery", and in fake mode | Pathao's page also needs the receiver's phone; the others have no page | Copies the tracking code, when the courier gave one |
-| Products | Commission rate per category | Commission is set for each shop (or plan), not for each category: a money rule | Shows the shop's own rate |
-| Payouts | Statement PDF | No payout statement exists yet | Not shown |
-| Payouts | Return number on a money movement | The ledger knows the refund, not the return; the two modules would have to ask each other | Shows the order number |
+| Payouts | Return number on older money movements, and on refunds made without a return | Money records are never changed | Shows the order number |
+| Payouts | A stored copy of each statement | It is made when asked for. The money records do not say which payout took which line, so it counts what became payable since the payout before, and shows what was carried over or kept back | Makes the PDF again each time |
+| Products | Commission rate per category | Not wanted: one flat rate at launch | Shows the shop's own rate |
 
-Backend tasks for these: payout statement (PDF per payout, made when it is paid); the return number
-written in the note of a refund entry; a commission rate per category if the owner wants one.
+The new PDFs were tried with the Chrome engine of the development computer only. Check them once on
+the server, which uses another PDF engine, after your company details are filled in.
+
+**Before launch, to keep commission at 10 % for everyone:** the system still lets an admin give a shop
+its own rate, and a seller plan has its own rate, which wins over 10 %. The demo plans are Starter 8 %,
+Growth 5 % and Pro 3 %. Do not run the demo data on the real server, give no shop its own rate, and
+either offer no plans or set each plan to 10 %. On the development computer 5 test shops have 8 %.
 
 ### Database work
 
@@ -108,7 +121,7 @@ works, not how fast your shop will be.
 
 | Test | Result |
 | --- | --- |
-| Automatic checks of the system behind the website | All 1,252 pass |
+| Automatic checks of the system behind the website | All 1,276 pass |
 | 50 shoppers using the shop (without search) for 2 minutes, with 300,000 made-up orders stored | 3,711 requests, **none failed**. 95 of 100 browsing requests answered within 0.07 seconds, checkout within 0.11 seconds |
 | 500 people buying 50 pieces at the same moment | Exactly **50 sold, never more**. The others were told it was sold out. Some waited 4 to 6 seconds |
 | 200 orders at once, while shops were being paid and refunds made | No stock or money mistake. A few were told "busy" and worked on the next try |
@@ -146,8 +159,9 @@ works, not how fast your shop will be.
 4. **Company details.** Registered name, address, phone numbers, emails, trade licence, tax numbers.
 5. **Courier accounts** with Pathao, Steadfast and RedX, including their test access.
 6. **Email service** for the shop's emails.
-7. **Business rules.** Confirm commission (now 10 %), smallest payout (Tk 500), payout day (Sunday),
-   return period (7 days), delivery fees (Tk 60 in Dhaka, Tk 120 outside) and seller plan prices.
+7. **Business rules.** Commission is decided: a flat 10 % for all products at launch. Confirm
+   smallest payout (Tk 500), payout day (Sunday), return period (7 days), delivery fees (Tk 60 in
+   Dhaka, Tk 120 outside), and whether seller plans are offered at launch and at what price.
 8. **Accountant:** whether and how to show VAT.
 9. **Medicine:** sell it at launch or not. It needs your drug licence and a real pharmacist.
 10. **Website content:** true facts and your own photos, or remove the invented ones. Decide about
