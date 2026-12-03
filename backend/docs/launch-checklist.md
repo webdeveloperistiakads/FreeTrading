@@ -32,6 +32,7 @@ The site cannot launch without the first one. Email and the courier sandbox test
 ## Values to create (long random, never in Git)
 
 - [ ] `JWT_SECRET` (48 or more characters), different on staging and production.
+- [ ] `STAFF_SECRET_KEY` (48 or more characters), kept with the other secrets and backed up.
 - [ ] `SERVER_RENDER_KEY` (32 or more), the same on the API and the website.
 - [ ] `MEILI_MASTER_KEY`, database and Redis passwords, courier webhook secrets.
 - [ ] `NEXT_PUBLIC_ADMIN_PATH`: your own private address for the staff panel.

@@ -21,7 +21,13 @@ def test_cors_origins_split_on_commas() -> None:
 def test_dev_fixed_otp_is_refused_outside_development() -> None:
     Settings(_env_file=None, DEV_FIXED_OTP="123456")
     with pytest.raises(ValidationError):
-        Settings(_env_file=None, ENV="production", DEV_FIXED_OTP="123456", JWT_SECRET="x" * 40)
+        Settings(
+            _env_file=None,
+            ENV="production",
+            DEV_FIXED_OTP="123456",
+            JWT_SECRET="x" * 40,
+            STAFF_SECRET_KEY="s" * 40,
+        )
 
 
 def test_placeholder_jwt_secret_is_refused_outside_development() -> None:
@@ -33,6 +39,7 @@ def test_placeholder_jwt_secret_is_refused_outside_development() -> None:
     "unsafe",
     [
         {"JWT_SECRET": "short"},
+        {"STAFF_SECRET_KEY": ""},
         {"COOKIE_SECURE": False},
         {"CSRF_ENABLED": False},
         {"CORS_ORIGINS": "*"},
@@ -43,6 +50,7 @@ def test_unsafe_production_settings_are_refused(unsafe: dict[str, object]) -> No
     safe = {
         "ENV": "production",
         "JWT_SECRET": "x" * 40,
+        "STAFF_SECRET_KEY": "s" * 40,
         "COOKIE_SECURE": True,
         "COURIERS_MODE": "live",
         "STORAGE_BACKEND": "s3",
@@ -85,6 +93,7 @@ def test_the_production_example_names_known_settings_and_loads_once_filled() -> 
             _env_file=example,
             ENV=env,
             JWT_SECRET="x" * 48,
+            STAFF_SECRET_KEY="s" * 48,
             SERVER_RENDER_KEY="k" * 32,
             **GATEWAY,
         )

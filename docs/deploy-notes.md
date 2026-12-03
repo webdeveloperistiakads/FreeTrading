@@ -13,6 +13,7 @@ value. Nothing here has been deployed yet (see `backend-status.md`).
 | --- | --- |
 | `ENV` | `staging` or `production`. The app then refuses the placeholder `JWT_SECRET` and `DEV_FIXED_OTP`. |
 | `JWT_SECRET` | A long random secret (48 or more characters). Changing it logs everybody out. |
+| `STAFF_SECRET_KEY` | Another long random secret. Locks away the staff authenticator secrets; changing it makes every member of staff set two-factor up again. |
 | `DATABASE_URL`, `POSTGRES_PASSWORD` | PostgreSQL 16. `DATABASE_READ_URL` only if there is a read replica. |
 | `REDIS_URL`, `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND` | Redis 7. |
 | `API_BASE_URL`, `FRONTEND_URL`, `CORS_ORIGINS` | The real https addresses. Only the Freya domains in CORS. |

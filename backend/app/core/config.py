@@ -100,6 +100,9 @@ class Settings(BaseSettings):
     COOKIE_SECURE: bool = False
     CSRF_ENABLED: bool = True
     DEV_FIXED_OTP: str = ""
+    # Staff sign in. The key that locks away the authenticator secrets: 32 or more random
+    # characters, required outside development (there it is made from JWT_SECRET when empty).
+    STAFF_SECRET_KEY: str = ""
     GOOGLE_ENABLED: bool = False
     GOOGLE_CLIENT_ID: str = ""
 
@@ -230,6 +233,10 @@ class Settings(BaseSettings):
     @property
     def email_from(self) -> str:
         return self.EMAIL_FROM or f"no-reply@{self.site_domain}"
+
+    @property
+    def staff_secret_key(self) -> str:
+        return self.STAFF_SECRET_KEY or f"development-staff-key:{self.JWT_SECRET}"
 
     @property
     def server_render_key(self) -> str:
@@ -366,6 +373,8 @@ class Settings(BaseSettings):
                 raise ValueError("DEV_FIXED_OTP is only allowed when ENV=development")
             if self.JWT_SECRET.startswith("change-me") or len(self.JWT_SECRET) < 32:
                 raise ValueError("JWT_SECRET must be set to a real secret outside development")
+            if len(self.STAFF_SECRET_KEY) < 32:
+                raise ValueError("STAFF_SECRET_KEY must be a long random value (32 or more)")
             if not self.COOKIE_SECURE:
                 raise ValueError("COOKIE_SECURE must be true outside development")
             if not self.CSRF_ENABLED:

@@ -89,7 +89,9 @@ def otp_matches(code: str, expected_hash: str, *, phone: str, purpose: str) -> b
 
 def generate_otp() -> str:
     """A random six digit code. DEV_FIXED_OTP (development only) forces a known one."""
-    fixed = get_settings().DEV_FIXED_OTP
+    settings = get_settings()
+    # the settings refuse the fixed code outside development; this is the second lock
+    fixed = settings.DEV_FIXED_OTP if settings.ENV == "development" else ""
     return fixed or f"{secrets.randbelow(1_000_000):06d}"
 
 

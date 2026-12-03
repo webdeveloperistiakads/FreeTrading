@@ -320,6 +320,7 @@ CORS_ORIGINS=https://www.example.com
 COOKIE_DOMAIN=example.com
 SERVER_RENDER_KEY=<random key 1>
 JWT_SECRET=<random key 2>
+STAFF_SECRET_KEY=<random key 6>
 MEILI_MASTER_KEY=<random key 3>
 POSTGRES_PASSWORD=<random key 4>
 REDIS_PASSWORD=<random key 5>
@@ -695,6 +696,7 @@ example file (or leave the line out).
 | `TRUSTED_PROXY_HOPS` | `1`; `2` only if you turn on Cloudflare's orange cloud | | Keep |
 | `SERVER_RENDER_KEY` | Lets the website build pages without limits; same in both files | Yes | You make it |
 | `JWT_SECRET` | Signs logins; changing it logs everyone out | Yes | You make it |
+| `STAFF_SECRET_KEY` | Locks away staff two-factor secrets; changing it means every member of staff sets two-factor up again | Yes | You make it |
 | `ACCESS_TOKEN_MINUTES`, `REFRESH_TOKEN_DAYS` | How long logins last | | Keep |
 | `DEV_FIXED_OTP`, `DEBUG` | For developers; empty and `false` | | Keep |
 | `POSTGRES_PASSWORD`, `REDIS_PASSWORD` | Passwords of the database and Redis (option A) | Yes | You make them |
