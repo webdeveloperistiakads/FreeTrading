@@ -43,12 +43,12 @@ The earlier pictures made with made-up answers are in [seller-center](seller-cen
 - Nothing here changes money rules, the ledger or the order flow. Every new answer only reads.
 - **Commission is a flat 10 % for every product and every shop, with no monthly fee and a weekly
   payout** (your decision). The system enforces it: see "Commission and pricing" below.
-- The 6 old test admin accounts on the development computer are switched off: no password, signed
-  out, blocked. A development admin is made with `uv run python -m scripts.create_dev_admin`, which
-  asks for the phone and a password.
-- Still to clean on the development computer: 14 other test staff accounts (5 support, 5 pharmacist,
-  4 "Money Buyer" with the pharmacist role) are still active, and the demo shop has 3 extra test
-  products (11 instead of 8).
+- The old test staff accounts on the development computer are switched off: 6 admins and 14 support
+  and pharmacist accounts (no password, signed out, blocked). No staff account there has a password
+  now. A development admin is made with `uv run python -m scripts.create_dev_admin`, which asks for
+  the phone and a password.
+- Still to clean on the development computer: the demo shop has 3 extra test products (11 instead
+  of 8).
 
 ### What the system gave the Seller Center since (filled gaps)
 
