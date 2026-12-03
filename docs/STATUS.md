@@ -148,7 +148,7 @@ works, not how fast your shop will be.
 
 | Test | Result |
 | --- | --- |
-| Automatic checks of the system behind the website | All 1,290 pass |
+| Automatic checks of the system behind the website | All 1,335 pass |
 | Automatic checks of the website itself | All 112 pass |
 | 50 shoppers using the shop (without search) for 2 minutes, with 300,000 made-up orders stored | 3,711 requests, **none failed**. 95 of 100 browsing requests answered within 0.07 seconds, checkout within 0.11 seconds |
 | 500 people buying 50 pieces at the same moment | Exactly **50 sold, never more**. The others were told it was sold out. Some waited 4 to 6 seconds |
