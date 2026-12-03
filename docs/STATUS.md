@@ -92,6 +92,10 @@ the server, which uses another PDF engine, after your company details are filled
 - The public "Subscription plans" page is now "Simple pricing" at the same address. A database that
   already holds the old pages shows the new wording after
   `uv run python -m scripts.seed --pages-only` (it replaces edits made to those pages).
+- Checked in a real browser on 3 December with the demo shop, at 1280 and 360 wide, light and dark:
+  dashboard, Add product (Tk 1,000 gives Tk 100 commission), Payouts and its statement PDF, the shop's
+  pricing screen, the Sell page, "Simple pricing" and the seller policy. Every commission shown is
+  10 %, and no plan names are shown.
 - **Before ever switching plans on:** end the old test subscriptions first (the daily job would
   charge each missed month), and rewrite the pricing pages, which state the flat rule.
 
@@ -130,7 +134,8 @@ works, not how fast your shop will be.
 
 | Test | Result |
 | --- | --- |
-| Automatic checks of the system behind the website | All 1,276 pass |
+| Automatic checks of the system behind the website | All 1,290 pass |
+| Automatic checks of the website itself | All 112 pass |
 | 50 shoppers using the shop (without search) for 2 minutes, with 300,000 made-up orders stored | 3,711 requests, **none failed**. 95 of 100 browsing requests answered within 0.07 seconds, checkout within 0.11 seconds |
 | 500 people buying 50 pieces at the same moment | Exactly **50 sold, never more**. The others were told it was sold out. Some waited 4 to 6 seconds |
 | 200 orders at once, while shops were being paid and refunds made | No stock or money mistake. A few were told "busy" and worked on the next try |
