@@ -32,7 +32,7 @@ from scripts.env_file import read_values, set_values
 LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
 EXTENSIONS = ("pgcrypto", "citext", "pg_trgm", "pg_stat_statements")
 # Tables whose rows are never changed or removed by the application (docs/db-integrity.md).
-APPEND_ONLY = ("seller_ledger_entries",)
+APPEND_ONLY = ("seller_ledger_entries", "audit_logs")
 
 
 @dataclass(frozen=True)
