@@ -23,3 +23,11 @@ npm-cache/
 # verification builds (scripts/check-routes.mjs, scripts/screenshots.mjs)
 /frontend/screenshots/
 /.perf/
+
+# database dumps, base backups, WAL and stored uploads never belong in Git
+backups/
+base_backups/
+pg_wal/
+backend/var/
+*.dump
+*.sql.gz
