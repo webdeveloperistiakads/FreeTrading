@@ -38,6 +38,8 @@ REFRESH_COOKIE_PATH = "/api/v1/auth"
 CSRF_HEADER = "X-CSRF-Token"
 # The staff session cookie goes only to the addresses staff work with.
 STAFF_COOKIE = "freya_staff"
+# Their own, so that a customer login ending in the same browser leaves the staff session whole.
+STAFF_CSRF_COOKIE = "freya_staff_csrf"
 STAFF_COOKIE_PATHS = (
     "/api/v1/admin",
     "/api/v1/pharmacy",
@@ -237,7 +239,13 @@ def set_staff_cookie(response: Response, token: str) -> None:
         )
 
 
+def set_staff_csrf_cookie(response: Response, token: str) -> None:
+    """Readable by the page, which sends it back in the X-CSRF-Token header."""
+    _set_cookie(response, STAFF_CSRF_COOKIE, token, path="/", http_only=False, max_age=None)
+
+
 def clear_staff_cookie(response: Response) -> None:
+    response.delete_cookie(STAFF_CSRF_COOKIE, path="/", domain=_cookie_domain())
     for path in STAFF_COOKIE_PATHS:
         response.delete_cookie(STAFF_COOKIE, path=path, domain=_cookie_domain())
 

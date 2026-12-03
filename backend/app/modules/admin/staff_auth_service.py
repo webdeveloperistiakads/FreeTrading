@@ -19,7 +19,6 @@ wrong password, after the same slow password check.
 import hmac
 import uuid
 from datetime import datetime, timedelta
-from functools import lru_cache
 
 from app.core import clock, totp
 from app.core.audit_context import area_of, device_of, hash_ip
@@ -29,7 +28,6 @@ from app.core.password_rules import password_problem
 from app.core.qr import svg_data_uri
 from app.core.rate_limit import limit
 from app.core.security import (
-    hash_password,
     hash_password_async,
     hash_token,
     new_opaque_token,
@@ -86,10 +84,14 @@ PER_ACCOUNT = 15
 WINDOW = 15 * 60
 
 
-@lru_cache
-def _nobody() -> str:
+_made: list[str] = []
+
+
+async def _nobody() -> str:
     """A password hash that matches nothing: unknown accounts cost the same time as known ones."""
-    return hash_password(new_opaque_token())
+    if not _made:
+        _made.append(await hash_password_async(new_opaque_token()))
+    return _made[0]
 
 
 class Client:
@@ -298,7 +300,7 @@ class StaffAuthService:
             refused = ""
         stored = user.password_hash if user and not refused else None
         await self.repo.end_read()
-        right = await verify_password_async(password, stored or _nobody())
+        right = await verify_password_async(password, stored or await _nobody())
         if refused or user is None:
             await self._record("password", refused or "unknown", user_id, client)
             await self.repo.commit()

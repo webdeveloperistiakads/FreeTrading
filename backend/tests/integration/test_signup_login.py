@@ -252,10 +252,10 @@ async def test_guests_and_roles(
     # A guest gets 401 on /me.
     guest = await db_client.get(f"{API}/me")
     assert guest.status_code == 401 and guest.json()["error"]["code"] == "not_logged_in"
-    # A customer calling an admin route gets 403; an admin gets in.
+    # A customer login is nothing to the staff area; an admin's staff session gets in.
     customer = customer_user.client  # type: ignore[attr-defined]
     forbidden = await customer.get(f"{API}/admin/ping")
-    assert forbidden.status_code == 403 and forbidden.json()["error"]["code"] == "forbidden"
+    assert forbidden.status_code == 401 and forbidden.json()["error"]["code"] == "not_logged_in"
     admin = admin_user.client  # type: ignore[attr-defined]
     assert (await admin.get(f"{API}/admin/ping")).json()["status"] == "ok"
 

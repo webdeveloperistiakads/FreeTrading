@@ -13,8 +13,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.permissions import Role
 from conftest import LoggedIn
-from tests.factories import DEFAULT_PASSWORD, create_user
+from tests.factories import create_user
 from tests.factories.phase7 import picture
+from tests.factories.staff import sign_in_as
 
 V = "/api/v1"
 ID = str(uuid.uuid4())
@@ -42,10 +43,7 @@ async def login(
 ) -> httpx.AsyncClient:
     user = await create_user(session, roles=(role,))
     http = new_client()
-    r = await http.post(
-        f"{V}/auth/login", json={"identifier": user.phone, "password": DEFAULT_PASSWORD}
-    )
-    assert r.status_code == 200, r.text
+    await sign_in_as(session, http, user)
     return http
 
 
@@ -56,7 +54,8 @@ async def test_only_pharmacists_and_admins_check(
     http = await login(new_client, db_session, role)
     for method, path in STAFF:
         r = await http.request(method, V + path, json={})
-        assert r.status_code == 403, f"{role} {method} {path}"
+        wanted = 403 if role is Role.SUPPORT else 401  # a customer login is no staff session
+        assert r.status_code == wanted, f"{role} {method} {path}"
 
 
 async def test_bad_input(

@@ -14,12 +14,12 @@ from app.api.deps import HalfSignedIn
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.security import (
-    CSRF_COOKIE,
     STAFF_COOKIE,
+    STAFF_CSRF_COOKIE,
     clear_staff_cookie,
     new_csrf_token,
-    set_csrf_cookie,
     set_staff_cookie,
+    set_staff_csrf_cookie,
 )
 from app.modules.admin.staff_dependencies import Caller, StaffSignIn
 from app.modules.admin.staff_schemas import (
@@ -41,8 +41,8 @@ _PAGE = Path(__file__).parent / "temporary_invite.html"
 
 def give_cookie(request: Request, response: Response, token: str) -> None:
     set_staff_cookie(response, token)
-    if CSRF_COOKIE not in request.cookies:
-        set_csrf_cookie(response, new_csrf_token(), remember_me=False)
+    if STAFF_CSRF_COOKIE not in request.cookies:
+        set_staff_csrf_cookie(response, new_csrf_token())
 
 
 @router.post("/auth/sign-in", response_model=SignInOut, summary="Step 1: email or phone, password")

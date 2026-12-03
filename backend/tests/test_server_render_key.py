@@ -40,6 +40,7 @@ def test_settings_refuse_a_weak_key() -> None:
         "COURIERS_MODE": "live",
         "COOKIE_SECURE": True,
         "STORAGE_BACKEND": "s3",
+        "STAFF_SECRET_KEY": "t" * 40,
         **GATEWAY,
     }
     assert Settings(**live, SERVER_RENDER_KEY="").server_render_key == ""

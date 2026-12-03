@@ -55,9 +55,9 @@ from app.modules.admin.staff_repository import StaffRepository
 from app.modules.admin.staff_schemas import (
     InvitedOut,
     LastSignIn,
-    MemberDetail,
-    MemberIn,
-    MemberOut,
+    NewStaffIn,
+    StaffMemberDetail,
+    StaffMemberOut,
 )
 from app.modules.auth.service import AuthService
 from app.modules.users.exceptions import EmailTaken, PhoneTaken
@@ -159,7 +159,7 @@ class TeamService:
         return ended + await self.auth.logout_all(user_id)
 
     # ------------------------------------------------------------------ reading
-    async def _rows(self, rows: list[StaffMember]) -> list[MemberOut]:
+    async def _rows(self, rows: list[StaffMember]) -> list[StaffMemberOut]:
         ids = {r.user_id for r in rows} | {r.created_by for r in rows if r.created_by}
         people = await self.users.by_ids(list(ids))
         out = []
@@ -167,7 +167,7 @@ class TeamService:
             user = people[row.user_id]
             maker = people.get(row.created_by) if row.created_by else None
             out.append(
-                MemberOut(
+                StaffMemberOut(
                     id=row.id,
                     user_id=row.user_id,
                     name=user.name,
@@ -199,7 +199,7 @@ class TeamService:
         search: str | None,
         cursor: str | None,
         limit: int,
-    ) -> CursorPage[MemberOut]:
+    ) -> CursorPage[StaffMemberOut]:
         await self._require_owner(actor)
         statuses = (status,) if status in LISTED else LISTED
         user_ids = None
@@ -223,7 +223,7 @@ class TeamService:
 
     async def member(
         self, actor: Staff, staff_id: uuid.UUID, current_session: uuid.UUID
-    ) -> MemberDetail:
+    ) -> StaffMemberDetail:
         await self._require_owner(actor)
         row = await self.repo.member(staff_id)
         if row is None or row.status == "deleted":
@@ -233,7 +233,7 @@ class TeamService:
             effective_permissions(StaffRole(row.role), overrides) if row.status == "active" else {}
         )
         base = (await self._rows([row]))[0]
-        return MemberDetail(
+        return StaffMemberDetail(
             **base.model_dump(),
             permissions={key: level.word for key, level in permissions.items()},
             overrides=overrides,
@@ -312,7 +312,7 @@ class TeamService:
         )
         return link if development else None
 
-    async def create(self, actor: Staff, data: MemberIn) -> InvitedOut:
+    async def create(self, actor: Staff, data: NewStaffIn) -> InvitedOut:
         await self._require_owner(actor)
         role = self._role(data.role)
         overrides = self._overrides(role, data.overrides)
@@ -353,7 +353,7 @@ class TeamService:
     # ------------------------------------------------------------------ the owner's actions
     async def disable(
         self, actor: Staff, staff_id: uuid.UUID, reason: str, confirm: str
-    ) -> MemberOut:
+    ) -> StaffMemberOut:
         row, user = await self._target(actor, staff_id)
         self._confirm(confirm, user)
         if row.status == "disabled":
@@ -372,7 +372,7 @@ class TeamService:
         )  # fmt: skip
         return (await self._rows([row]))[0]
 
-    async def enable(self, actor: Staff, staff_id: uuid.UUID, reason: str) -> MemberOut:
+    async def enable(self, actor: Staff, staff_id: uuid.UUID, reason: str) -> StaffMemberOut:
         row, user = await self._target(actor, staff_id)
         if row.status != "disabled":
             raise WrongStatus("This account is not disabled.")
@@ -412,7 +412,9 @@ class TeamService:
             after={"status": "deleted", "sessions_ended": ended},
         )  # fmt: skip
 
-    async def reset_two_factor(self, actor: Staff, staff_id: uuid.UUID, reason: str) -> MemberOut:
+    async def reset_two_factor(
+        self, actor: Staff, staff_id: uuid.UUID, reason: str
+    ) -> StaffMemberOut:
         row, user = await self._target(actor, staff_id)
         had = row.totp_confirmed_at is not None
         row.totp_secret_enc = None
@@ -442,7 +444,7 @@ class TeamService:
         role_value: str,
         wanted: dict[str, str],
         reason: str,
-    ) -> MemberOut:
+    ) -> StaffMemberOut:
         """The role and the person's own extras and removals, which replace the old ones. Their
         sessions end: new rights start with a new sign in."""
         row, user = await self._target(actor, staff_id)
@@ -489,7 +491,7 @@ class TeamService:
 
     async def transfer(
         self, actor: Staff, session_id: uuid.UUID, email: str, code: str, reason: str
-    ) -> MemberOut:
+    ) -> StaffMemberOut:
         """The person with that work email becomes the owner, the old owner a co-admin. Both are
         signed out everywhere."""
         owner = await self._require_owner(actor)

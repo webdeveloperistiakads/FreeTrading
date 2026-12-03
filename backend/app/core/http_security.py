@@ -3,7 +3,8 @@
 Phase: 2
 
 CSRF: a request that changes data (not GET, HEAD, OPTIONS) and carries a login cookie must send the
-same value in the X-CSRF-Token header as in the freya_csrf cookie. Requests with no login cookie
+same value in the X-CSRF-Token header as in the freya_csrf cookie
+(freya_staff_csrf where the staff cookie goes). Requests with no login cookie
 (login, sign up, OTP) and provider callbacks under /api/v1/webhooks are not affected: they have
 nothing for another site to hijack. CSRF_ENABLED=false turns the check off (tests of other things).
 """
@@ -23,6 +24,7 @@ from app.core.security import (
     CSRF_HEADER,
     REFRESH_COOKIE,
     STAFF_COOKIE,
+    STAFF_CSRF_COOKIE,
 )
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
@@ -76,7 +78,8 @@ class CsrfMiddleware:
         headers = Headers(scope=scope)
         cookies = _cookies(headers)
         if any(name in cookies for name in (ACCESS_COOKIE, REFRESH_COOKIE, STAFF_COOKIE)):
-            cookie = cookies.get(CSRF_COOKIE, "")
+            staff = STAFF_COOKIE in cookies  # sent to the staff addresses only
+            cookie = cookies.get(STAFF_CSRF_COOKIE if staff else CSRF_COOKIE, "")
             header = headers.get(CSRF_HEADER, "")
             if not cookie or not hmac.compare_digest(cookie, header):
                 response = error_response(

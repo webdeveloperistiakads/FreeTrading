@@ -241,6 +241,7 @@ def test_outside_development_https_and_no_fake_fallback() -> None:
     staging = {
         "ENV": "staging",
         "JWT_SECRET": "s" * 48,
+        "STAFF_SECRET_KEY": "t" * 48,
         "COOKIE_SECURE": True,
         "DEBUG": False,
     }

@@ -17,8 +17,8 @@ from app.core import clock, totp
 from app.core.permissions import Role
 from app.modules.admin.dependencies import build_staff_service
 from app.modules.users.models import User
-from tests.factories import DEFAULT_PASSWORD, create_user, csrf_headers
-from tests.factories.staff import enrol
+from tests.factories import DEFAULT_PASSWORD, create_user
+from tests.factories.staff import enrol, use_csrf
 
 A = "/api/v1/admin"
 S = "/api/v1/staff"
@@ -84,7 +84,7 @@ async def person(
 
 
 def csrf(http: httpx.AsyncClient) -> None:
-    http.headers.update(csrf_headers(http))
+    use_csrf(http)
 
 
 async def password_step(

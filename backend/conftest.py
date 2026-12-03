@@ -319,7 +319,8 @@ def _build_client(db_session: AsyncSession, *, auto_csrf: bool) -> httpx.AsyncCl
     if auto_csrf:
 
         async def add_csrf(request: httpx.Request) -> None:
-            token = http.cookies.get("freya_csrf")
+            staff = "freya_staff=" in request.headers.get("cookie", "")
+            token = http.cookies.get("freya_staff_csrf" if staff else "freya_csrf")
             if token and request.method not in ("GET", "HEAD", "OPTIONS"):
                 request.headers["X-CSRF-Token"] = token
 

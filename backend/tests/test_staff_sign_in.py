@@ -18,7 +18,7 @@ from app.integrations.sms.fake import FakeSmsProvider
 from app.main import app
 from app.modules.admin import staff_auth_service
 from app.modules.admin.staff_dependencies import build_staff_auth_service
-from tests.factories import DEFAULT_PASSWORD, create_user
+from tests.factories import DEFAULT_PASSWORD, create_user, csrf_headers
 from tests.factories.staff import put_cookie, staff_sign_in
 from tests.factories.staff_flow import (
     REASON,
@@ -27,7 +27,6 @@ from tests.factories.staff_flow import (
     S,
     at,
     code,
-    csrf,
     outcome,
     password_step,
     person,
@@ -78,7 +77,7 @@ async def test_the_cookie_stays_in_the_staff_addresses(
     monkeypatch.setattr(get_settings(), "COOKIE_SECURE", True)
     who = await person(db_session)
     r = await password_step(db_client, who.email)
-    cookies = [c.lower() for c in r.headers.get_list("set-cookie") if c.startswith("freya_staff")]
+    cookies = [c.lower() for c in r.headers.get_list("set-cookie") if c.startswith("freya_staff=")]
     paths = {c.split("path=")[1].split(";")[0] for c in cookies}
     assert "/api/v1/admin" in paths and "/" not in paths and "/api/v1" not in paths
     for cookie in cookies:
@@ -96,6 +95,16 @@ async def test_a_change_without_the_csrf_header_is_refused(
     del db_client.headers["X-CSRF-Token"]
     r = await db_client.post(f"{A}/sessions/end-all", json={})
     assert outcome(r) == (403, "csrf_failed")
+
+
+async def test_a_dead_customer_login_in_the_same_browser_leaves_staff_alone(
+    new_client: Any, db_session: AsyncSession, at: Clock
+) -> None:
+    who = await person(db_session)
+    http = await sign_in(new_client, who, at)
+    gone = await http.post(f"{V}/auth/refresh")  # no customer login here: cookies are cleared
+    assert gone.status_code == 401
+    assert (await http.post(f"{A}/sessions/end-all", json={})).status_code == 200
 
 
 # ------------------------------------------------------------------ setting up the app
@@ -325,7 +334,7 @@ async def test_an_old_customer_session_of_a_new_member_of_staff_dies(
     )
     await db_session.refresh(user, ["roles"])
     assert (await http.get(f"{V}/me")).status_code == 401
-    csrf(http)
+    http.headers.update(csrf_headers(http))
     assert (await http.post(f"{V}/auth/refresh")).status_code == 401
 
 

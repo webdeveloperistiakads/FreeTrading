@@ -10,7 +10,12 @@ import httpx
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock, totp
-from app.core.security import CSRF_COOKIE, STAFF_COOKIE, STAFF_COOKIE_PATHS, new_csrf_token
+from app.core.security import (
+    STAFF_COOKIE,
+    STAFF_COOKIE_PATHS,
+    STAFF_CSRF_COOKIE,
+    new_csrf_token,
+)
 from app.modules.admin.dependencies import build_staff_service
 from app.modules.admin.staff_auth_service import Client
 from app.modules.admin.staff_dependencies import build_staff_auth_service
@@ -34,12 +39,16 @@ async def enrol(session: AsyncSession, user: User) -> str:
     return secret
 
 
+def use_csrf(http: httpx.AsyncClient) -> None:
+    http.headers["X-CSRF-Token"] = str(http.cookies.get(STAFF_CSRF_COOKIE))
+
+
 def put_cookie(http: httpx.AsyncClient, token: str) -> None:
     for path in STAFF_COOKIE_PATHS:
         http.cookies.set(STAFF_COOKIE, token, domain=HOST, path=path)
-    if CSRF_COOKIE not in [c.name for c in http.cookies.jar]:
-        http.cookies.set(CSRF_COOKIE, new_csrf_token(), domain=HOST, path="/")
-    http.headers["X-CSRF-Token"] = str(http.cookies.get(CSRF_COOKIE))
+    if STAFF_CSRF_COOKIE not in [c.name for c in http.cookies.jar]:
+        http.cookies.set(STAFF_CSRF_COOKIE, new_csrf_token(), domain=HOST, path="/")
+    use_csrf(http)
 
 
 async def staff_sign_in(

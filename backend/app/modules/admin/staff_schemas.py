@@ -126,7 +126,7 @@ class LastSignIn(BaseModel):
     ip_area: str | None
 
 
-class MemberOut(BaseModel):
+class StaffMemberOut(BaseModel):
     id: uuid.UUID
     user_id: uuid.UUID
     name: str
@@ -141,14 +141,14 @@ class MemberOut(BaseModel):
     created_at: datetime
 
 
-class MemberDetail(MemberOut):
+class StaffMemberDetail(StaffMemberOut):
     permissions: dict[str, str]
     overrides: dict[str, str]
     sessions: list[SessionRow]
     activity: list[AuditLogOut]
 
 
-class MemberIn(In):
+class NewStaffIn(In):
     name: PersonName
     email: EmailStr
     phone: BdPhone
@@ -157,23 +157,23 @@ class MemberIn(In):
 
 
 class InvitedOut(BaseModel):
-    member: MemberOut
+    member: StaffMemberOut
     invite_link: str | None  # only on a development machine
 
 
-class ReasonIn(In):
+class StaffReasonIn(In):
     reason: Reason
 
 
-class ConfirmedIn(ReasonIn):
+class ConfirmedIn(StaffReasonIn):
     confirm: Typed  # the person's work email, typed out
 
 
-class RoleChangeIn(ReasonIn):
+class RoleChangeIn(StaffReasonIn):
     role: str
     overrides: dict[str, str] = Field(default_factory=dict, max_length=40)
 
 
-class TransferConfirmIn(ReasonIn):
+class TransferConfirmIn(StaffReasonIn):
     email: Typed  # of the new owner, typed out
     code: Code

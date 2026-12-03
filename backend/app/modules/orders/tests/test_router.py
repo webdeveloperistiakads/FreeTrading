@@ -121,4 +121,4 @@ async def test_only_admins_move_parcels(
 ) -> None:
     body = {"status": "confirmed"}
     assert (await db_client.post(MOVE, json=body)).status_code == 401
-    assert (await customer_user.client.post(MOVE, json=body)).status_code == 403
+    assert (await customer_user.client.post(MOVE, json=body)).status_code == 401

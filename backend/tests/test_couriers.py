@@ -303,5 +303,6 @@ def test_production_refuses_fake_couriers() -> None:
         COURIERS_MODE="live",
         COOKIE_SECURE=True,
         STORAGE_BACKEND="s3",
+        STAFF_SECRET_KEY="t" * 40,
         **GATEWAY,
     )

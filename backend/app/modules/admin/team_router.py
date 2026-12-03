@@ -21,15 +21,15 @@ from app.modules.admin.staff_schemas import (
     EndedOut,
     EnrolConfirmIn,
     InvitedOut,
-    MemberDetail,
-    MemberIn,
-    MemberOut,
+    NewStaffIn,
     Ok,
-    ReasonIn,
     RoleChangeIn,
     SessionRow,
     SessionSettings,
     SessionSettingsIn,
+    StaffMemberDetail,
+    StaffMemberOut,
+    StaffReasonIn,
     StepUpOut,
     TransferConfirmIn,
 )
@@ -46,7 +46,7 @@ def _is_owner(access: Access) -> bool:
 
 
 # ------------------------------------------------------------------ the team (owner only)
-@router.get("/team", response_model=CursorPage[MemberOut], summary="Everybody on the team")
+@router.get("/team", response_model=CursorPage[StaffMemberOut], summary="Everybody on the team")
 async def team_list(
     staff: TeamView,
     team: Team,
@@ -55,7 +55,7 @@ async def team_list(
     search: Annotated[str | None, Query(max_length=80)] = None,
     cursor: str | None = None,
     limit: Limit = 20,
-) -> CursorPage[MemberOut]:
+) -> CursorPage[StaffMemberOut]:
     return await team.team(
         staff, role=role, status=status, search=search, cursor=cursor, limit=limit
     )
@@ -64,39 +64,43 @@ async def team_list(
 @router.post(
     "/team", response_model=InvitedOut, status_code=201, summary="Create staff and invite them"
 )
-async def team_create(body: MemberIn, staff: TeamAct, team: Team) -> InvitedOut:
+async def team_create(body: NewStaffIn, staff: TeamAct, team: Team) -> InvitedOut:
     return await team.create(staff, body)
 
 
 @router.post("/team/transfer/start", response_model=Ok, summary="Send the owner a transfer code")
-async def transfer_start(body: ReasonIn, staff: TeamAct, now: StaffNow, team: Team) -> Ok:
+async def transfer_start(body: StaffReasonIn, staff: TeamAct, now: StaffNow, team: Team) -> Ok:
     await team.transfer_start(staff, now.session.id, body.reason)
     return Ok()
 
 
-@router.post("/team/transfer/confirm", response_model=MemberOut, summary="Hand the ownership over")
+@router.post(
+    "/team/transfer/confirm", response_model=StaffMemberOut, summary="Hand the ownership over"
+)
 async def transfer_confirm(
     body: TransferConfirmIn, staff: TeamAct, now: StaffNow, team: Team
-) -> MemberOut:
+) -> StaffMemberOut:
     return await team.transfer(staff, now.session.id, body.email, body.code, body.reason)
 
 
-@router.get("/team/{staff_id}", response_model=MemberDetail, summary="One member of staff")
+@router.get("/team/{staff_id}", response_model=StaffMemberDetail, summary="One member of staff")
 async def team_member(
     staff_id: uuid.UUID, staff: TeamView, now: StaffNow, team: Team
-) -> MemberDetail:
+) -> StaffMemberDetail:
     return await team.member(staff, staff_id, now.session.id)
 
 
-@router.post("/team/{staff_id}/disable", response_model=MemberOut, summary="Switch off")
+@router.post("/team/{staff_id}/disable", response_model=StaffMemberOut, summary="Switch off")
 async def team_disable(
     staff_id: uuid.UUID, body: ConfirmedIn, staff: TeamAct, team: Team
-) -> MemberOut:
+) -> StaffMemberOut:
     return await team.disable(staff, staff_id, body.reason, body.confirm)
 
 
-@router.post("/team/{staff_id}/enable", response_model=MemberOut, summary="Switch on again")
-async def team_enable(staff_id: uuid.UUID, body: ReasonIn, staff: TeamAct, team: Team) -> MemberOut:
+@router.post("/team/{staff_id}/enable", response_model=StaffMemberOut, summary="Switch on again")
+async def team_enable(
+    staff_id: uuid.UUID, body: StaffReasonIn, staff: TeamAct, team: Team
+) -> StaffMemberOut:
     return await team.enable(staff, staff_id, body.reason)
 
 
@@ -107,23 +111,27 @@ async def team_delete(staff_id: uuid.UUID, body: ConfirmedIn, staff: TeamAct, te
 
 
 @router.post(
-    "/team/{staff_id}/reset-2fa", response_model=MemberOut, summary="Make them set 2FA up again"
+    "/team/{staff_id}/reset-2fa",
+    response_model=StaffMemberOut,
+    summary="Make them set 2FA up again",
 )
-async def team_reset(staff_id: uuid.UUID, body: ReasonIn, staff: TeamAct, team: Team) -> MemberOut:
+async def team_reset(
+    staff_id: uuid.UUID, body: StaffReasonIn, staff: TeamAct, team: Team
+) -> StaffMemberOut:
     return await team.reset_two_factor(staff, staff_id, body.reason)
 
 
 @router.post("/team/{staff_id}/sign-out", response_model=EndedOut, summary="End every session")
 async def team_sign_out(
-    staff_id: uuid.UUID, body: ReasonIn, staff: TeamAct, team: Team
+    staff_id: uuid.UUID, body: StaffReasonIn, staff: TeamAct, team: Team
 ) -> EndedOut:
     return EndedOut(ended=await team.sign_out(staff, staff_id, body.reason))
 
 
-@router.post("/team/{staff_id}/role", response_model=MemberOut, summary="Role and permissions")
+@router.post("/team/{staff_id}/role", response_model=StaffMemberOut, summary="Role and permissions")
 async def team_role(
     staff_id: uuid.UUID, body: RoleChangeIn, staff: TeamAct, team: Team
-) -> MemberOut:
+) -> StaffMemberOut:
     return await team.change_role(staff, staff_id, body.role, body.overrides, body.reason)
 
 
@@ -131,7 +139,7 @@ async def team_role(
     "/team/{staff_id}/resend-invite", response_model=InvitedOut, summary="A new invite link"
 )
 async def team_resend(
-    staff_id: uuid.UUID, body: ReasonIn, staff: TeamAct, team: Team
+    staff_id: uuid.UUID, body: StaffReasonIn, staff: TeamAct, team: Team
 ) -> InvitedOut:
     return await team.resend(staff, staff_id, body.reason)
 

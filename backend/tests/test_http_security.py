@@ -92,9 +92,9 @@ def install_probes(client: httpx.AsyncClient) -> httpx.AsyncClient:
     async def seller(ctx: SellerCtx) -> dict[str, str]:
         return {"role": ctx.role, "shop": str(ctx.seller_id)}
 
-    @app.get(f"{API}/_probe/support")
-    async def support(
-        user: CurrentUser = Depends(require_role(Role.SUPPORT, Role.ADMIN)),  # noqa: B008
+    @app.get(f"{API}/_probe/shop-role")
+    async def shop_role(
+        user: CurrentUser = Depends(require_role(Role.SELLER_OWNER, Role.SELLER_STAFF)),  # noqa: B008
     ) -> dict[str, str]:
         return {"name": user.name}
 
@@ -133,10 +133,12 @@ async def test_seller_member_and_role_checks(
     shop = await create_shop_member(db_session, seller_user.user.id)  # type: ignore[attr-defined]
     ok = await seller.get(f"{API}/_probe/seller")
     assert ok.status_code == 200 and ok.json() == {"role": "owner", "shop": str(shop)}
-    # Any one of several roles is enough; being an admin does not make you a seller.
-    assert (await admin.get(f"{API}/_probe/seller")).status_code == 403
-    assert (await admin.get(f"{API}/_probe/support")).status_code == 200
-    assert (await customer.get(f"{API}/_probe/support")).status_code == 403
+    # Any one of several roles is enough.
+    assert (await seller.get(f"{API}/_probe/shop-role")).status_code == 200
+    assert (await customer.get(f"{API}/_probe/shop-role")).status_code == 403
+    # a staff session is no customer login
+    assert (await admin.get(f"{API}/_probe/seller")).status_code == 401
+    assert (await admin.get(f"{API}/_probe/shop-role")).status_code == 401
 
 
 async def test_bad_cookies_give_the_right_401(

@@ -400,6 +400,7 @@ def _server(env: str, **values: Any) -> Settings:
         COOKIE_SECURE=True,
         COURIERS_MODE="live",
         STORAGE_BACKEND="s3",
+        STAFF_SECRET_KEY="t" * 48,
         **GATEWAY,
         **values,
     )
