@@ -34,7 +34,7 @@ proposals: none of them is planned in detail or started.
 | **Invented figures in those pages** (also in the server's seeded copy): About "2,400+ verified sellers", "98% on time", "4.8★" and the journey years; Help "12 articles" style counts, "Average reply in 3 minutes", "solved in under 2 minutes"; the seller log in panel figures and the "Nusrat" quote | `src/lib/content/footer-pages.ts`, `backend/scripts/data/catalog_seed.json` | Phase 11 (check or remove before launch) |
 | Help centre articles and top questions, with delivery fees written in the text | `src/lib/content/help.ts` | Phase 11 |
 | Sign up and log in side panels: "12,000+ trusted sellers", the "Rafiq" quote, the example order | `src/components/auth/AuthShell.tsx` | Phase 11 (check or remove before launch) |
-| "11.11 Mega Sale" banner on the home page | `messages/en.json`, `src/app/(store)/page.tsx` | Phase 11 (remove if there is no sale) |
+| "11.11 Mega Sale" banner on the home page | `messages/en.json`, `src/app/(store)/(home)/page.tsx` | Phase 11 (remove if there is no sale) |
 | Values nobody has confirmed (social links, campaign dates, free delivery amount, warranty terms): empty, so their lines are hidden; the social buttons go nowhere | `src/config/site.ts` | Phase 11 |
 | Example order card on the home page | `src/components/home/hero-carousel.tsx` | Phase 11 |
 | Pharmacy claims such as "Same-day in Dhaka", "Checked by pharmacist · 2 min ago", "100% genuine" | `src/components/pharmacy/` | Phase 11 (check before selling medicine) |

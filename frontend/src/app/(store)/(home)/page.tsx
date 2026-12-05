@@ -94,7 +94,7 @@ export default async function HomePage() {
       <Reveal><TrustStrip /></Reveal>
 
       {/* c. Shop by category */}
-      <Reveal><ShopByCategory categories={home.categories} /></Reveal>
+      {home.categories.length > 0 && <Reveal><ShopByCategory categories={home.categories} /></Reveal>}
 
       {/* c2. Freya Pharmacy */}
       <Reveal><PharmacyBand /></Reveal>
@@ -102,7 +102,8 @@ export default async function HomePage() {
       <Reveal><PopularMedicines /></Reveal>
 
       {/* d. Flash sale band */}
-      <Reveal>
+      {/* nothing on sale: no empty band */}
+      {home.flashProducts.length > 0 && <Reveal>
       <section aria-labelledby="flash-sale" className="rounded-hero bg-black/5 p-5 md:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
@@ -118,7 +119,7 @@ export default async function HomePage() {
           ))}
         </div>
       </section>
-      </Reveal>
+      </Reveal>}
 
       {/* e. Promo pair */}
       <Reveal>
