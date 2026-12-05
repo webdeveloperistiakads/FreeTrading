@@ -18,6 +18,7 @@ from app.core.permissions import Role
 from app.integrations.sms.fake import FakeSmsProvider
 from app.modules.admin import team_service
 from app.modules.admin.staff_dependencies import build_team_service
+from tests.factories.front_door import go_live, names
 from tests.factories.staff_flow import (
     REASON,
     A,
@@ -146,7 +147,7 @@ async def test_an_invite_makes_a_full_account(
     secret = first["setup"]["secret"]
     assert await works(guest, token)  # not used up before the end
     assert outcome(await accept(guest, token, digits=wrong_code(secret))) == (401, "wrong_code")
-    assert outcome(await guest.get(f"{A}/me")) == (401, "not_logged_in")
+    assert outcome(await guest.get(f"{A}/me")) == (404, "not_found")
     done = (await accept(guest, token, digits=code(secret))).json()
     assert done["complete"] and len(done["recovery_codes"]) == 10
     me = (await guest.get(f"{A}/me")).json()
@@ -267,14 +268,15 @@ async def test_production_never_shows_the_link_and_needs_a_real_email_provider(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _, owner = await boss(new_client, db_session, at)
-    monkeypatch.setattr(get_settings(), "ENV", "production")
+    await go_live(db_session, monkeypatch, "production")
     monkeypatch.setattr(get_settings(), "EMAIL_PROVIDER", "fake")
     r = await owner.post(f"{A}/team", json=new_staff())
     assert outcome(r) == (503, "email_not_configured") and mail.sent == []
     monkeypatch.setattr(get_settings(), "EMAIL_PROVIDER", "ses")
     r = await owner.post(f"{A}/team", json=new_staff())
     assert r.status_code == 201 and r.json()["invite_link"] is None
-    assert "#token=" in mail.sent[0][1]
+    row = await names(db_session)
+    assert f"/{row.admin_path}#invite=" in mail.sent[0][1]  # at the private address
     assert (await owner.get(f"{S}/invite/page")).status_code == 404
 
 
@@ -385,13 +387,13 @@ async def test_disable_and_enable(
     body = {"reason": REASON, "confirm": f"  {who.email.upper()} "}
     r = await owner.post(f"{one}/disable", json=body)
     assert r.status_code == 200 and r.json()["status"] == "disabled", r.text
-    assert (await theirs.get(f"{A}/me")).status_code == 401  # on the very next request
+    assert (await theirs.get(f"{A}/me")).status_code == 404  # on the very next request
     refused = await password_step(new_client(), who.email)
     assert outcome(refused) == (401, "sign_in_failed")
     assert outcome(await owner.post(f"{one}/disable", json=body)) == (409, "wrong_status")
     r = await owner.post(f"{one}/enable", json={"reason": REASON})
     assert r.json()["status"] == "active"
-    assert (await theirs.get(f"{A}/me")).status_code == 401  # old sessions stay dead
+    assert (await theirs.get(f"{A}/me")).status_code == 404  # old sessions stay dead
     await sign_in(new_client, who, at)
     for action in ("staff.disable", "staff.enable"):
         assert await audited(db_session, action, who.id) == 1, action
@@ -412,7 +414,7 @@ async def test_delete_keeps_the_name_and_holds_email_and_phone_for_90_days(
         f"{A}/team/{staff_id}/delete", json={"reason": REASON, "confirm": who.email}
     )
     assert r.status_code == 200, r.text
-    assert (await theirs.get(f"{A}/me")).status_code == 401
+    assert (await theirs.get(f"{A}/me")).status_code == 404
     assert outcome(await password_step(new_client(), who.email)) == (401, "sign_in_failed")
     listed = (await owner.get(f"{A}/team?limit=100")).json()["items"]
     assert staff_id not in {m["id"] for m in listed}
@@ -440,11 +442,11 @@ async def test_reset_two_factor_and_force_sign_out(
     r = await owner.post(f"{one}/sign-out", json={"reason": REASON})
     assert r.json() == {"ended": 2}
     for http in (first, second):
-        assert (await http.get(f"{A}/me")).status_code == 401
+        assert (await http.get(f"{A}/me")).status_code == 404
     third = await sign_in(new_client, who, at)
     r = await owner.post(f"{one}/reset-2fa", json={"reason": REASON})
     assert r.status_code == 200 and r.json()["two_factor"] is False, r.text
-    assert (await third.get(f"{A}/me")).status_code == 401
+    assert (await third.get(f"{A}/me")).status_code == 404
     left = await scalar(
         db_session,
         "SELECT count(*) FROM staff_recovery_codes c JOIN staff_members m ON m.id = c.staff_id "
@@ -473,7 +475,7 @@ async def test_changing_the_role(
     body["overrides"] = {"orders": "view"}
     r = await owner.post(f"{one}/role", json=body)
     assert r.status_code == 200 and r.json()["role"] == "finance", r.text
-    assert (await theirs.get(f"{A}/me")).status_code == 401  # new rights, new sign in
+    assert (await theirs.get(f"{A}/me")).status_code == 404  # new rights, new sign in
     me = (await (await sign_in(new_client, who, at)).get(f"{A}/me")).json()
     assert me["role"] == "finance" and me["permissions"]["orders"] == "view"
     assert await audited(db_session, "staff.role", who.id) == 1
@@ -543,7 +545,7 @@ async def test_the_ownership_is_handed_over(
     r = await http.post(confirm, json=body)
     assert r.status_code == 200 and r.json()["role"] == "owner", r.text
     for client in (http, theirs):
-        assert (await client.get(f"{A}/me")).status_code == 401
+        assert (await client.get(f"{A}/me")).status_code == 404
     roles = dict(
         (
             await db_session.execute(

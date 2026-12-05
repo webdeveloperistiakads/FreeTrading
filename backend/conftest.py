@@ -43,6 +43,7 @@ from app.modules.admin.dependencies import build_staff_service
 from app.modules.users.models import User
 from app.workers.tasks.sms import send_sms
 from tests.factories import DEFAULT_PASSWORD, create_user
+from tests.factories.front_door import cookie, use_front_door
 from tests.factories.staff import sign_in_as
 
 TEST_DB_NAME = "freya_test"
@@ -320,11 +321,12 @@ def _build_client(db_session: AsyncSession, *, auto_csrf: bool) -> httpx.AsyncCl
 
         async def add_csrf(request: httpx.Request) -> None:
             staff = "freya_staff=" in request.headers.get("cookie", "")
-            token = http.cookies.get("freya_staff_csrf" if staff else "freya_csrf")
+            token = cookie(http, "freya_staff_csrf" if staff else "freya_csrf")
             if token and request.method not in ("GET", "HEAD", "OPTIONS"):
                 request.headers["X-CSRF-Token"] = token
 
         http.event_hooks["request"].append(add_csrf)
+    use_front_door(http, db_session)  # staff routes are asked for at their private addresses
     return http
 
 

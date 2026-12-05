@@ -1,6 +1,6 @@
 """Every /admin endpoint, found from the OpenAPI schema so that none can be forgotten.
 
-For each one: not logged in (401), a customer or seller (403), support (200 on what it may read,
+For each one: not logged in (404, like any unknown address), a customer or seller (404), support (200 on what it may read,
 403 on everything else), an admin (success, in test_every_endpoint_works_for_an_admin), and bad
 input (422). Every change an admin makes leaves an audit row.
 
@@ -84,7 +84,8 @@ def test_the_list_is_complete() -> None:
 @pytest.mark.parametrize(("method", "path"), OPS)
 async def test_guests(db_client: httpx.AsyncClient, method: str, path: str) -> None:
     r = await db_client.request(method, filled(path), json={}, headers=idempotency())
-    assert r.status_code == 401, f"{method} {path}: {r.status_code} {r.text}"
+    assert r.status_code == 404, f"{method} {path}: {r.status_code} {r.text}"
+    assert r.json()["error"]["message"] == "Not Found"
 
 
 @pytest.mark.parametrize("role", [Role.CUSTOMER, Role.SELLER_OWNER, Role.PHARMACIST])
@@ -98,7 +99,7 @@ async def test_other_people_are_refused(
         r = await http.request(method, filled(path), json={}, headers=idempotency())
         wanted = 200 if role is Role.PHARMACIST and (method, path) in ANY_STAFF else 403
         if role is not Role.PHARMACIST:
-            wanted = 401  # a customer login is nothing to the staff area
+            wanted = 404  # a customer login is nothing to the staff area
         assert r.status_code == wanted, f"{role} {method} {path}: {r.status_code} {r.text}"
 
 
@@ -498,7 +499,9 @@ async def test_every_endpoint_works_for_an_admin(
     assert "order,placed_at" in await call("GET", "/reports/orders.csv")
     assert "created_at,shop" in await call("GET", "/reports/ledger.csv")
 
-    # the team, sessions and step-up are walked in tests/test_staff_team.py
-    team = {(m, p) for m, p in OPS if p.startswith((f"{A}/team", f"{A}/settings"))} | OWN
+    # the team, sessions and step-up are walked in tests/test_staff_team.py, Access and security
+    # in tests/test_admin_access.py
+    elsewhere = (f"{A}/team", f"{A}/settings", f"{A}/access")
+    team = {(m, p) for m, p in OPS if p.startswith(elsewhere)} | OWN
     missing = set(OPS) - call.reached - team
     assert not missing, f"not exercised: {sorted(missing)}"

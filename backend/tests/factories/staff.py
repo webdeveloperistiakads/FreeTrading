@@ -12,7 +12,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import clock, totp
 from app.core.security import (
     STAFF_COOKIE,
-    STAFF_COOKIE_PATHS,
     STAFF_CSRF_COOKIE,
     new_csrf_token,
 )
@@ -22,6 +21,7 @@ from app.modules.admin.staff_dependencies import build_staff_auth_service
 from app.modules.admin.staff_service import staff_roles_of
 from app.modules.users.models import User
 from tests.factories import DEFAULT_PASSWORD
+from tests.factories.front_door import cookie
 
 HOST = "test.local"  # how the cookie jar names the test server "http://test"
 
@@ -40,13 +40,14 @@ async def enrol(session: AsyncSession, user: User) -> str:
 
 
 def use_csrf(http: httpx.AsyncClient) -> None:
-    http.headers["X-CSRF-Token"] = str(http.cookies.get(STAFF_CSRF_COOKIE))
+    http.headers["X-CSRF-Token"] = str(cookie(http, STAFF_CSRF_COOKIE))
 
 
 def put_cookie(http: httpx.AsyncClient, token: str) -> None:
-    for path in STAFF_COOKIE_PATHS:
-        http.cookies.set(STAFF_COOKIE, token, domain=HOST, path=path)
-    if STAFF_CSRF_COOKIE not in [c.name for c in http.cookies.jar]:
+    """A session put straight into the jar. At path "/", so that it goes to whatever private
+    address a test asks; the paths a browser is given are tested in test_staff_sign_in.py."""
+    http.cookies.set(STAFF_COOKIE, token, domain=HOST, path="/")
+    if cookie(http, STAFF_CSRF_COOKIE) is None:
         http.cookies.set(STAFF_CSRF_COOKIE, new_csrf_token(), domain=HOST, path="/")
     use_csrf(http)
 

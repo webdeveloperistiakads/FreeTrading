@@ -4,6 +4,7 @@ Phase: 1
 """
 
 import asyncio
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 
@@ -14,6 +15,7 @@ from fastapi.responses import JSONResponse
 from redis.asyncio import Redis
 from sqlalchemy import text
 
+from app.api.admin_gate import AdminGateMiddleware
 from app.api.deps import undeclared_admin_routes
 from app.api.monitoring import router as monitoring_router
 from app.api.v1.router import api_router
@@ -26,6 +28,7 @@ from app.core.logging import RequestIdMiddleware, configure_logging, configure_s
 from app.core.monitoring import VERSION
 from app.core.redis import close_redis
 from app.event_handlers import register_all
+from app.modules.admin.staff_dependencies import build_access_service
 
 
 async def _check_database() -> str:
@@ -57,11 +60,23 @@ async def _check_http(url: str) -> str:
         return "down"
 
 
+async def _check_admin_address() -> None:
+    """Gives a fresh install its private address, and says loudly if it is a guessable one."""
+    try:
+        async with database.SessionLocal() as session:
+            await build_access_service(session).check_at_start()
+            await session.commit()
+    except Exception:
+        # no database yet: the shop starts all the same, and the gate tries again at each call
+        logging.getLogger("freya.admin_access").warning("the admin address could not be checked")
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     def gauges() -> dict[str, float]:
         return metrics.pool_gauges(database.engine.pool)
 
+    await _check_admin_address()
     writer = asyncio.create_task(metrics.flush_forever(gauges))
     yield
     writer.cancel()
@@ -96,6 +111,8 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     app.add_middleware(RequestIdMiddleware)
+    # Added last = runs first: nothing, not even a log line, sees a request before the gate.
+    app.add_middleware(AdminGateMiddleware)
     register_exception_handlers(app)
     register_all()
     app.include_router(api_router, prefix="/api/v1", responses=ERROR_RESPONSES)

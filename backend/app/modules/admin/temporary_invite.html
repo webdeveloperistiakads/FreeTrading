@@ -20,9 +20,9 @@
   const token = new URLSearchParams(location.hash.slice(1)).get("token") || "";
   const $ = (id) => document.getElementById(id);
   const say = (text) => { $("state").textContent = text; };
-  const csrf = () => (document.cookie.match(/(?:^|; )freya_csrf=([^;]+)/) || [])[1] || "";
+  const csrf = () => (document.cookie.match(/(?:^|; )freya_(?:staff_)?csrf=([^;]+)/) || [])[1] || "";
   async function call(path, options) {
-    const answer = await fetch("/api/v1/staff/invite/" + path, options);
+    const answer = await fetch(path, options);
     const body = await answer.json();
     if (!answer.ok) throw new Error(body.error ? body.error.message : "Failed");
     return body;

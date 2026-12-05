@@ -1,4 +1,5 @@
-"""Every route is either on the short public list below or refuses a visitor with 401.
+"""Every route is either on the short public list below or refuses a visitor: 401, or for the
+admin's routes the 404 of any unknown address.
 
 A new route fails this test until it has an auth dependency, or until somebody adds it to PUBLIC
 on purpose.
@@ -169,11 +170,20 @@ async def wrong_answers(
     return wrong
 
 
-async def test_a_visitor_gets_401(db_client: httpx.AsyncClient) -> None:
-    assert await wrong_answers(db_client, 401, PRIVATE) == []
-
-
+# behind the admin gate: a stranger is not even told they exist
+HIDDEN = (f"{V}/admin/", f"{V}/pharmacy/")
 STAFF_ONLY = (f"{V}/admin/", f"{V}/pharmacy/", "/health/deep", "/metrics")
+MONITORING = ("/health/deep", "/metrics")
+
+
+async def test_a_visitor_gets_401(db_client: httpx.AsyncClient) -> None:
+    paths = [(m, p) for m, p in PRIVATE if not p.startswith(HIDDEN)]
+    assert await wrong_answers(db_client, 401, paths) == []
+
+
+async def test_a_visitor_finds_nothing_at_the_admin_routes(db_client: httpx.AsyncClient) -> None:
+    paths = [(m, p) for m, p in PRIVATE if p.startswith(HIDDEN)]
+    assert await wrong_answers(db_client, 404, paths) == []
 
 
 async def test_a_customer_gets_403_in_the_seller_areas(customer_user: LoggedIn) -> None:
@@ -188,10 +198,15 @@ async def test_a_customer_gets_403_in_the_seller_areas(customer_user: LoggedIn) 
 
 
 async def test_a_customer_login_is_nothing_to_the_staff_area(customer_user: LoggedIn) -> None:
-    paths = [(m, p) for m, p in PRIVATE if p.startswith(STAFF_ONLY)]
-    assert await wrong_answers(customer_user.client, 401, paths) == []
+    await nothing_for(customer_user.client)
 
 
 async def test_a_shop_owner_is_no_member_of_staff(seller_user: LoggedIn) -> None:
-    paths = [(m, p) for m, p in PRIVATE if p.startswith(STAFF_ONLY)]
-    assert await wrong_answers(seller_user.client, 401, paths) == []
+    await nothing_for(seller_user.client)
+
+
+async def nothing_for(http: httpx.AsyncClient) -> None:
+    hidden = [(m, p) for m, p in PRIVATE if p.startswith(HIDDEN)]
+    assert await wrong_answers(http, 404, hidden) == []
+    monitoring = [(m, p) for m, p in PRIVATE if p.startswith(MONITORING)]
+    assert await wrong_answers(http, 401, monitoring) == []

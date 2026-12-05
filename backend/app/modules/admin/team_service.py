@@ -33,6 +33,7 @@ from app.core.staff_permissions import (
 )
 from app.integrations.email import get_email_provider
 from app.integrations.sms import get_sms_provider
+from app.modules.admin.access_service import AccessService, site_base
 from app.modules.admin.exceptions import (
     EmailNotConfigured,
     MemberNotFound,
@@ -80,7 +81,9 @@ class TeamService:
         users: UsersService,
         auth: AuthService,
         sign_in: StaffAuthService,
+        access: AccessService,
     ) -> None:
+        self.access = access
         self.repo = repo
         self.audit = audit
         self.users = users
@@ -294,11 +297,14 @@ class TeamService:
                 expires_at=now + INVITE_FOR,
             )
         )
-        # after the #: the browser never sends it to a server, so it is in no access log
+        # at the private address. The token comes after the #: the browser never sends it to a
+        # server, so it is in no access log. (The real page is not designed yet; development
+        # has the temporary one.)
+        private = (await self.access.row()).admin_path
         link = (
-            f"{settings.API_BASE_URL}/api/v1/staff/invite/page#token={token}"
+            f"{site_base()}/{private}/gate/staff/invite/page#token={token}"
             if development
-            else settings.site_link(f"/staff-invite#token={token}")
+            else f"{site_base()}/{private}#invite={token}"
         )
         text = (
             f"Hello {user.name},\n\nYou have been invited to the Freya Trading staff area. "

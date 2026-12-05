@@ -9,15 +9,23 @@ import uuid
 from datetime import date
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 
 from app.api.deps import Access, AnyStaff, StaffNow, may
 from app.core.pagination import CursorPage
+from app.core.security import (
+    STAFF_COOKIE,
+    STAFF_CSRF_COOKIE,
+    set_staff_cookie,
+    set_staff_csrf_cookie,
+    staff_cookie_paths,
+)
 from app.core.staff_permissions import StaffRole, navigation
 from app.modules.admin.dependencies import get_admin_service, get_audit_reader, get_reports_service
 from app.modules.admin.reports_service import ReportsService
 from app.modules.admin.schemas import AuditLogOut, NavItemOut, ReportSummary, Staff, StaffMeOut
 from app.modules.admin.service import AdminService
+from app.modules.admin.staff_dependencies import AccessControl
 
 router = APIRouter()
 
@@ -35,9 +43,26 @@ async def ping(staff: Annotated[Staff, may("health")]) -> dict[str, str]:
 
 
 @router.get("/me", response_model=StaffMeOut, summary="Me as staff: role, permissions, navigation")
-async def me(staff: AnyStaff, now: StaffNow, access: Access) -> StaffMeOut:
+async def me(
+    request: Request,
+    response: Response,
+    staff: AnyStaff,
+    now: StaffNow,
+    access: Access,
+    control: AccessControl,
+) -> StaffMeOut:
     assert access is not None  # noqa: S101  (AnyStaff has refused everybody else)
     user = now.user
+    # Write the cookies again at the addresses of today: after the link was changed, the new
+    # sign-in page calls this and the session carries on there without signing in again.
+    paths = staff_cookie_paths(request)
+    token = request.cookies.get(STAFF_COOKIE)
+    if token:
+        set_staff_cookie(response, token, paths)
+    csrf = request.cookies.get(STAFF_CSRF_COOKIE)
+    if csrf:
+        set_staff_csrf_cookie(response, csrf, paths)
+    row = await control.row()
     return StaffMeOut(
         id=user.id,
         name=user.name,
@@ -51,6 +76,7 @@ async def me(staff: AnyStaff, now: StaffNow, access: Access) -> StaffMeOut:
             NavItemOut(group=group, id=item, label=label)
             for group, item, label in navigation(access.permissions)
         ],
+        link_changed_at=row.changed_at if control.notice_for(row, now.session) else None,
     )
 
 

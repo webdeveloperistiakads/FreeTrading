@@ -10,8 +10,9 @@ Cookies (all SameSite=Lax):
   freya_access   httpOnly, path /, 15 minutes, a signed JWT.
   freya_refresh  httpOnly, path /api/v1/auth, 30 days (or until the browser closes), opaque.
   freya_csrf     readable by JavaScript, path /. The site copies it into the X-CSRF-Token header.
-  freya_staff    staff only: httpOnly, SameSite=Strict, only the staff addresses, opaque (the
-                 session is kept in the database).
+  freya_staff    staff only: httpOnly, SameSite=Strict, host only, only the two private admin
+                 addresses (never a shop page), opaque (the session is kept in the database).
+  freya_staff_csrf  the same two addresses, SameSite=Strict, readable by the staff pages.
 """
 
 import asyncio
@@ -27,7 +28,7 @@ from typing import Any, Literal
 import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
-from fastapi import Response
+from fastapi import Request, Response
 
 from app.core.config import get_settings
 
@@ -36,18 +37,10 @@ REFRESH_COOKIE = "freya_refresh"
 CSRF_COOKIE = "freya_csrf"
 REFRESH_COOKIE_PATH = "/api/v1/auth"
 CSRF_HEADER = "X-CSRF-Token"
-# The staff session cookie goes only to the addresses staff work with.
+# The staff cookies go only to the private admin addresses (app/api/admin_gate.py).
 STAFF_COOKIE = "freya_staff"
 # Their own, so that a customer login ending in the same browser leaves the staff session whole.
 STAFF_CSRF_COOKIE = "freya_staff_csrf"
-STAFF_COOKIE_PATHS = (
-    "/api/v1/admin",
-    "/api/v1/pharmacy",
-    "/api/v1/staff",
-    "/api/v1/uploads",
-    "/health",
-    "/metrics",
-)
 
 TokenType = Literal["access", "signup"]
 _ALGORITHM = "HS256"
@@ -225,29 +218,42 @@ def set_csrf_cookie(response: Response, csrf_token: str, *, remember_me: bool = 
     _set_cookie(response, CSRF_COOKIE, csrf_token, path="/", http_only=False, max_age=persistent)
 
 
-def set_staff_cookie(response: Response, token: str) -> None:
-    """httpOnly and SameSite=Strict; ends with the browser, and on the server much sooner."""
-    for path in STAFF_COOKIE_PATHS:
+def staff_cookie_paths(request: Request) -> tuple[str, str]:
+    """Where this browser keeps the staff cookies: (the private page address, the private API
+    address). Put there by the admin gate, without which no staff route is reached."""
+    paths: tuple[str, str] = request.state.admin_cookie_paths
+    return paths
+
+
+def _set_staff(
+    response: Response, key: str, value: str, paths: tuple[str, str], *, http_only: bool
+) -> None:
+    """Host only (never COOKIE_DOMAIN), SameSite=Strict; ends with the browser, and on the
+    server much sooner."""
+    for path in paths:
         response.set_cookie(
-            STAFF_COOKIE,
-            token,
+            key,
+            value,
             path=path,
-            domain=_cookie_domain(),
             secure=get_settings().COOKIE_SECURE,
-            httponly=True,
+            httponly=http_only,
             samesite="strict",
         )
 
 
-def set_staff_csrf_cookie(response: Response, token: str) -> None:
+def set_staff_cookie(response: Response, token: str, paths: tuple[str, str]) -> None:
+    _set_staff(response, STAFF_COOKIE, token, paths, http_only=True)
+
+
+def set_staff_csrf_cookie(response: Response, token: str, paths: tuple[str, str]) -> None:
     """Readable by the page, which sends it back in the X-CSRF-Token header."""
-    _set_cookie(response, STAFF_CSRF_COOKIE, token, path="/", http_only=False, max_age=None)
+    _set_staff(response, STAFF_CSRF_COOKIE, token, paths, http_only=False)
 
 
-def clear_staff_cookie(response: Response) -> None:
-    response.delete_cookie(STAFF_CSRF_COOKIE, path="/", domain=_cookie_domain())
-    for path in STAFF_COOKIE_PATHS:
-        response.delete_cookie(STAFF_COOKIE, path=path, domain=_cookie_domain())
+def clear_staff_cookie(response: Response, paths: tuple[str, str]) -> None:
+    for path in paths:
+        response.delete_cookie(STAFF_COOKIE, path=path)
+        response.delete_cookie(STAFF_CSRF_COOKIE, path=path)
 
 
 def clear_auth_cookies(response: Response) -> None:

@@ -142,7 +142,7 @@ async def test_only_the_owner_changes_other_staff(
         f"{A}/users/{support.user.id}/roles", json={"roles": ["finance"]}
     )
     assert r.status_code == 200, r.text
-    assert (await support.client.get(f"{A}/me")).status_code == 401  # signed out: new rights
+    assert (await support.client.get(f"{A}/me")).status_code == 404  # signed out: new rights
     await sign_in_as(db_session, support.client, support.user)
     me = (await support.client.get(f"{A}/me")).json()
     assert me["role"] == "finance" and set(me["permissions"]) == {"payouts", "cod", "reports"}
@@ -150,7 +150,7 @@ async def test_only_the_owner_changes_other_staff(
         f"{A}/users/{support.user.id}/roles", json={"roles": ["customer"]}
     )
     assert r.status_code == 200, r.text
-    assert (await support.client.get(f"{A}/me")).status_code == 401
+    assert (await support.client.get(f"{A}/me")).status_code == 404
     assert (
         await count(
             db_session,
@@ -284,7 +284,7 @@ async def test_disabled_staff_may_do_nothing(
         text("UPDATE staff_members SET status = 'disabled' WHERE user_id = :u"), {"u": co.user.id}
     )
     for url in (f"{A}/me", f"{A}/orders", "/health/deep"):
-        assert (await co.client.get(url)).status_code == 401, url  # on the very next request
+        assert (await co.client.get(url)).status_code == 404, url  # on the very next request
 
 
 # ------------------------------------------------------------------ GET /admin/me
@@ -316,8 +316,8 @@ async def test_me_for_the_owner_and_for_nobody(
     me = (await admin_user.client.get(f"{A}/me")).json()
     assert me["owner"] and me["role"] == "owner" and len(me["nav"]) == 30
     assert set(me["permissions"].values()) == {Level.APPROVE.word}
-    assert (await customer_user.client.get(f"{A}/me")).status_code == 401  # not a staff session
-    assert (await client.get(f"{A}/me")).status_code == 401
+    assert (await customer_user.client.get(f"{A}/me")).status_code == 404  # not a staff session
+    assert (await client.get(f"{A}/me")).status_code == 404
 
 
 # ------------------------------------------------------------------ the audit log

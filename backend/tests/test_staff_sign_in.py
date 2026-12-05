@@ -19,6 +19,7 @@ from app.main import app
 from app.modules.admin import staff_auth_service
 from app.modules.admin.staff_dependencies import build_staff_auth_service
 from tests.factories import DEFAULT_PASSWORD, create_user, csrf_headers
+from tests.factories.front_door import cookie, go_live, names
 from tests.factories.staff import put_cookie, staff_sign_in
 from tests.factories.staff_flow import (
     REASON,
@@ -47,15 +48,15 @@ async def test_password_then_code(new_client: Any, db_session: AsyncSession, at:
     http: httpx.AsyncClient = new_client()
     r = await password_step(http, who.email)
     assert r.json() == {"next": "code"}
-    half = http.cookies.get("freya_staff", domain="test.local", path="/api/v1/admin")
-    assert outcome(await http.get(f"{A}/me")) == (401, "not_logged_in")  # half way is nowhere
+    half = cookie(http, "freya_staff")
+    assert outcome(await http.get(f"{A}/me")) == (404, "not_found")  # half way is nowhere
     assert outcome(await http.post(f"{S}/auth/code", json={"code": wrong_code(who.secret)})) == (
         401,
         "wrong_code",
     )
     r = await http.post(f"{S}/auth/code", json={"code": code(who.secret)})
     assert r.status_code == 200 and r.json() == {"signed_in": True, "recovery_codes": None}
-    full = http.cookies.get("freya_staff", domain="test.local", path="/api/v1/admin")
+    full = cookie(http, "freya_staff")
     assert full and full != half  # a new session at every step
     assert (await http.get(f"{A}/me")).json()["two_factor"] is True
     stored = await scalar(
@@ -79,9 +80,10 @@ async def test_the_cookie_stays_in_the_staff_addresses(
     r = await password_step(db_client, who.email)
     cookies = [c.lower() for c in r.headers.get_list("set-cookie") if c.startswith("freya_staff=")]
     paths = {c.split("path=")[1].split(";")[0] for c in cookies}
-    assert "/api/v1/admin" in paths and "/" not in paths and "/api/v1" not in paths
-    for cookie in cookies:
-        assert "httponly" in cookie and "samesite=strict" in cookie and "secure" in cookie
+    row = await names(db_session)
+    assert paths == {f"/{row.admin_path}", f"/{row.api_prefix}"}  # never a shop page
+    for line in cookies:
+        assert "httponly" in line and "samesite=strict" in line and "secure" in line
     assert "token" not in r.text
 
 
@@ -115,7 +117,7 @@ async def test_staff_without_the_app_may_only_set_it_up(
     http: httpx.AsyncClient = new_client()
     assert (await password_step(http, who.email)).json() == {"next": "enrol"}
     for url in (f"{A}/me", f"{A}/orders", f"{A}/sessions", "/health/deep"):
-        assert outcome(await http.get(url)) == (403, "two_factor_setup_required"), url
+        assert outcome(await http.get(url)) == (404, "not_found"), url
     assert outcome(await http.post(f"{S}/auth/code", json={"code": "123456"})) == (
         401,
         "not_logged_in",
@@ -297,7 +299,7 @@ async def test_the_fixed_development_code_never_opens_a_staff_account(
 ) -> None:
     who = await person(db_session)
     monkeypatch.setattr(get_settings(), "DEV_FIXED_OTP", "123456")
-    monkeypatch.setattr(get_settings(), "ENV", env)
+    await go_live(db_session, monkeypatch, env)
     FakeSmsProvider.outbox.clear()
     http: httpx.AsyncClient = new_client()
     for purpose in ("login", "reset_password"):
@@ -349,14 +351,14 @@ async def test_an_idle_session_ends_and_a_busy_one_ends_after_twelve_hours(
     at.advance(minutes=29)
     assert (await idle.get(f"{A}/me")).status_code == 200  # use keeps it alive
     at.advance(minutes=31)
-    assert outcome(await idle.get(f"{A}/me")) == (401, "not_logged_in")
+    assert outcome(await idle.get(f"{A}/me")) == (404, "not_found")
 
     busy = await sign_in(new_client, who, at)
     for _ in range(28):  # 11 hours 40 of work, every 25 minutes
         at.advance(minutes=25)
         assert (await busy.get(f"{A}/me")).status_code == 200
     at.advance(minutes=25)
-    assert outcome(await busy.get(f"{A}/me")) == (401, "not_logged_in")
+    assert outcome(await busy.get(f"{A}/me")) == (404, "not_found")
 
 
 async def test_a_sixth_session_ends_the_oldest(
@@ -369,7 +371,7 @@ async def test_a_sixth_session_ends_the_oldest(
     assert (await clients[0].get(f"{A}/me")).status_code == 200
     clients.append(await sign_in(new_client, who, at))
     answers = [(await c.get(f"{A}/me")).status_code for c in clients]
-    assert answers == [401, 200, 200, 200, 200, 200]
+    assert answers == [404, 200, 200, 200, 200, 200]
 
 
 async def test_sessions_are_listed_and_ended(
@@ -397,13 +399,13 @@ async def test_sessions_are_listed_and_ended(
 
     second = next(r["id"] for r in (await one.get(f"{A}/sessions")).json() if not r["current"])
     assert (await one.post(f"{A}/sessions/{second}/end")).status_code == 200
-    assert (await two.get(f"{A}/me")).status_code == 401  # at once
+    assert (await two.get(f"{A}/me")).status_code == 404  # at once
     assert (await owner.post(f"{A}/sessions/{theirs}/end")).status_code == 200
-    assert (await third.get(f"{A}/me")).status_code == 401
+    assert (await third.get(f"{A}/me")).status_code == 404
     assert (await one.post(f"{A}/sessions/end-all", json={})).json() == {"ended": 1}
-    assert (await one.get(f"{A}/me")).status_code == 401
+    assert (await one.get(f"{A}/me")).status_code == 404
     assert (await owner.post(f"{A}/sessions/end-all", json={"everyone": True})).json()["ended"] == 1
-    assert (await owner.get(f"{A}/me")).status_code == 401
+    assert (await owner.get(f"{A}/me")).status_code == 404
 
 
 async def test_signing_out_ends_the_session(
@@ -411,12 +413,12 @@ async def test_signing_out_ends_the_session(
 ) -> None:
     who = await person(db_session)
     http = await sign_in(new_client, who, at)
-    kept = http.cookies.get("freya_staff", domain="test.local", path="/api/v1/admin")
+    kept = cookie(http, "freya_staff")
     assert (await http.post(f"{S}/auth/sign-out")).status_code == 200
     assert (await http.post(f"{S}/auth/sign-out")).status_code in (200, 403)  # safe twice
     stolen: httpx.AsyncClient = new_client()
     put_cookie(stolen, str(kept))
-    assert (await stolen.get(f"{A}/me")).status_code == 401
+    assert (await stolen.get(f"{A}/me")).status_code == 404
     actions = await scalar(
         db_session,
         "SELECT string_agg(action, ',' ORDER BY action) FROM audit_logs "
@@ -455,7 +457,7 @@ async def test_only_the_owner_sets_the_session_limits(
     assert (await owner.put(url, json=good)).json() == {"idle_minutes": 10, "absolute_hours": 1}
     short = await sign_in(new_client, co, at)
     at.advance(minutes=11)
-    assert (await short.get(f"{A}/me")).status_code == 401
+    assert (await short.get(f"{A}/me")).status_code == 404
     assert (await second.get(f"{A}/me")).status_code == 200  # signed in before: as before
 
 
@@ -490,6 +492,11 @@ def test_the_dangerous_actions_ask_for_a_fresh_code() -> None:
         ("POST", f"{A}/payouts/run"),
         ("POST", f"{A}/sellers/{{seller_id}}/suspend"),
         ("POST", f"{A}/sellers/{{seller_id}}/reactivate"),
+        ("POST", f"{A}/access/change-path"),
+        ("PUT", f"{A}/access/allow-list"),
+        ("POST", f"{A}/access/allow-list/entries"),
+        ("POST", f"{A}/access/allow-list/entries/{{entry_id}}/remove"),
+        ("PUT", f"{A}/access/session-limits"),
     }
 
 
@@ -501,7 +508,7 @@ async def test_without_a_fresh_code_every_one_of_them_waits(
     await staff_sign_in(db_session, http, boss.user, stepped_up=False)
     for method, path in sorted(dangerous()):
         url = path
-        for name in ("staff_id", "user_id", "seller_id"):
+        for name in ("staff_id", "user_id", "seller_id", "entry_id"):
             url = url.replace(f"{{{name}}}", str(uuid.uuid4()))
         r = await http.request(method, url, json={})
         assert outcome(r) == (403, "step_up_required"), f"{method} {path}: {r.text}"
@@ -517,14 +524,14 @@ async def test_a_step_up_lasts_ten_minutes_and_changes_the_token(
     at.advance(seconds=31)
     bad = await http.post(f"{A}/step-up", json={"code": wrong_code(boss.secret)})
     assert outcome(bad) == (401, "wrong_code")
-    before = http.cookies.get("freya_staff", domain="test.local", path="/api/v1/admin")
+    before = cookie(http, "freya_staff")
     r = await http.post(f"{A}/step-up", json={"code": code(boss.secret)})
     assert r.status_code == 200 and r.json()["valid_until"]
-    after = http.cookies.get("freya_staff", domain="test.local", path="/api/v1/admin")
+    after = cookie(http, "freya_staff")
     assert before != after
     old: httpx.AsyncClient = new_client()
     put_cookie(old, str(before))
-    assert (await old.get(f"{A}/me")).status_code == 401
+    assert (await old.get(f"{A}/me")).status_code == 404
     again = await http.post(f"{A}/step-up", json={"code": code(boss.secret)})
     assert outcome(again) == (401, "wrong_code")  # that code is used up
     assert outcome(await http.post(run))[1] != "step_up_required"
@@ -544,4 +551,4 @@ async def test_guessing_the_step_up_code_ends_the_session(
         assert outcome(r) == (401, "wrong_code")
     r = await http.post(f"{A}/step-up", json={"code": wrong_code(who.secret)})
     assert outcome(r) == FAILED
-    assert (await http.get(f"{A}/me")).status_code == 401
+    assert (await http.get(f"{A}/me")).status_code == 404

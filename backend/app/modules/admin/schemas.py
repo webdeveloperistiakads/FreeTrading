@@ -58,6 +58,8 @@ class StaffMeOut(BaseModel):
     must_set_up_2fa: bool
     permissions: dict[str, str]
     nav: list[NavItemOut]
+    # somebody else changed the private link since this session began: show a notice
+    link_changed_at: datetime | None = None
 
 
 class AuditLogOut(BaseModel):

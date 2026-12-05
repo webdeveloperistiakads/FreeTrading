@@ -4,6 +4,7 @@ answered carefully (staff_auth_service.py).
 Phase: admin 2
 """
 
+import secrets
 from pathlib import Path
 from typing import Annotated
 
@@ -20,6 +21,7 @@ from app.core.security import (
     new_csrf_token,
     set_staff_cookie,
     set_staff_csrf_cookie,
+    staff_cookie_paths,
 )
 from app.modules.admin.staff_dependencies import Caller, StaffSignIn
 from app.modules.admin.staff_schemas import (
@@ -40,9 +42,11 @@ _PAGE = Path(__file__).parent / "temporary_invite.html"
 
 
 def give_cookie(request: Request, response: Response, token: str) -> None:
-    set_staff_cookie(response, token)
-    if STAFF_CSRF_COOKIE not in request.cookies:
-        set_staff_csrf_cookie(response, new_csrf_token())
+    paths = staff_cookie_paths(request)
+    set_staff_cookie(response, token, paths)
+    # always written again: the one the browser has may be on one of the two addresses only
+    csrf = request.cookies.get(STAFF_CSRF_COOKIE) or new_csrf_token()
+    set_staff_csrf_cookie(response, csrf, paths)
 
 
 @router.post("/auth/sign-in", response_model=SignInOut, summary="Step 1: email or phone, password")
@@ -100,7 +104,7 @@ async def sign_out(
     request: Request, response: Response, service: StaffSignIn, client: Caller
 ) -> Ok:
     await service.sign_out(request.cookies.get(STAFF_COOKIE), client)
-    clear_staff_cookie(response)
+    clear_staff_cookie(response, staff_cookie_paths(request))
     return Ok()
 
 
@@ -136,7 +140,14 @@ async def invite_accept(
     response_class=HTMLResponse,
     summary="TEMPORARY plain page to try an invite (development only)",
 )
-async def invite_page() -> HTMLResponse:
+async def invite_page(request: Request) -> HTMLResponse:
     if get_settings().ENV != "development":
         raise AppError("not_found", "Not Found", 404)
-    return HTMLResponse(_PAGE.read_text(encoding="utf-8"), headers={"Cache-Control": "no-store"})
+    nonce = secrets.token_urlsafe(16)
+    # the gate puts this policy on the answer instead of the one for JSON
+    request.state.admin_csp = (
+        f"default-src 'none'; script-src 'nonce-{nonce}'; connect-src 'self'; img-src data:; "
+        "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    )
+    page = _PAGE.read_text(encoding="utf-8").replace("<script>", f'<script nonce="{nonce}">')
+    return HTMLResponse(page, headers={"Cache-Control": "no-store"})

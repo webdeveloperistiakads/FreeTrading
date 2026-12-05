@@ -8,7 +8,8 @@ Phase: 2
   may(key, level)     a member of staff with that permission (admin routes), or 403
 
 Staff are known by their own session (the freya_staff cookie, staff_auth_service.py) and by nothing
-else: a customer login of any kind gets 401 on an admin route.
+else, and only behind the admin gate (admin_gate.py): without such a session an admin address
+answers like any unknown one.
 """
 
 from collections.abc import Awaitable, Callable
@@ -113,7 +114,11 @@ class StaffContext:
 
 
 async def get_staff_session(request: Request, sign_in: StaffSignIn) -> StaffContext:
-    """Whoever holds a live staff session, of any kind. Looked up on every request."""
+    """Whoever holds a live staff session, of any kind. Looked up on every request. Only for a
+    request that came through the admin gate: anywhere else the staff cookie means nothing, so
+    that no address reaches a staff route around the private address and the allow-list."""
+    if getattr(request.state, "admin_cookie_paths", None) is None:
+        raise NotLoggedIn
     row, user = await sign_in.resolve(request.cookies.get(STAFF_COOKIE))
     request.state.user_id = str(user.id)
     request_actor.set(
