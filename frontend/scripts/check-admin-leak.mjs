@@ -1,7 +1,9 @@
 /**
  * Fails if the staff panel's private address can be read anywhere public: in the built website
  * (browser files, server files, manifests, source maps), in public/ or in public answers of the
- * running site and API. The address is asked from the backend and never printed.
+ * running site and API, including a stranger's "not found" page after somebody else asked under the
+ * private address and the site's minute-long caches ran out (so it takes a few minutes). The
+ * address is asked from the backend and never printed.
  *
  *   SITE=http://localhost:3000 API=http://localhost:8010 ADMIN_GATE_KEY=... \
  *     node scripts/check-admin-leak.mjs .next
@@ -46,6 +48,23 @@ pages.push(...["/openapi.json", "/api/v1/site-info", "/api/v1/home", "/api/v1/no
 for (const url of pages) {
   const res = await fetch(url, { redirect: "manual" });
   look(url, `${JSON.stringify([...res.headers])}\n${await res.text()}`);
+}
+
+// a cached page must never carry one visitor's address to the next: ask under the private address
+// when the caches have run out, then look at what strangers get
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const stranger = () => `/s${Math.random().toString(36).slice(2, 10)}`;
+const inside = [`/${names.path}/orders`, `/${names.path}/a/b/c`, `/${names.api}/admin/me`];
+for (const path of inside) {
+  await fetch(`${site}${stranger()}/${stranger().slice(1)}`);
+  await wait(66_000);
+  await fetch(site + path, { redirect: "manual" });
+  await wait(4_000);
+  for (const other of [`${stranger()}/orders`, `${stranger()}/a/b/c`, stranger(), `${stranger()}/admin/me`]) {
+    const res = await fetch(site + other, { redirect: "manual" });
+    look(`${other} after somebody asked under the private address`, `${JSON.stringify([...res.headers])}
+${await res.text()}`);
+  }
 }
 
 console.log(`looked at ${files} files and ${pages.length} public answers; source maps for the browser: ${maps.length}`);
