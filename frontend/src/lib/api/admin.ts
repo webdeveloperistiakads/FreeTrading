@@ -3,6 +3,7 @@
  * message. Support accounts may read orders, users and refunds; the server refuses everything else.
  */
 import type { components } from "./schema";
+import { adminCall } from "@/config/admin";
 import { api, API_URL, ApiError } from "./client";
 import { send } from "./cart";
 import { done } from "./seller";
@@ -150,7 +151,8 @@ export async function downloadCsv(name: "orders" | "ledger", from?: string, to?:
   const query = new URLSearchParams();
   if (from) query.set("from", from);
   if (to) query.set("to", to);
-  const res = await fetch(`${API_URL}/api/v1/admin/reports/${name}.csv?${query}`, { credentials: "include" });
+  const written = `${API_URL}/api/v1/admin/reports/${name}.csv?${query}`;
+  const res = await fetch(adminCall(written) ?? written, { credentials: "include" });
   if (!res.ok) throw new ApiError("export_failed", "The export could not be made. Please try again.", res.status);
   const url = URL.createObjectURL(await res.blob());
   const a = document.createElement("a");

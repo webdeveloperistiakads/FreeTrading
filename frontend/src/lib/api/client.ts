@@ -3,7 +3,8 @@
  * run `npm run api:types` with the backend running on http://localhost:8010 to refresh schema.d.ts.
  * Cookies are sent with every call (credentials: "include"); tokens never touch localStorage.
  *
- * Two jobs besides making calls:
+ * Three jobs besides making calls:
+ *  - on a staff page, sends the staff calls through this website to their private addresses;
  *  - copies the freya_csrf cookie into the X-CSRF-Token header on every call that changes data;
  *  - when the 15 minute login ran out, refreshes it once (all calls wait for the same refresh) and
  *    repeats the call, so the shopper never notices. The server says "token_expired", or, when the
@@ -11,6 +12,7 @@
  *    (which lives as long as the session) is still there.
  */
 import createClient, { type Middleware } from "openapi-fetch";
+import { adminCall } from "@/config/admin";
 import type { paths } from "./schema";
 import { createServerFetch } from "./server-fetch";
 
@@ -70,27 +72,39 @@ export function refreshSession(): Promise<boolean> {
   return refreshing;
 }
 
-const copies = new Map<string, Request>();
+/** What was sent, kept in case it has to be sent again, and the address it was written as. */
+const copies = new Map<string, { copy: Request; url: string }>();
+
+/** The same call to another address. */
+async function readdressed(request: Request, url: string): Promise<Request> {
+  const body = SAFE_METHODS.has(request.method) ? undefined : await request.arrayBuffer();
+  return new Request(url, { method: request.method, headers: request.headers, body, credentials: "include", signal: request.signal });
+}
 
 const sessionMiddleware: Middleware = {
-  onRequest({ request, id }) {
+  async onRequest({ request, id }) {
+    const url = request.url;
     if (!SAFE_METHODS.has(request.method)) {
-      const token = csrfToken(request.url);
+      const token = csrfToken(url);
       if (token) request.headers.set("X-CSRF-Token", token);
     }
-    copies.set(id, request.clone());
-    return request;
+    const hidden = adminCall(url);
+    const sent = hidden ? await readdressed(request, hidden) : request;
+    copies.set(id, { copy: sent.clone(), url });
+    return sent;
   },
-  async onResponse({ request, response, id }) {
-    const copy = copies.get(id);
+  async onResponse({ response, id }) {
+    const kept = copies.get(id);
     copies.delete(id);
-    const path = new URL(request.url).pathname;
-    if (!copy || (response.status !== 401 && response.status !== 403) || path.includes("/auth/")) return undefined;
+    if (!kept) return undefined;
+    const { copy, url } = kept;
+    const path = new URL(url).pathname;
+    if ( (response.status !== 401 && response.status !== 403) || path.includes("/auth/")) return undefined;
     const body = (await response.clone().json().catch(() => null)) as { error?: { code?: string } } | null;
     const code = body?.error?.code;
     if (code === "step_up_required" && askStepUp) {
       if (!(await askStepUp())) return undefined;
-      const fresh = csrfToken(copy.url);
+      const fresh = csrfToken(url);
       if (fresh && !SAFE_METHODS.has(copy.method)) copy.headers.set("X-CSRF-Token", fresh);
       return fetch(copy);
     }

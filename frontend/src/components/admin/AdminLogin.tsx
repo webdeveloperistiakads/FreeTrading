@@ -1,14 +1,17 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Envelope, LockSimple } from "@phosphor-icons/react";
 import { LogoMark } from "@/components/brand/Logo";
 import { PasswordInput, TextInput } from "@/components/forms";
 import { Button } from "@/components/ui/button";
-import { ADMIN_PATH } from "@/config/admin";
+import { adminBase } from "@/config/admin";
 import { ApiError } from "@/lib/api/client";
-import { confirmAuthenticator, staffCode, staffSignIn, startAuthenticator, type AuthenticatorSetup } from "@/lib/api/staff";
+import { confirmAuthenticator, staffCode, staffMe, staffSignIn, startAuthenticator, type AuthenticatorSetup } from "@/lib/api/staff";
+
+/** A full load: the same address shows the panel once the session is there. */
+const enter = () => location.assign(adminBase());
+const MOVED = "freya_staff_moved";
 
 type Step = { name: "password" } | { name: "code" } | { name: "setup"; setup: AuthenticatorSetup } | { name: "recovery"; codes: string[] };
 
@@ -24,7 +27,6 @@ const TITLES: Record<Step["name"], [string, string]> = {
  * TEMPORARY plain version until the new admin screens.
  */
 export function AdminLogin() {
-  const router = useRouter();
   const [step, setStep] = useState<Step>({ name: "password" });
   const [id, setId] = useState("");
   const [password, setPassword] = useState("");
@@ -32,10 +34,17 @@ export function AdminLogin() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const enter = () => {
-    const next = new URLSearchParams(location.search).get("next");
-    router.push(next && next.startsWith(`${ADMIN_PATH}`) && !next.includes("/login") ? next : ADMIN_PATH);
-  };
+  // Somebody already signed in whose address was changed: their session still works, and asking for
+  // it here gives the browser its cookies for the new address. Once, so that it can never loop.
+  useEffect(() => {
+    staffMe()
+      .then(() => {
+        if (Date.now() - Number(sessionStorage.getItem(MOVED) ?? 0) < 15_000) return;
+        sessionStorage.setItem(MOVED, String(Date.now()));
+        enter();
+      })
+      .catch(() => null);
+  }, []);
 
   const go = async () => {
     if (step.name === "password") {

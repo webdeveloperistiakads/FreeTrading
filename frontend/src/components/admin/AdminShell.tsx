@@ -11,7 +11,7 @@ import { LogoMark } from "@/components/brand/Logo";
 import { ThemeSwitch } from "@/components/theme/ThemeSwitch";
 import { Button } from "@/components/ui/button";
 import { EmptyState, Skeleton } from "@/components/ui/primitives";
-import { ADMIN_PATH, adminLink } from "@/config/admin";
+import { adminBase, adminLink } from "@/config/admin";
 import { useSiteInfo } from "@/components/site-info";
 import { ApiError } from "@/lib/api/client";
 import { staffMe, staffSignOut, type StaffMe } from "@/lib/api/staff";
@@ -51,15 +51,16 @@ export function AdminShell({ page, children }: { page: string; children: React.R
     staffMe()
       .then((found) => { if (alive) setMe(found); })
       .catch((x: unknown) => {
-        // 401: no staff session; 403: the authenticator app is not set up yet
-        const out = x instanceof ApiError && (x.status === 401 || x.code === "two_factor_setup_required");
+        // no staff session: to this website the staff addresses are then simply not there (404)
+        const out = x instanceof ApiError && (x.status === 401 || x.status === 404);
         if (alive) setMe(out ? "none" : "error");
       });
     return () => { alive = false; };
   }, [path]);
   useEffect(() => {
-    if (me === "none") router.replace(`${adminLink("login")}?next=${encodeURIComponent(path)}`);
-  }, [me, router, path]);
+    // the sign-in page is the panel's own address; never reload it from itself
+    if (me === "none" && path !== adminBase()) location.assign(adminBase());
+  }, [me, path]);
   // support and pharmacists land on the first page they may open
   const home = isSupport ? "orders" : "prescriptions";
   useEffect(() => {
@@ -67,9 +68,9 @@ export function AdminShell({ page, children }: { page: string; children: React.R
   }, [isAdmin, isSupport, isPharmacist, home, page, router]);
 
   const allowed = NAV.flatMap((g) => g.items).filter((i) => isAdmin || (isSupport && i.support) || (isPharmacist && i.pharmacist));
-  const signOut = () => void staffSignOut().catch(() => null).then(() => router.push(adminLink("login")));
+  const signOut = () => void staffSignOut().catch(() => null).then(() => location.assign(adminBase()));
 
-  if (me === "error") {
+  if (me === "error" || (me === "none" && path === adminBase())) {
     return (
       <div className="grid min-h-screen place-items-center p-6">
         <EmptyState title="The admin panel could not be reached" body="Check the connection and reload the page." action={<Button onClick={() => location.reload()}>Reload</Button>} />
@@ -122,7 +123,7 @@ export function AdminShell({ page, children }: { page: string; children: React.R
             <Button variant="ghost" size="sm" onClick={signOut}><SignOut size="1rem" aria-hidden="true" />Sign out</Button>
           </header>
           <main id="main" className="space-y-6 p-4 lg:p-6">
-            {allowed.some((i) => i.page === page) ? children : path === ADMIN_PATH ? null : <EmptyState title="Not allowed" body="Your account cannot open this page." />}
+            {allowed.some((i) => i.page === page) ? children : path === adminBase() ? null : <EmptyState title="Not allowed" body="Your account cannot open this page." />}
           </main>
         </div>
       </div>

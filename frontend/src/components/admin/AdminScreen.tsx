@@ -1,7 +1,6 @@
 "use client";
 
 import { EmptyState } from "@/components/ui/primitives";
-import { AdminLogin } from "./AdminLogin";
 import { AdminShell } from "./AdminShell";
 import { AdminReturn, AdminReturns, PrescriptionReview, Prescriptions, Reviews, TicketDesk, Tickets } from "./Care";
 import { CategoriesAndBrands, ProductQueue, ProductReview } from "./Catalogue";
@@ -47,7 +46,6 @@ const DETAILS: Record<string, React.ComponentType<{ id: string }>> = {
 
 /** Which admin screen an address shows. */
 export function AdminScreen({ page, id }: { page: string; id?: string }) {
-  if (page === "login" && !id) return <AdminLogin />;
   const List = LISTS[page];
   const Detail = DETAILS[page];
   return (

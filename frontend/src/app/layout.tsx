@@ -1,7 +1,7 @@
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
 import { AuthGate } from "@/components/auth/AuthGate";
-import { loaderPathMap } from "@/lib/page-loaders";
+import { BOOT_SCRIPT } from "@/config/boot-script";
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, Noto_Sans_Bengali } from "next/font/google";
 import { ViewTransitions } from "@/lib/view-transitions";
@@ -56,7 +56,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <ViewTransitions>
     <html lang="en" data-theme="dark" className={`${jakarta.variable} ${taka.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: `try{var d=document.documentElement,K="freya-theme",S=localStorage.getItem(K),O=localStorage.getItem("ft-theme");if(S==="deep"||(!S&&O==="deep"))localStorage.setItem(K,"dark");else if(S==="matte"||(!S&&O==="matte"))localStorage.setItem(K,"light");var bot=navigator.webdriver||/bot|crawl|spider|lighthouse/i.test(navigator.userAgent);if(location.pathname==="/"&&!location.hash&&!bot&&!sessionStorage.getItem("freya_splash_seen")){d.setAttribute("data-splash","on")}if(location.pathname.indexOf("/medicine")===0&&!location.hash&&!bot&&!sessionStorage.getItem("freya_capsule_seen")&&d.getAttribute("data-splash")!=="on"){d.setAttribute("data-capsule","on")}var P=${JSON.stringify(loaderPathMap)},pv=P[location.pathname.replace(/\\/+$/,"")];if(pv&&!location.hash&&!bot&&!sessionStorage.getItem("freya_pl_"+pv))d.setAttribute("data-pl",pv)}catch(e){}` }} />
+        <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
       </head>
       <body suppressHydrationWarning>
         <SplashLoader />
