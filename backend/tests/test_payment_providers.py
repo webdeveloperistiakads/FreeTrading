@@ -401,6 +401,7 @@ def _server(env: str, **values: Any) -> Settings:
         COURIERS_MODE="live",
         STORAGE_BACKEND="s3",
         STAFF_SECRET_KEY="t" * 48,
+        ADMIN_GATE_KEY="g" * 48,
         **GATEWAY,
         **values,
     )

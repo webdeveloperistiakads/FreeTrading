@@ -21,6 +21,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     event,
+    false,
     func,
     text,
     true,
@@ -246,6 +247,50 @@ class StaffSettings(IdTimestampMixin, Base):
     idle_minutes: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     absolute_hours: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     updated_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), index=True
+    )
+
+
+class AdminAccess(IdTimestampMixin, Base):
+    """One row: the private addresses of the admin and whether the office allow-list is on."""
+
+    __tablename__ = "admin_access"
+    __table_args__ = (Index("uq_admin_access_one_row", text("(true)"), unique=True),)
+
+    admin_path: Mapped[str] = mapped_column(String(64), nullable=False)
+    api_prefix: Mapped[str] = mapped_column(String(64), nullable=False)
+    changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # nobody: the server console
+    changed_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), index=True
+    )
+    # the session that changed it is the one that needs no notice
+    changed_session_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    allowlist_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=false(), default=False
+    )
+
+
+class AdminAllowlistEntry(IdTimestampMixin, Base):
+    """One office address or range. Removed entries stay, marked."""
+
+    __tablename__ = "admin_allowlist_entries"
+    __table_args__ = (
+        Index(
+            "uq_admin_allowlist_entries_live",
+            "cidr",
+            unique=True,
+            postgresql_where=text("deleted_at IS NULL"),
+        ),
+    )
+
+    cidr: Mapped[str] = mapped_column(String(64), nullable=False)
+    label: Mapped[str] = mapped_column(String(80), nullable=False, server_default="", default="")
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), index=True
+    )
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    deleted_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id"), index=True
     )
 

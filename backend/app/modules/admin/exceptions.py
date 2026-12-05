@@ -135,3 +135,46 @@ class EmailNotConfigured(AdminError):
         super().__init__(
             "email_not_configured", "No email provider is set up, so no invite can be sent.", 503
         )
+
+
+# ------------------------------------------------------------------ admin phase 3
+class AccessOwnerOnly(PermissionDenied):
+    """Access and security belongs to the owner alone."""
+
+    def __init__(self) -> None:
+        super().__init__("access", "approve")
+
+
+class WrongPathConfirmation(AdminError):
+    def __init__(self, words: str) -> None:
+        super().__init__("confirmation_wrong", f"Type {words} exactly to confirm.", 422)
+
+
+class TooManyPathChanges(AdminError):
+    def __init__(self, a_day: int) -> None:
+        super().__init__(
+            "too_many_changes", f"The link can be changed {a_day} times a day. Try tomorrow.", 429
+        )
+
+
+class BadAddress(AdminError):
+    def __init__(self, problem: str) -> None:
+        super().__init__("bad_address", problem, 422)
+
+
+class AddressNotAllowed(AdminError):
+    def __init__(self, problem: str) -> None:
+        super().__init__("allowlist_refused", problem, 409)
+
+
+class WouldLockYouOut(AddressNotAllowed):
+    def __init__(self, address: str | None) -> None:
+        super().__init__(
+            f"Refused: your own address ({address or 'unknown'}) would not be on the list, "
+            "and you would be locked out at once."
+        )
+
+
+class AllowListEntryNotFound(AdminError):
+    def __init__(self) -> None:
+        super().__init__("not_found", "No such entry.", 404)

@@ -14,6 +14,8 @@ from app.core.sms_config import HttpSmsConfig
 
 # Only accepted when ENV=development. The frontend uses the same text for a local API.
 LOCAL_RENDER_KEY = "freya-local-page-builds-only"
+# Only accepted when ENV=development, like the line above.
+LOCAL_GATE_KEY = "freya-local-admin-gate-only"
 
 
 class Settings(BaseSettings):
@@ -103,6 +105,21 @@ class Settings(BaseSettings):
     # Staff sign in. The key that locks away the authenticator secrets: 32 or more random
     # characters, required outside development (there it is made from JWT_SECRET when empty).
     STAFF_SECRET_KEY: str = ""
+    # The private admin address (docs/admin-access.md). ADMIN_PATH_DEFAULT is read once, on a fresh
+    # install; the address then lives in the database. Empty: "staff-desk" in development (anybody
+    # could guess it), 32 random characters elsewhere. Outside development a guessable address
+    # keeps the admin shut.
+    ADMIN_PATH_DEFAULT: str = ""
+    # Shared with the website's own server (the frontend's ADMIN_GATE_KEY), 32 or more random
+    # characters. The admin API answers nobody else.
+    ADMIN_GATE_KEY: str = ""
+    # Where the office allow-list reads a visitor's address: this header, and the entry this many
+    # from its right (the number of proxies in front of the WEBSITE that add to it; nginx = 1).
+    # 0 = the header is ignored and the connection's own address is used (development only: on a
+    # live site every visitor would look like the web server, so a switched on list admits nobody).
+    # A wrong value locks everybody out, or lets a visitor claim any address.
+    TRUSTED_PROXY_HEADER: str = "x-forwarded-for"
+    TRUSTED_PROXY_COUNT: int = Field(default=0, ge=0, le=5)
     GOOGLE_ENABLED: bool = False
     GOOGLE_CLIENT_ID: str = ""
 
@@ -239,6 +256,12 @@ class Settings(BaseSettings):
         return self.STAFF_SECRET_KEY or f"development-staff-key:{self.JWT_SECRET}"
 
     @property
+    def admin_gate_key(self) -> str:
+        if self.ADMIN_GATE_KEY:
+            return self.ADMIN_GATE_KEY
+        return LOCAL_GATE_KEY if self.ENV == "development" else ""
+
+    @property
     def server_render_key(self) -> str:
         if self.SERVER_RENDER_KEY:
             return self.SERVER_RENDER_KEY
@@ -373,6 +396,8 @@ class Settings(BaseSettings):
                 raise ValueError("DEV_FIXED_OTP is only allowed when ENV=development")
             if self.JWT_SECRET.startswith("change-me") or len(self.JWT_SECRET) < 32:
                 raise ValueError("JWT_SECRET must be set to a real secret outside development")
+            if self.ADMIN_GATE_KEY == LOCAL_GATE_KEY or len(self.ADMIN_GATE_KEY) < 32:
+                raise ValueError("ADMIN_GATE_KEY must be a long random value (32 or more)")
             if len(self.STAFF_SECRET_KEY) < 32:
                 raise ValueError("STAFF_SECRET_KEY must be a long random value (32 or more)")
             if not self.COOKIE_SECURE:

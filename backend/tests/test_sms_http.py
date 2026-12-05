@@ -242,6 +242,7 @@ def test_outside_development_https_and_no_fake_fallback() -> None:
         "ENV": "staging",
         "JWT_SECRET": "s" * 48,
         "STAFF_SECRET_KEY": "t" * 48,
+        "ADMIN_GATE_KEY": "g" * 48,
         "COOKIE_SECURE": True,
         "DEBUG": False,
     }

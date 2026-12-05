@@ -27,6 +27,7 @@ def test_dev_fixed_otp_is_refused_outside_development() -> None:
             DEV_FIXED_OTP="123456",
             JWT_SECRET="x" * 40,
             STAFF_SECRET_KEY="s" * 40,
+            ADMIN_GATE_KEY="g" * 40,
         )
 
 
@@ -40,6 +41,8 @@ def test_placeholder_jwt_secret_is_refused_outside_development() -> None:
     [
         {"JWT_SECRET": "short"},
         {"STAFF_SECRET_KEY": ""},
+        {"ADMIN_GATE_KEY": ""},
+        {"ADMIN_GATE_KEY": "freya-local-admin-gate-only"},
         {"COOKIE_SECURE": False},
         {"CSRF_ENABLED": False},
         {"CORS_ORIGINS": "*"},
@@ -51,6 +54,7 @@ def test_unsafe_production_settings_are_refused(unsafe: dict[str, object]) -> No
         "ENV": "production",
         "JWT_SECRET": "x" * 40,
         "STAFF_SECRET_KEY": "s" * 40,
+        "ADMIN_GATE_KEY": "g" * 40,
         "COOKIE_SECURE": True,
         "COURIERS_MODE": "live",
         "STORAGE_BACKEND": "s3",
@@ -94,6 +98,7 @@ def test_the_production_example_names_known_settings_and_loads_once_filled() -> 
             ENV=env,
             JWT_SECRET="x" * 48,
             STAFF_SECRET_KEY="s" * 48,
+            ADMIN_GATE_KEY="g" * 48,
             SERVER_RENDER_KEY="k" * 32,
             **GATEWAY,
         )
