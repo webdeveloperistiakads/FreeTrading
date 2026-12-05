@@ -123,6 +123,11 @@ class AccessService:
             )
         return ready
 
+    @staticmethod
+    def cookie_paths(row: AdminAccess) -> tuple[str, str]:
+        """Where the staff cookies go, as the browser sees it."""
+        return f"/{row.admin_path}", f"/{row.api_prefix}"
+
     async def admits(self, row: AdminAccess, address: str | None) -> bool:
         """May this internet address reach the admin at all?"""
         if not row.allowlist_enabled:

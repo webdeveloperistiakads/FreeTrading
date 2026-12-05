@@ -255,11 +255,17 @@ async def test_guests_and_roles(
     # A customer login is nothing to the staff area; an admin's staff session gets in.
     customer = customer_user.client  # type: ignore[attr-defined]
     forbidden = await customer.get(f"{API}/admin/ping")
-    assert forbidden.status_code == 401 and forbidden.json()["error"]["code"] == "not_logged_in"
+    assert forbidden.status_code == 404 and forbidden.json()["error"]["code"] == "not_found"
     admin = admin_user.client  # type: ignore[attr-defined]
     assert (await admin.get(f"{API}/admin/ping")).json()["status"] == "ok"
 
 
-@pytest.mark.parametrize("path", ["/me", "/me/addresses", "/me/sessions", "/admin/ping"])
-async def test_protected_routes_need_a_login(db_client: httpx.AsyncClient, path: str) -> None:
-    assert (await db_client.get(f"{API}{path}")).status_code == 401
+@pytest.mark.parametrize(
+    ("path", "answer"),
+    [("/me", 401), ("/me/addresses", 401), ("/me/sessions", 401), ("/admin/ping", 404)],
+)
+async def test_protected_routes_need_a_login(
+    db_client: httpx.AsyncClient, path: str, answer: int
+) -> None:
+    # the admin's routes are not there at all for a stranger
+    assert (await db_client.get(f"{API}{path}")).status_code == answer

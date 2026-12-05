@@ -35,7 +35,6 @@ from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.errors import AppError
 from app.core.security import STAFF_COOKIE
-from app.modules.admin.models import AdminAccess
 from app.modules.admin.staff_dependencies import build_access_service, build_staff_auth_service
 
 logger = logging.getLogger("freya.admin_gate")
@@ -143,11 +142,6 @@ async def _signed_in(session: Any, headers: Headers) -> bool:
     return bool(row.kind == "full")
 
 
-def _paths(row: AdminAccess) -> tuple[str, str]:
-    """Where the staff cookies go, as the browser sees it."""
-    return f"/{row.admin_path}", f"/{row.api_prefix}"
-
-
 class AdminGateMiddleware:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -227,7 +221,7 @@ class AdminGateMiddleware:
                 route = rest.removeprefix(DOOR)
                 if not rest.startswith(DOOR) or (method, route) not in DOOR_ROUTES:
                     return False
-                return Passage(f"/api/v1/staff/{route}", address, _paths(row))
+                return Passage(f"/api/v1/staff/{route}", address, access.cookie_paths(row))
             if rest.startswith(ZONE_TREES):
                 target = f"/api/v1/{rest}"
             elif rest in ZONE_SINGLE:
@@ -236,7 +230,7 @@ class AdminGateMiddleware:
                 return False
             if not await _signed_in(session, headers):
                 return False
-            return Passage(target, address, _paths(row))
+            return Passage(target, address, access.cookie_paths(row))
 
     async def _through(self, passage: Passage, scope: Scope, receive: Receive, send: Send) -> None:
         self._move(scope, passage.target)
