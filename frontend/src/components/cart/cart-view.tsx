@@ -4,10 +4,13 @@ import { TextInput } from "@/components/forms";
 import { Ticket } from "@phosphor-icons/react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useTransitionRouter } from "@/lib/view-transitions";
-import { applyVoucher, getCartRecommendations, getProductsByIds, getSellers } from "@/lib/api";
-import { etaRange, splitParcels, totals, vouchers, zoneFee, zoneName } from "@/lib/pricing";
-import { useCart, useDeliveryZone, useLocation } from "@/lib/stores";
+import { getCartRecommendations, getProductsByIds, getSellers } from "@/lib/api";
+import { quoteCheckout, type QuoteIn } from "@/lib/api/cart";
+import { FREE_DELIVERY_AT } from "@/config/site";
+import { etaRange, splitParcels, totals, zoneName } from "@/lib/pricing";
+import { lineKey, useCart, useDeliveryZone, useLocation } from "@/lib/stores";
 import { useCartLines } from "@/lib/use-cart-lines";
+import { useQuote } from "@/lib/use-quote";
 import { CartAnimation } from "@/components/cart/CartAnimation";
 import { CartRow, FreeDeliveryBar, RecCard, SavedRow } from "@/components/cart/cart-parts";
 import { LocationPicker } from "@/components/ui/location-picker";
@@ -18,7 +21,7 @@ import { Breadcrumb, useToast } from "@/components/ui/overlays";
 import { LiquidButton } from "@/components/ui/LiquidButton";
 import { ButtonLink } from "@/components/ui/button";
 import { FeatureIcon, ArrowCounterClockwise, Check, MapPin, Money as MoneyIcon, Receipt, SealCheck, WarningCircle } from "@/components/ui/icons";
-import type { Product, Seller, Voucher } from "@/types";
+import type { Product, Seller } from "@/types";
 
 const SEEN = "ft-cart-seen";
 const rise = (i: number) => ({ "--i": i }) as React.CSSProperties;
@@ -31,6 +34,7 @@ export function CartView() {
   const saved = useCart((s) => s.saved);
   const unselected = useCart((s) => s.unselected);
   const voucherCode = useCart((s) => s.voucher);
+  const status = useCart((s) => s.status);
   const { setAllSelected, moveToCart, removeSaved, setVoucher } = useCart.getState();
   const loc = useLocation();
 
@@ -73,7 +77,7 @@ export function CartView() {
     };
   }, [intro]);
 
-  const savedKey = saved.map((s) => s.productId).join(",");
+  const savedKey = [...new Set(saved.map((s) => s.productId))].join(",");
   useEffect(() => {
     void getProductsByIds(savedKey ? savedKey.split(",") : []).then(setSavedProducts);
   }, [savedKey]);
@@ -83,30 +87,44 @@ export function CartView() {
   }, [cartKey]);
 
   const [zone] = useDeliveryZone();
-  const selectedLines = useMemo(() => lines.filter((l) => !unselected.includes(l.item.productId)), [lines, unselected]);
+  const selectedLines = useMemo(() => lines.filter((l) => !unselected.includes(lineKey(l.item))), [lines, unselected]);
   const parcelsAll = useMemo(() => splitParcels(lines, zone), [lines, zone]);
   const parcelsSel = useMemo(() => splitParcels(selectedLines, zone), [selectedLines, zone]);
-  const voucher: Voucher | undefined = vouchers.find((v) => v.code === voucherCode);
-  const sum = totals(parcelsSel, voucher);
+  // The server prices the ticked items (voucher and delivery fee included).
+  const request: QuoteIn | null = mounted && selectedLines.length
+    ? {
+        address: { area: "", delivery_zone: zone === "inside" ? "inside_dhaka" : "outside_dhaka" },
+        coupon_code: voucherCode,
+        item_ids: selectedLines.map((l) => l.item.line!.itemId),
+      }
+    : null;
+  const { quote } = useQuote(request, selectedLines.map((l) => `${l.item.line!.itemId}:${l.item.qty}`).join(","));
+  const local = totals(parcelsSel);
+  const sum = quote
+    ? { items: quote.subtotal_poisha / 100, delivery: quote.delivery_fee_poisha / 100, discount: quote.discount_poisha / 100, total: quote.total_poisha / 100 }
+    : local;
   const selectedQty = selectedLines.reduce((n, l) => n + l.item.qty, 0);
   const totalQty = items.reduce((n, i) => n + i.qty, 0);
   const allSelected = lines.length > 0 && selectedLines.length === lines.length;
   const dataReady = mounted && linesReady && sellers.length > 0;
-  const fee = zoneFee(zone);
   const eta = mounted ? etaRange(zone) : "";
 
   const onApply = async () => {
-    if (!input.trim()) return;
-    setChecking(true);
-    const res = await applyVoucher(input, sum.items);
-    setChecking(false);
-    if (res.ok) {
-      setVoucher(res.voucher.code);
-      setMsg({ ok: true, text: res.message });
-    } else {
-      setVoucher(null);
-      setMsg({ ok: false, text: res.message });
+    const code = input.trim();
+    if (!code) return;
+    if (!request) {
+      setMsg({ ok: false, text: "Select at least one item first." });
+      return;
     }
+    setChecking(true);
+    try {
+      const coupon = (await quoteCheckout({ ...request, coupon_code: code })).coupon;
+      setVoucher(coupon?.applied ? coupon.code : null);
+      setMsg({ ok: Boolean(coupon?.applied), text: coupon?.message ?? "That voucher code is not valid." });
+    } catch (error) {
+      setMsg({ ok: false, text: (error as Error).message });
+    }
+    setChecking(false);
   };
   const proceed = () => {
     if (selectedLines.length === 0) {
@@ -119,7 +137,7 @@ export function CartView() {
   const summary = (
     <div className="space-y-4 rounded-card border border-line bg-surface p-5">
       <FreeDeliveryBar amount={sum.items} />
-      <div className="border-t border-line pt-4">
+      <div className={FREE_DELIVERY_AT === null ? undefined : "border-t border-line pt-4"}>
         <h2 className="mb-3 text-[1.25rem]">Order summary</h2>
         <DeliveryAreaSelect />
         <div className="flex gap-2">
@@ -132,13 +150,13 @@ export function CartView() {
             {msg.text}
           </p>
         )}
-        {voucher && !msg && <p className="mt-2 text-[0.8125rem] font-medium text-success">Voucher {voucher.code} applied</p>}
+        {quote?.coupon && !msg && <p className={`mt-2 text-[0.8125rem] font-medium ${quote.coupon.applied ? "text-success" : "text-danger"}`}>{quote.coupon.applied ? `Voucher ${quote.coupon.code} applied` : quote.coupon.message}</p>}
       </div>
       <dl className="space-y-2 text-sm">
         <div className="flex justify-between"><dt className="text-muted">Items ({selectedQty})</dt><dd><Money amount={sum.items} /></dd></div>
-        <div className="flex justify-between"><dt className="text-muted">Delivery · {zoneName(zone)}{sum.parcels > 1 && <> · {sum.parcels} parcels × <Money amount={fee} /></>}</dt><dd><Money amount={sum.delivery} /></dd></div>
+        <div className="flex justify-between"><dt className="text-muted">Delivery · {zoneName(zone)}</dt><dd><Money amount={sum.delivery} /></dd></div>
         {sum.discount > 0 && (
-          <div className="flex justify-between text-success"><dt>{voucher ? `Voucher ${voucher.code}` : "Free delivery"}</dt><dd>−<Money amount={sum.discount} /></dd></div>
+          <div className="flex justify-between text-success"><dt>Voucher {quote?.coupon?.code}</dt><dd>−<Money amount={sum.discount} /></dd></div>
         )}
       </dl>
       <div className="border-t border-line pt-4">
@@ -170,9 +188,11 @@ export function CartView() {
     <section aria-labelledby="saved" className="cart-rise space-y-3" style={rise(3)}>
       <h2 id="saved" className="text-[1.5rem]">Saved for later ({saved.length})</h2>
       <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
-        {savedProducts.map((p) => (
-          <SavedRow key={p.id} product={p} onMove={() => moveToCart(p.id)} onRemove={() => removeSaved(p.id)} />
-        ))}
+        {saved.map((entry) => {
+          const p = savedProducts.find((x) => x.id === entry.productId);
+          const key = lineKey(entry);
+          return p ? <SavedRow key={key} product={p} onMove={() => void moveToCart(key)} onRemove={() => removeSaved(key)} /> : null;
+        })}
       </ul>
     </section>
   );
@@ -186,6 +206,16 @@ export function CartView() {
         <CartAnimation mode={intro} ready={dataReady} onDone={() => setIntro("done")} />
       </div>
     );
+  } else if (status === "error" && items.length === 0) {
+    body = (
+      <div className="flex flex-col items-center rounded-card border border-dashed border-line bg-surface px-6 py-10 text-center">
+        <h2 className="text-[1.625rem]">We could not load your cart</h2>
+        <p className="mt-1 text-muted">Check your connection and try again. Your items are safe.</p>
+        <LiquidButton type="button" variant="primary" size="lg" className="mt-5" onClick={() => void useCart.getState().load()}>Try again</LiquidButton>
+      </div>
+    );
+  } else if (items.length === 0 && status !== "ready") {
+    body = <div className="min-h-[22.5rem]" />;
   } else if (items.length === 0) {
     body = (
       <div className="space-y-10">
@@ -229,11 +259,11 @@ export function CartView() {
                       <Link href={`/s/${parcel.sellerSlug}`} className="hover:underline">{seller?.name ?? parcel.sellerSlug}</Link>
                       {seller?.verified && <span className="flex items-center gap-1 font-medium text-success"><SealCheck size="0.9375rem" weight="fill" aria-hidden="true" />Verified</span>}
                     </span>
-                    <span className="text-muted">Parcel {i + 1} · delivery <Money amount={fee} /> · arrives {eta}</span>
+                    <span className="text-muted">Parcel {i + 1} · arrives {eta}</span>
                   </header>
                   <ul className="divide-y divide-line bg-surface">
                     {parcel.lines.map((l) => (
-                      <CartRow key={l.item.productId} line={l} selected={!unselected.includes(l.item.productId)} />
+                      <CartRow key={lineKey(l.item)} line={l} selected={!unselected.includes(lineKey(l.item))} />
                     ))}
                   </ul>
                 </section>

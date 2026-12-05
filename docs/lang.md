@@ -5,7 +5,7 @@ Conventions for documentation, comments, identifiers and user-facing text. Progr
 ## Proposed
 
 - **Documentation and code comments:** English, concise, using the terminology in [project.md](project.md).
-- **Identifiers:** English. Follow each framework's norms: PHP/Laravel PascalCase classes and camelCase methods; database tables and columns in snake_case; TypeScript PascalCase components and camelCase functions.
+- **Identifiers:** English. Follow each framework's norms: Python PEP 8 (snake_case functions and modules, PascalCase classes); database tables and columns in snake_case; TypeScript PascalCase components and camelCase functions.
 - **Terms:** use "company" for a tenant and keep module names consistent with [project.md](project.md) (for example employees, departments, designations).
 
 ## Open decisions

@@ -1,16 +1,16 @@
 # Freya Trading storefront (frontend)
 
-Customer-facing storefront for freyatradingbd.com. Next.js 15 (App Router), TypeScript, Tailwind CSS v4, Zustand, react-hook-form + zod, Phosphor icons, Plus Jakarta Sans. **Frontend only**: all data comes from a typed mock layer, so a real backend can replace it later.
+Customer-facing storefront for Freya Trading (public address: the SITE_URL setting). Next.js 15 (App Router), TypeScript, Tailwind CSS v4, Zustand, react-hook-form + zod, Phosphor icons, Plus Jakarta Sans. It reads from the API in `backend/` (`NEXT_PUBLIC_API_URL`); what is still built in is listed in [docs/backend-status.md](../docs/backend-status.md).
 
 ## Run it
 
 ```bash
 cd frontend
 npm install
-npm run dev        # http://localhost:3000
+npm run dev        # http://localhost:3000, with the API running on http://localhost:8010
 ```
 
-Other commands (all from `frontend/`): `npm run build`, `npm test` (Vitest), `npm run lint`, `npm run typecheck`.
+Node.js 22.12 or newer is needed. Other commands (all from `frontend/`): `npm run build`, `npm test` (Vitest), `npm run lint`, `npm run typecheck`, `npm run api:types` (with the API running).
 
 Verification scripts (build into `.next-check`, so they never clash with `npm run dev`):
 
@@ -41,14 +41,15 @@ Do not run `next build` while `npm run dev` is running without `NEXT_DIST_DIR`: 
 | `src/config/site.ts` | Placeholders and site constants |
 | `messages/en.json` | UI copy (English only) |
 | `content/pages.ts` | Text of the static pages (help, terms, ...) |
-| `mock/` | Mock data: categories, sellers, banners, products, districts, reviews, orders, landing pages |
+| `mock/` | Demo data for a site built without an API, plus the medicine list and landing page text |
 | `public/images`, `public/brand` | Temporary photos and the logo/favicon |
 
 ## Editing things
 
-- **Copy:** `messages/en.json` (UI), `content/pages.ts` (static pages), `mock/content.ts` (reviews, landing pages).
-- **Placeholders** (`[HOTLINE]`, `[DBID NUMBER]`, ...): `src/config/site.ts`. `FREE_DELIVERY_THRESHOLD` is `null` until the client confirms the amount.
-- **Products, sellers, categories:** `mock/products.ts`, `mock/sellers.json`, `mock/categories.json`.
+- **Copy:** `messages/en.json` (UI), `src/lib/content/` (footer and help pages; footer pages are then edited in Admin > Marketing), `mock/content.ts` (landing pages).
+- **Company contacts** (hotline, emails, DBID, address): the backend's `COMPANY_*` settings, read from `GET /site-info`; page texts hold `{COMPANY_...}` tokens (`src/lib/company.ts`). Without an API those lines are hidden.
+- **Other placeholders**: `src/config/site.ts`. `FREE_DELIVERY_THRESHOLD` is `null` until the client confirms the amount.
+- **Products, sellers, categories:** managed in the Seller Center and Admin (the files in `mock/` are demo data only).
 - **Prices:** always render with `<Money amount={...} />` so the ৳ uses the right font.
 - **Landing pages:** add an entry to `landingPages` in `mock/content.ts`.
 
@@ -60,6 +61,11 @@ Only `transform` and `opacity` are animated, and `prefers-reduced-motion` turns 
 
 Photos in `public/images` are temporary open-licence images from Openverse (credits in `public/images/CREDITS.md`). `scripts/download-images.mjs` fetches them and `scripts/curate-images.mjs` removes the ones judged wrong and writes `mock/photo-manifest.json`. A product without a photo shows a grey box with its name. Before production, delete `public/images` (except what you keep), clear `mock/photo-manifest.json` to `[]`, and add real photos.
 
-## Swapping the mock layer for the backend (Phase 3)
+## Online payments
 
-Every function in `src/lib/api/index.ts` keeps its signature and returns a Promise. Replace each body with an HTTP call. Look for `TODO(Phase 3)` and `TODO(Phase 2)` (real sign-in replaces `MOCK_USER`). `placeOrder` currently stores orders in localStorage; the Freya AI replies come from the scripted `askAssistant`.
+The checkout offers bKash and Nagad only when `GET /site-info` lists them (the backend's switch, off by default);
+`/order/payment/[number]` is a 404 otherwise. See `backend/docs/payments.md`.
+
+## The data layer
+
+Components call only the functions in `src/lib/api/`. With an API, a failed call shows an empty state and never demo data. The assistant's replies are scripted (`askAssistant`).

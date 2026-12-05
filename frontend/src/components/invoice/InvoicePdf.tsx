@@ -1,9 +1,9 @@
 /* Vector PDF of an invoice (A4, portrait). Loaded lazily by lib/invoice/download.ts, never in the page bundle. */
 import { Circle, Document, Ellipse, Font, Page, Path, Rect, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
-import { company } from "@/config/company";
+import { invoiceCompanyLines, vatIncluded, vatPercent, type SiteInfo } from "@/lib/company";
 import { amountInWords } from "@/lib/invoice/amountInWords";
 import { code128 } from "@/lib/invoice/barcode";
-import { fmtNum, formatPhone, invoiceDateLabel, statusLabel, zoneLabel, type InvoiceDocument } from "@/lib/invoice/model";
+import { fmtNum, formatPhone, invoiceDateLabel, paymentWords, zoneLabel, type InvoiceDocument } from "@/lib/invoice/model";
 
 const origin = typeof window === "undefined" ? "" : window.location.origin;
 Font.register({
@@ -96,13 +96,15 @@ function PdfBarcode({ value, width = 120, height = 24 }: { value: string; width?
   );
 }
 
-export function InvoicePdf({ invoice: inv }: { invoice: InvoiceDocument }) {
+export function InvoicePdf({ invoice: inv, company }: { invoice: InvoiceDocument; company: SiteInfo }) {
+  const vat = inv.vatRateBps ?? null;
+  const [firstWord, ...otherWords] = company.name.split(" ");
   const phone = formatPhone(inv.customer.phone);
   const stampColor = inv.status === "paid" ? "#16A34A" : "#D97706";
   const statusColor = inv.status === "paid" ? "#15803D" : inv.status === "cancelled" ? MUTED : "#B45309";
   const col = { no: 22, qty: 30, unit: 62, disc: 58, amt: 68 };
   return (
-    <Document title={`Invoice ${inv.invoiceNo}`} author={company.legalName} subject={`Order ${inv.orderNo}`}>
+    <Document title={`Invoice ${inv.invoiceNo}`} author={company.legal_name || company.name} subject={`Order ${inv.orderNo}`}>
       <Page size="A4" style={s.page}>
         <View style={s.band}>
           <View style={{ width: "70%", backgroundColor: INK }} />
@@ -113,10 +115,10 @@ export function InvoicePdf({ invoice: inv }: { invoice: InvoiceDocument }) {
             <View>
               <View style={{ flexDirection: "row", alignItems: "center" }}>
                 <PdfLogoMark size={34} />
-                <Text style={s.name}><Text style={{ color: "#F86B1B" }}>Freya</Text> Trading</Text>
+                <Text style={s.name}><Text style={{ color: "#F86B1B" }}>{firstWord}</Text> {otherWords.join(" ")}</Text>
               </View>
               <Text style={s.legal}>
-                {company.legalName}{"\n"}{company.address}{"\n"}Trade licence {company.tradeLicence} · BIN {company.bin}{"\n"}{company.email} · {company.phone}
+                {invoiceCompanyLines(company, vat !== null).join("\n")}
               </Text>
             </View>
             <View>
@@ -129,7 +131,7 @@ export function InvoicePdf({ invoice: inv }: { invoice: InvoiceDocument }) {
             <View style={s.metaCell}><Text style={s.lab}>INVOICE NO.</Text><Text style={s.bold}>{inv.invoiceNo}</Text></View>
             <View style={s.metaCell}><Text style={s.lab}>INVOICE DATE</Text><Text style={s.bold}>{invoiceDateLabel(inv.issuedAt)}</Text></View>
             <View style={s.metaCell}><Text style={s.lab}>ORDER NO.</Text><Text style={s.bold}>{inv.orderNo}</Text></View>
-            <View style={[s.metaCell, { borderRightWidth: 0 }]}><Text style={s.lab}>PAYMENT STATUS</Text><Text style={{ fontWeight: 700, color: statusColor }}>{statusLabel[inv.status]}</Text></View>
+            <View style={[s.metaCell, { borderRightWidth: 0 }]}><Text style={s.lab}>PAYMENT STATUS</Text><Text style={{ fontWeight: 700, color: statusColor }}>{paymentWords(inv).status}</Text></View>
           </View>
 
           <View style={s.parties}>
@@ -177,7 +179,8 @@ export function InvoicePdf({ invoice: inv }: { invoice: InvoiceDocument }) {
               <View style={s.pay}>
                 <Text style={s.lab}>PAYMENT</Text>
                 <View style={s.kv}><Text>Method</Text><Text style={s.bold}>{inv.paymentMethod}</Text></View>
-                <View style={s.kv}><Text>{inv.status === "paid" ? "Paid by customer" : "Collect from customer"}</Text><Tk n={inv.total} bold color={INK} /></View>
+                <View style={s.kv}><Text>{paymentWords(inv).amountLine}</Text><Tk n={inv.total} bold color={INK} /></View>
+                {inv.paymentReference ? <View style={s.kv}><Text>Reference</Text><Text style={s.bold}>{inv.paymentReference}</Text></View> : null}
                 <View style={s.kv}><Text>Est. delivery</Text><Text style={s.bold}>{inv.estDelivery}</Text></View>
               </View>
               <Text style={{ marginTop: 9, fontSize: 8, color: "#4B5563" }}>Amount in words: <Text style={s.bold}>{amountInWords(inv.total)}</Text></Text>
@@ -190,7 +193,7 @@ export function InvoicePdf({ invoice: inv }: { invoice: InvoiceDocument }) {
                 <Text style={{ fontSize: 7.6, letterSpacing: 1.1, fontWeight: 800, color: INK }}>{inv.status === "paid" ? "TOTAL PAID" : "TOTAL DUE"}</Text>
                 <Tk n={inv.total} bold color={INK} size={18} />
               </View>
-              <Text style={{ fontSize: 7.2, color: "#9CA3AF", textAlign: "right", marginTop: 9 }}>All prices include VAT where applicable</Text>
+              {vat !== null && <View style={[s.kv, { marginTop: 9 }]}><Text>Includes VAT ({vatPercent(vat)}%)</Text><Tk n={vatIncluded(inv.total, vat)} color={INK} /></View>}
             </View>
           </View>
 
@@ -198,15 +201,15 @@ export function InvoicePdf({ invoice: inv }: { invoice: InvoiceDocument }) {
             <View style={{ flex: 1, paddingRight: 24 }}>
               <Text style={s.lab}>TERMS &amp; NOTES</Text>
               <Text style={{ color: "#4B5563", fontSize: 7.8, lineHeight: 1.65 }}>
-                1. Please pay the rider the exact amount above. Riders never ask for extra money.{"\n"}
+                1. {paymentWords(inv).term}{"\n"}
                 2. Returns accepted within 7 days of delivery in original condition. Refunds within 10 days of approval.{"\n"}
                 3. Keep this invoice for warranty and return requests.{inv.prescription ? "\n4. Prescription: uploaded, and checked by a pharmacist before shipping." : ""}
               </Text>
             </View>
             <View style={{ width: 160, alignItems: "center", justifyContent: "flex-end" }}>
-              <View style={{ height: 46, justifyContent: "center", marginBottom: 6 }}><Text style={{ fontFamily: "Signature", fontSize: 30, lineHeight: 1, color: "#1B2A4A", transform: "rotate(-4deg)" }}>Freya Trading</Text></View>
+              <View style={{ height: 46, justifyContent: "center", marginBottom: 6 }}><Text style={{ fontFamily: "Signature", fontSize: 30, lineHeight: 1, color: "#1B2A4A", transform: "rotate(-4deg)" }}>{company.name}</Text></View>
               <View style={{ borderTopWidth: 1, borderTopColor: INK, paddingTop: 4, width: "100%" }}>
-                <Text style={{ textAlign: "center", fontSize: 7.4, color: "#4B5563" }}>Authorised by {company.legalName}</Text>
+                <Text style={{ textAlign: "center", fontSize: 7.4, color: "#4B5563" }}>Authorised by {company.legal_name || company.name}</Text>
               </View>
             </View>
           </View>
@@ -214,9 +217,9 @@ export function InvoicePdf({ invoice: inv }: { invoice: InvoiceDocument }) {
 
         {inv.status !== "cancelled" && (
           <View style={{ position: "absolute", right: 168, top: 74, transform: "rotate(-12deg)", opacity: 0.85, borderWidth: 2, borderColor: stampColor, borderRadius: 6, paddingVertical: 4, paddingHorizontal: 9 }}>
-            <Text style={{ color: stampColor, fontWeight: 800, fontSize: 9.5, letterSpacing: 1.8, textAlign: "center" }}>{inv.status === "paid" ? "PAID" : "DUE ON\nDELIVERY"}</Text>
+            <Text style={{ color: stampColor, fontWeight: 800, fontSize: 9.5, letterSpacing: 1.8, textAlign: "center" }}>{inv.status === "paid" ? "PAID" : inv.online ? "AWAITING\nPAYMENT" : "DUE ON\nDELIVERY"}</Text>
             <Text style={{ color: stampColor, fontWeight: 700, fontSize: 6.6, letterSpacing: 1, textAlign: "center" }}>
-              {inv.status === "paid" ? "THANK YOU" : <>COD · <Text style={{ fontFamily: "NotoBn" }}>৳</Text>{fmtNum(inv.total).replace(/\.00$/, "")}</>}
+              {inv.status === "paid" ? "THANK YOU" : inv.online ? "ONLINE" : <>COD · <Text style={{ fontFamily: "NotoBn" }}>৳</Text>{fmtNum(inv.total).replace(/\.00$/, "")}</>}
             </Text>
           </View>
         )}

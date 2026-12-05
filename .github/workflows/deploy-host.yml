@@ -1,0 +1,45 @@
+# One host: copy the deploy files, run the rolling deploy, check from outside, roll back if needed.
+name: Deploy to one host
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    env:
+      TARGET: ${{ vars.SSH_USER }}@${{ vars.SSH_HOST }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+      API_URL: ${{ vars.API_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: SSH key
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+      - name: Copy the deploy files
+        run: |
+          ssh "$TARGET" "mkdir -p '$DEPLOY_PATH/docker'"
+          scp backend/docker-compose.production.yml "$TARGET:$DEPLOY_PATH/"
+          scp backend/docker/deploy.sh "$TARGET:$DEPLOY_PATH/docker/"
+      - name: Migrate and roll out (goes back by itself when the containers are not ready)
+        run: ssh "$TARGET" "bash '$DEPLOY_PATH/docker/deploy.sh' deploy '$GITHUB_SHA'"
+      - name: Check from outside
+        id: outside
+        run: curl --fail --silent --show-error --retry 10 --retry-delay 5 --retry-all-errors "$API_URL/health/ready"
+      - name: Roll back
+        if: failure() && steps.outside.conclusion == 'failure'
+        run: ssh "$TARGET" "bash '$DEPLOY_PATH/docker/deploy.sh' rollback"

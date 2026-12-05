@@ -16,7 +16,7 @@ These come from the owner's instructions or the repository itself.
 - **Read first:** read `AGENTS.md` / `CLAUDE.md` (none exist yet) and the relevant guide in this folder before editing.
 - **Preserve work:** check `git status` first; do not overwrite, move or delete existing edits.
 - **Ownership:** frontend code lives under `frontend/`, backend and database code under `backend/`. Place files per [folder.md](folder.md); do not create parallel roots such as `api/` or `infra/` for the same purpose.
-- **Naming:** follow framework conventions. Laravel: PascalCase classes and namespace-matching folders. Next.js: see [frontend.md](frontend.md).
+- **Naming:** follow framework conventions. Python: PEP 8, snake_case modules and functions, PascalCase classes. Next.js: see [frontend.md](frontend.md).
 - **Dependencies:** add dependencies only when a feature needs them, through the package manager in use, and record notable choices in [decisions.md](decisions.md).
 - **Validation:** once tooling exists, run the project's tests and linters before finishing a change. Commands are not defined yet; see [tech-stack.md](tech-stack.md).
 - **Documentation:** update the owning guide in the same change that alters structure, stack or conventions; link rather than copy.

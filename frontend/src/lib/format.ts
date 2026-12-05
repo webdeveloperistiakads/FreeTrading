@@ -40,3 +40,8 @@ export function discountPercent(price: number, oldPrice?: number): number {
   if (!oldPrice || oldPrice <= price) return 0;
   return Math.round(((oldPrice - price) / oldPrice) * 100);
 }
+
+/** A shop's percentages: a dash while there is nothing to work them out from. */
+export function shopPercent(value: number, hasData: boolean): string {
+  return value > 0 || hasData ? `${value}%` : "–";
+}

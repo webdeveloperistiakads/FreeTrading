@@ -4,11 +4,19 @@ import { InfoTile, SectionHead } from "@/components/info/parts";
 import { ChatButton } from "@/components/info/ChatButton";
 import { HelpSearch } from "@/components/info/HelpSearch";
 import { CardsSection, CtaBand, FaqSection } from "@/components/info/sections";
-import { help as c } from "@/lib/content/footer-pages";
+import { help as cStatic } from "@/lib/content/footer-pages";
+import { getFooterPage } from "@/lib/api";
 
-export const metadata: Metadata = { title: c.meta.title, description: c.meta.lead };
+// The text comes from the backend (GET /pages/help); the built-in text is used if it cannot be reached.
+export const revalidate = 60;
 
-export default function HelpPage() {
+export async function generateMetadata(): Promise<Metadata> {
+  const c = await getFooterPage("help", cStatic);
+  return { title: c.meta.title, description: c.meta.lead };
+}
+
+export default async function HelpPage() {
+  const c = await getFooterPage("help", cStatic);
   return (
     <InfoPageLayout meta={c.meta} extra={<HelpSearch {...c.search} />}>
       <section className="grid gap-4">

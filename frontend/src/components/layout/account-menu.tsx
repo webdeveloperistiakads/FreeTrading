@@ -5,6 +5,7 @@ import { Package, Question, SignOut, UserCircle } from "@/components/ui/icons";
 import { Dropdown, DropdownItem, DropdownRow, DropdownSeparator } from "@/components/ui/dropdown";
 import { getMyOrders } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthProvider";
+import { canShop } from "@/lib/stores";
 import { AppearancePicker } from "@/components/theme/AppearancePicker";
 
 /**
@@ -20,8 +21,9 @@ export function AccountMenu() {
   const phone = user?.phone ? `+880 ${user.phone.slice(1, 5)} ${user.phone.slice(5)}` : "";
   useEffect(() => {
     setMounted(true);
-    void getMyOrders().then((o) => setOrders(o.length));
-  }, []);
+    // a staff account without the customer role has no orders to ask for (the server would refuse)
+    if (user?.id && canShop(user)) void getMyOrders().then((o) => setOrders(o.length));
+  }, [user]);
   const first = name.split(" ")[0];
 
   return (

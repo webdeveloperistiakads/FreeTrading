@@ -1,5 +1,6 @@
 "use client";
 
+import { isRated, reviewsLabel } from "@/lib/rating";
 import { requireAuth } from "@/lib/auth/gate";
 import { Link } from "@/lib/view-transitions";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -7,7 +8,7 @@ import { ArrowCounterClockwise, Check, Heart, Plus, SealCheck, ShoppingBagOpen, 
 import { discountPercent } from "@/lib/format";
 import { Money } from "@/components/ui/money";
 import { fmt, t } from "@/lib/messages";
-import { site } from "@/config/site";
+import { deliveryFees } from "@/lib/pricing";
 import { Photo } from "@/components/ui/photo";
 import { useWishlist } from "@/lib/stores";
 import { useToast } from "@/components/ui/overlays";
@@ -141,9 +142,15 @@ export function ProductCard({ product, seller, variant = "default" }: Props) {
           </Link>
         </h3>
         <div className="pc-rating">
-          <Star size="0.8125rem" weight="fill" color="#f5a524" aria-hidden="true" />
-          <b>{product.rating}</b>
-          <span>· {product.reviewCount} sold</span>
+          {isRated(product) ? (
+            <>
+              <Star size="0.8125rem" weight="fill" color="#f5a524" aria-hidden="true" />
+              <b>{product.rating}</b>
+              <span>· {reviewsLabel(product.reviewCount)}</span>
+            </>
+          ) : (
+            <span>No reviews yet</span>
+          )}
         </div>
         <div className="pc-price">
           <Money amount={product.price} className="pc-price-now" />
@@ -167,7 +174,7 @@ export function ProductCard({ product, seller, variant = "default" }: Props) {
         <div className="pc-meta">
           <span>
             <Truck size="0.875rem" aria-hidden="true" />
-            <Money amount={site.deliveryFee.dhaka} /> Dhaka
+            <Money amount={deliveryFees.dhaka} /> Dhaka
           </span>
           <span>
             <ArrowCounterClockwise size="0.875rem" aria-hidden="true" />

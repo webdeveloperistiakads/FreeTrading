@@ -17,8 +17,14 @@ const OPTIONS: (SelectOption & { zone: Zone; short: string })[] = [
  * "Delivery area": exactly two choices, built on the shared DropdownSelect (radio style). The value lives in one shared store
  * (useDeliveryZone), so the cart and the checkout always agree.
  */
-export function DeliveryAreaSelect() {
-  const [zone, setZone] = useDeliveryZone();
+export function DeliveryAreaSelect({ value, onChange }: { value?: Zone; onChange?: (zone: Zone) => void } = {}) {
+  const [stored, setStored] = useDeliveryZone();
+  // Checkout controls it (the address decides the zone); the cart uses the shared saved choice.
+  const zone = value ?? stored;
+  const setZone = (next: Zone) => {
+    setStored(next);
+    onChange?.(next);
+  };
   const id = useId();
   return (
     <div className="dsel">
@@ -32,7 +38,7 @@ export function DeliveryAreaSelect() {
         radio
         value={zone}
         onValueChange={(v) => setZone(v as Zone)}
-        options={OPTIONS.map(({ zone: _z, short: _s, ...o }) => ({ ...o, tag: undefined }))}
+        options={OPTIONS.map((o) => ({ ...o, tag: undefined }))}
         renderValue={(o) => {
           const cur = OPTIONS.find((x) => x.value === o?.value) ?? OPTIONS[0]!;
           return (
@@ -46,7 +52,7 @@ export function DeliveryAreaSelect() {
             </>
           );
         }}
-        footer={<><Info size="1rem" aria-hidden="true" />Delivery fee is charged per parcel. Paid to the rider in cash.</>}
+        footer={<><Info size="1rem" aria-hidden="true" />One delivery fee per order. Paid to the rider in cash.</>}
       />
     </div>
   );

@@ -4,7 +4,9 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { trackOrder } from "@/lib/api";
+import { fetchTracking, type TrackOut } from "@/lib/api/orders";
+import { ApiError } from "@/lib/api/client";
+import { ORDER_ID_RE } from "@/lib/track";
 import { BD_PHONE } from "@/lib/pricing";
 import { Hash } from "@phosphor-icons/react";
 import { PhoneInput, SubmitButton, TextInput } from "@/components/forms";
@@ -12,28 +14,33 @@ import { Controller } from "react-hook-form";
 import { Skeleton } from "@/components/ui/primitives";
 import { WarningCircle } from "@/components/ui/icons";
 import { TrackResult } from "@/components/order/order-card";
-import type { Order } from "@/types";
 
 const schema = z.object({
   phone: z.string().regex(BD_PHONE, "Enter an 11 digit number starting with 01"),
-  orderId: z.string().trim().regex(/^FT-\d{6}-\d{4}$/i, "Order IDs look like FT-261109-0042"),
+  orderId: z.string().trim().regex(ORDER_ID_RE, "Order IDs look like FT-261109-0042"),
 });
 type Values = z.infer<typeof schema>;
 
 export function TrackForm({ initialId = "" }: { initialId?: string }) {
-  const [order, setOrder] = useState<Order | null>(null);
-  const [notFound, setNotFound] = useState(false);
+  const [order, setOrder] = useState<TrackOut | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const { register, handleSubmit, control, formState: { errors } } = useForm<Values>({ resolver: zodResolver(schema), mode: "onTouched", defaultValues: { phone: "", orderId: initialId } });
 
   const onSubmit = handleSubmit(async (v) => {
     setLoading(true);
-    setNotFound(false);
+    setProblem(null);
     setOrder(null);
-    const res = await trackOrder(v.phone, v.orderId);
+    try {
+      setOrder(await fetchTracking(v.orderId, v.phone));
+    } catch (error) {
+      setProblem(
+        error instanceof ApiError && error.code === "order_not_found"
+          ? "We could not find an order with that phone number and order ID. Check both and try again."
+          : (error as Error).message,
+      );
+    }
     setLoading(false);
-    if (res) setOrder(res);
-    else setNotFound(true);
   });
 
   return (
@@ -46,10 +53,10 @@ export function TrackForm({ initialId = "" }: { initialId?: string }) {
         <SubmitButton className="sm:mt-[1.65rem]" status={loading ? "loading" : "idle"} labels={{ idle: "Track order", loading: "Tracking…" }} />
       </form>
       {loading && <Skeleton className="h-56" />}
-      {notFound && (
+      {problem && (
         <div role="alert" className="flex items-start gap-3 rounded-card border border-danger/30 bg-danger-soft p-4 text-sm text-danger">
           <WarningCircle size="1.375rem" weight="duotone" aria-hidden="true" />
-          <p>We could not find an order with that phone number and order ID. Check both and try again.</p>
+          <p>{problem}</p>
         </div>
       )}
       {order && <TrackResult order={order} />}

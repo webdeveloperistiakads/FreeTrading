@@ -4,7 +4,7 @@ import { TrustStrip } from "@/components/layout/trust-strip";
 import { Footer, FooterCompact } from "@/components/layout/footer";
 import { UtilityBar } from "@/components/layout/utility-bar";
 import { Logo } from "@/components/ui/logo";
-import { Countdown } from "@/components/ui/countdown";
+import { FlashCountdown } from "@/components/countdown/FlashCountdown";
 import { Button } from "@/components/ui/button";
 import { Money } from "@/components/ui/money";
 import { Check } from "@/components/ui/icons";
@@ -49,7 +49,7 @@ export default async function DevUiPage() {
         <Block title="Status chips"><div className="flex flex-wrap gap-2">
           <StatusChip tone="success"><Check size={12} weight="bold" aria-hidden="true" />Delivered</StatusChip><StatusChip tone="warning">Packed</StatusChip><StatusChip tone="danger">Return in progress</StatusChip><StatusChip tone="brand">Pay on delivery <Money amount={1350} /></StatusChip>
         </div></Block>
-        <Block title="Countdown"><div className="flex items-center gap-6"><Countdown endsAt={home.flashSale.endsAt} size="sm" /><Countdown endsAt={home.flashSale.endsAt} /><Countdown endsAt={home.flashSale.endsAt} size="lg" /></div></Block>
+        <Block title="Countdown"><div className="flex items-center gap-6"><FlashCountdown endsAt={home.flashSale.endsAt} size="sm" /><FlashCountdown endsAt={home.flashSale.endsAt} /><FlashCountdown endsAt={home.flashSale.endsAt} size="lg" /></div></Block>
         <Block title="Product cards">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {first && <ProductCard product={first} />}

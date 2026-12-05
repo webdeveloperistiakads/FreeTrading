@@ -1,7 +1,7 @@
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
 import { AuthGate } from "@/components/auth/AuthGate";
-import { loaderPathMap } from "@/lib/page-loaders";
+import { BOOT_SCRIPT } from "@/config/boot-script";
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, Noto_Sans_Bengali } from "next/font/google";
 import { ViewTransitions } from "@/lib/view-transitions";
@@ -11,6 +11,8 @@ import { OfflineGate } from "@/components/errors/OfflineGate";
 import { RouteProgress } from "@/components/ui/route-progress";
 import { NavMarkers } from "@/components/ui/nav-markers";
 import { site } from "@/config/site";
+import { SiteInfoProvider } from "@/components/site-info";
+import { getSiteInfo } from "@/lib/api/site-info";
 import "./globals.css";
 
 // One typeface for the whole site, exposed as --font-jakarta and set on <body> in globals.css.
@@ -48,25 +50,28 @@ export const metadata: Metadata = {
   openGraph: { siteName: site.name, type: "website", locale: "en_BD" },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const siteInfo = await getSiteInfo();
   return (
     <ViewTransitions>
     <html lang="en" data-theme="dark" className={`${jakarta.variable} ${taka.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: `try{var d=document.documentElement,K="freya-theme",S=localStorage.getItem(K),O=localStorage.getItem("ft-theme");if(S==="deep"||(!S&&O==="deep"))localStorage.setItem(K,"dark");else if(S==="matte"||(!S&&O==="matte"))localStorage.setItem(K,"light");var bot=navigator.webdriver||/bot|crawl|spider|lighthouse/i.test(navigator.userAgent);if(location.pathname==="/"&&!location.hash&&!bot&&!sessionStorage.getItem("freya_splash_seen")){d.setAttribute("data-splash","on")}if(location.pathname.indexOf("/medicine")===0&&!location.hash&&!bot&&!sessionStorage.getItem("freya_capsule_seen")&&d.getAttribute("data-splash")!=="on"){d.setAttribute("data-capsule","on")}var P=${JSON.stringify(loaderPathMap)},pv=P[location.pathname.replace(/\\/+$/,"")];if(pv&&!location.hash&&!bot&&!sessionStorage.getItem("freya_pl_"+pv))d.setAttribute("data-pl",pv)}catch(e){}` }} />
+        <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
       </head>
       <body suppressHydrationWarning>
         <SplashLoader />
         <OfflineGate />
         <RouteProgress />
         <NavMarkers />
-        <ThemeProvider>
-          <AuthProvider>
-            {children}
-            <AuthGate />
-          </AuthProvider>
-          <Toaster />
-        </ThemeProvider>
+        <SiteInfoProvider value={siteInfo}>
+          <ThemeProvider>
+            <AuthProvider>
+              {children}
+              <AuthGate />
+            </AuthProvider>
+            <Toaster />
+          </ThemeProvider>
+        </SiteInfoProvider>
       </body>
     </html>
     </ViewTransitions>

@@ -3,11 +3,19 @@ import { InfoPageLayout } from "@/components/info/InfoPageLayout";
 import { SectionHead } from "@/components/info/parts";
 import { CountUp } from "@/components/info/client";
 import { CardsSection, CtaBand, TextBlock } from "@/components/info/sections";
-import { about as c } from "@/lib/content/footer-pages";
+import { about as cStatic } from "@/lib/content/footer-pages";
+import { getFooterPage } from "@/lib/api";
 
-export const metadata: Metadata = { title: c.meta.title, description: c.meta.lead };
+// The text comes from the backend (GET /pages/about); the built-in text is used if it cannot be reached.
+export const revalidate = 60;
 
-export default function About() {
+export async function generateMetadata(): Promise<Metadata> {
+  const c = await getFooterPage("about", cStatic);
+  return { title: c.meta.title, description: c.meta.lead };
+}
+
+export default async function About() {
+  const c = await getFooterPage("about", cStatic);
   return (
     <InfoPageLayout meta={c.meta}>
       <div className="i-grid i-g4">

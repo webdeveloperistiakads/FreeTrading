@@ -4,13 +4,19 @@ import type { CartItem, Product, Voucher } from "@/types";
 
 export const isDhakaCity = (district: string) => district.trim().toLowerCase() === "dhaka";
 
-/** ৳60 inside Dhaka city, ৳120 outside, per parcel. */
-export const deliveryFee = (district: string) => (isDhakaCity(district) ? site.deliveryFee.dhaka : site.deliveryFee.outside);
+/** One fee per order (the backend's rule), in taka. The numbers come from the server through setDeliveryFees;
+ * the ones in config/site.ts show until then, and on a site without an API. Checkout always uses the server's price. */
+export const deliveryFees: { dhaka: number; outside: number } = { ...site.deliveryFee };
+export function setDeliveryFees(insidePoisha: number, outsidePoisha: number) {
+  deliveryFees.dhaka = insidePoisha / 100;
+  deliveryFees.outside = outsidePoisha / 100;
+}
+export const deliveryFee = (district: string) => (isDhakaCity(district) ? deliveryFees.dhaka : deliveryFees.outside);
 
 /** The two delivery areas the shopper can choose between. */
 export type Zone = "inside" | "outside";
 export const zoneOfDistrict = (district: string): Zone => (isDhakaCity(district) ? "inside" : "outside");
-export const zoneFee = (zone: Zone) => (zone === "inside" ? site.deliveryFee.dhaka : site.deliveryFee.outside);
+export const zoneFee = (zone: Zone) => (zone === "inside" ? deliveryFees.dhaka : deliveryFees.outside);
 export const zoneName = (zone: Zone) => (zone === "inside" ? "Inside Dhaka" : "Outside Dhaka");
 /** [minDays, maxDays] per zone: 1–2 days inside Dhaka, 3–5 days outside. */
 export const zoneEtaDays = (zone: Zone): [number, number] => (zone === "inside" ? [1, 2] : [3, 5]);
@@ -37,8 +43,10 @@ export function etaRange(districtOrZone: string, from: Date = new Date()): strin
 /** Flash-sale stock bar: sold / (sold + left), as a 0–100 percentage. */
 export const stockPercent = (sold: number, left: number) => (sold + left === 0 ? 0 : Math.round((sold / (sold + left)) * 100));
 
-/** Max quantity a customer can order of a product (flash-sale limit, otherwise stock-free 99). */
-export const maxQty = (p: Pick<Product, "flash">) => (p.flash ? Math.min(p.flash.maxPerOrder, p.flash.left) : 99);
+/** The most of one item an order may hold. */
+export const MAX_LINE_QTY = 10;
+/** Max quantity a customer can order of a product (flash-sale limit, otherwise 10). */
+export const maxQty = (p: Pick<Product, "flash">) => (p.flash ? Math.min(p.flash.maxPerOrder, p.flash.left, MAX_LINE_QTY) : MAX_LINE_QTY);
 
 export interface CartLine {
   item: CartItem;
@@ -56,11 +64,12 @@ export interface Parcel {
 export function splitParcels(lines: CartLine[], zoneOrDistrict: string): Parcel[] {
   const bySeller = new Map<string, CartLine[]>();
   for (const l of lines) bySeller.set(l.product.sellerSlug, [...(bySeller.get(l.product.sellerSlug) ?? []), l]);
-  return [...bySeller.entries()].map(([sellerSlug, ls]) => ({
+  // One delivery fee per order: it is counted on the first parcel only.
+  return [...bySeller.entries()].map(([sellerSlug, ls], i) => ({
     sellerSlug,
     lines: ls,
     subtotal: ls.reduce((s, l) => s + l.product.price * l.item.qty, 0),
-    delivery: feeFor(zoneOrDistrict),
+    delivery: i === 0 ? feeFor(zoneOrDistrict) : 0,
   }));
 }
 
@@ -95,7 +104,7 @@ export function totals(parcels: Parcel[], voucher?: Voucher): Totals {
   if (voucher?.kind === "flat") discount = Math.min(voucher.amount ?? 0, items);
   if (voucher?.kind === "free-delivery") discount = delivery;
   // Reaching the free-delivery target waives the fee, on top of a flat voucher.
-  else if (items >= FREE_DELIVERY_AT && delivery > 0) discount += delivery;
+  else if (FREE_DELIVERY_AT !== null && items >= FREE_DELIVERY_AT && delivery > 0) discount += delivery;
   return { items, delivery, discount, total: items + delivery - discount, parcels: parcels.length };
 }
 

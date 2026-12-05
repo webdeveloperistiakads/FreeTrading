@@ -6,7 +6,7 @@ export const bdPhone = (msg = "Enter an 11 digit number starting with 01") => z.
 export const email = (msg = "Enter a valid email address") => z.string().trim().email(msg);
 export const phoneOrEmail = (msg = "Enter a valid phone number or email") =>
   z.string().trim().refine((v) => /^01[3-9]\d{8}$/.test(v.replace(/\D/g, "")) || /^\S+@\S+\.\S+$/.test(v), msg);
-export const orderId = (msg = "Order IDs look like FT-24A7K9") => z.string().trim().regex(/^FT-[A-Z0-9]{6}$/i, msg);
+export const orderId = (msg = "Order IDs look like FT-261109-0042") => z.string().trim().regex(/^FT-([A-Z0-9]{6}|\d{6}-\d{4,8}(-[A-Z])?)$/i, msg);
 export const optionalOrderId = (msg?: string) => orderId(msg).or(z.literal(""));
 export const message = (msg = "Please write at least 20 characters") => z.string().trim().min(20, msg).max(1000, msg);
 export const password = (msg = "Use at least 8 characters") => z.string().min(8, msg);

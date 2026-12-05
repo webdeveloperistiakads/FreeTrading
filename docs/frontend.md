@@ -9,7 +9,7 @@ Where frontend work belongs. The frontend is **Planned**: only empty directories
 - `frontend/src/components/layout/`: shell, navigation, page frames.
 - `frontend/src/features/`: one folder per module, holding that module's components, hooks and types.
 - `frontend/src/hooks/`, `frontend/src/types/`: code shared across features.
-- `frontend/src/lib/api/`: the HTTP client for the Laravel API.
+- `frontend/src/lib/api/`: the HTTP client for the backend API.
 - `frontend/public/`: static assets. `frontend/tests/`: tests.
 
 ## Where a new page or feature goes (Proposed)

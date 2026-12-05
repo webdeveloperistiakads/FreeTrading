@@ -1,5 +1,7 @@
 node_modules/
 .next/
+.next-dev/
+.next-check*/
 out/
 release/
 npm-cache/
@@ -11,6 +13,7 @@ npm-cache/
 .env
 .env.*
 !.env.example
+!.env.*.example
 !.env.vercel.example
 
 # Keep release evidence locally; only the summary belongs in Git.
@@ -18,6 +21,13 @@ npm-cache/
 !/doc/assets/homepage-release/README.md
 
 # verification builds (scripts/check-routes.mjs, scripts/screenshots.mjs)
-.next-check/
 /frontend/screenshots/
 /.perf/
+
+# database dumps, base backups, WAL and stored uploads never belong in Git
+backups/
+base_backups/
+pg_wal/
+backend/var/
+*.dump
+*.sql.gz

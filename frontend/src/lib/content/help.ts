@@ -32,7 +32,7 @@ export const articles: HelpArticle[] = [
   a("orders", "cancel-an-order", "Cancel an order", "You can cancel for free until the courier collects it.", ["Open the order in your account and choose Cancel, or contact support with your order ID.", "Once the parcel is with the courier you can still refuse it at the door, or return it within the return window."]),
   a("orders", "change-address", "Change my delivery address", "Change it before the seller ships.", ["Contact support with your order ID as early as you can. If the seller has not handed the parcel to the courier, we update the address for free."]),
   a("orders", "order-limits", "Why was my order cancelled?", "The usual reasons, and what to do next.", ["Orders are cancelled when stock runs out, the phone cannot be reached or the price was listed wrongly. You are never charged for a cancelled order. You can order again at any time."]),
-  a("delivery", "delivery-fee", "Delivery fee", "৳60 inside Dhaka and ৳120 outside, per parcel.", ["The fee is per parcel, not per item. If you buy from two sellers, you get two parcels and pay two fees. The fee is shown on every product before you order."]),
+  a("delivery", "delivery-fee", "Delivery fee", "৳60 inside Dhaka and ৳120 outside, per order.", ["The fee is per order, not per item. If you buy from two sellers, you get two parcels and still pay one fee. The fee is shown before you order."]),
   a("delivery", "delivery-time", "How long will delivery take?", "1–2 days inside Dhaka, 3–5 outside.", ["Order before 4 PM inside Dhaka and many parcels arrive the same day. Outside Dhaka, allow 3 to 5 days. Public holidays can add a day."]),
   a("delivery", "missed-delivery", "I missed my delivery", "The rider tries up to three times.", ["The rider calls before arriving. If you miss the call, they try again the next day. After three failed attempts the parcel goes back to the seller."]),
   a("returns-refunds", "return-window", "Return window", "7 days for most products, 14 for fashion.", ["Most products can be returned within 7 days, fashion within 14. Groceries and medicine only if wrong, damaged or expired (3 days). Items must be unused and in their original packaging."]),
@@ -52,7 +52,7 @@ export const articles: HelpArticle[] = [
 
 export const topQuestions = [
   { q: "When do I pay?", a: "Pay the rider in cash after the parcel is in your hands. No advance payment, ever." },
-  { q: "How much is delivery?", a: "৳60 inside Dhaka and ৳120 outside Dhaka, per parcel. It is shown before you order." },
+  { q: "How much is delivery?", a: "৳60 inside Dhaka and ৳120 outside Dhaka, once per order. It is shown before you order." },
   { q: "How do I return something?", a: "Open the order and choose Start a return inside the return window. We collect it from your door." },
   { q: "Are sellers verified?", a: "Yes. Every seller is checked with NID or trade licence before they can list." },
   { q: "Which couriers do you use?", a: "Pathao, Steadfast and RedX, whichever is fastest for your area." },

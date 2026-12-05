@@ -1,8 +1,11 @@
+"use client";
+
 import { Logo } from "@/components/brand/Logo";
-import { company } from "@/config/company";
+import { useSiteInfo } from "@/components/site-info";
+import { invoiceCompanyLines, vatIncluded, vatPercent } from "@/lib/company";
 import { amountInWords } from "@/lib/invoice/amountInWords";
 import { code128 } from "@/lib/invoice/barcode";
-import { fmtNum, formatPhone, invoiceDateLabel, statusLabel, zoneLabel, type InvoiceDocument } from "@/lib/invoice/model";
+import { fmtNum, formatPhone, invoiceDateLabel, paymentWords, zoneLabel, type InvoiceDocument } from "@/lib/invoice/model";
 import { signatureFont } from "@/components/invoice/signature-font";
 import "./invoice.css";
 
@@ -34,6 +37,8 @@ const delay = (s: number) => ({ animationDelay: `${s}s` });
  * total up. The `.inv-reveal` / stamp / signature animations only run inside an `.inv-printer.go` wrapper.
  */
 export function InvoiceSheet({ invoice: inv, grandTotal }: { invoice: InvoiceDocument; grandTotal?: number }) {
+  const company = useSiteInfo();
+  const vat = inv.vatRateBps ?? null;
   const shown = grandTotal ?? inv.total;
   const phone = formatPhone(inv.customer.phone);
   const cancelled = inv.status === "cancelled";
@@ -47,10 +52,7 @@ export function InvoiceSheet({ invoice: inv, grandTotal }: { invoice: InvoiceDoc
               <Logo size="lg" tone="ink" />
             </div>
             <div className="inv-legal">
-              {company.legalName}<br />
-              {company.address}<br />
-              Trade licence {company.tradeLicence} · BIN {company.bin}<br />
-              {company.email} · {company.phone}
+              {invoiceCompanyLines(company, vat !== null).map((line) => <span key={line}>{line}<br /></span>)}
             </div>
           </div>
           <div className="inv-doc">
@@ -63,7 +65,7 @@ export function InvoiceSheet({ invoice: inv, grandTotal }: { invoice: InvoiceDoc
           <div><span className="inv-lab">Invoice no.</span><b>{inv.invoiceNo}</b></div>
           <div><span className="inv-lab">Invoice date</span><b>{invoiceDateLabel(inv.issuedAt)}</b></div>
           <div><span className="inv-lab">Order no.</span><b>{inv.orderNo}</b></div>
-          <div><span className="inv-lab">Payment status</span><span className={`inv-status inv-status-${inv.status}`}>{statusLabel[inv.status]}</span></div>
+          <div><span className="inv-lab">Payment status</span><span className={`inv-status inv-status-${inv.status}`}>{paymentWords(inv).status}</span></div>
         </div>
 
         <div className="inv-parties inv-reveal" style={delay(1.3)}>
@@ -81,7 +83,7 @@ export function InvoiceSheet({ invoice: inv, grandTotal }: { invoice: InvoiceDoc
               <strong>{inv.seller.name}{inv.seller.moreSellers > 0 && ` + ${inv.seller.moreSellers} more`}</strong><br />
               {inv.seller.kyc ? "KYC-verified seller" : "Seller"} · ID {inv.seller.sellerId}<br />
               {inv.seller.area}<br />
-              Courier: {inv.seller.courier} · {inv.seller.parcels} parcel{inv.seller.parcels === 1 ? "" : "s"}
+              Courier: {inv.seller.courier || "after packing"} · {inv.seller.parcels} parcel{inv.seller.parcels === 1 ? "" : "s"}
             </p>
           </div>
         </div>
@@ -112,7 +114,8 @@ export function InvoiceSheet({ invoice: inv, grandTotal }: { invoice: InvoiceDoc
             <div className="inv-pay">
               <span className="inv-lab">Payment</span>
               <div className="inv-row2">Method<b>{inv.paymentMethod}</b></div>
-              <div className="inv-row2">{inv.status === "paid" ? "Paid by customer" : "Collect from customer"}<b><Tk n={inv.total} /></b></div>
+              <div className="inv-row2">{paymentWords(inv).amountLine}<b><Tk n={inv.total} /></b></div>
+              {inv.paymentReference && <div className="inv-row2">Reference<b>{inv.paymentReference}</b></div>}
               <div className="inv-row2">Est. delivery<b>{inv.estDelivery}</b></div>
             </div>
             <div className="inv-words">Amount in words: <b>{amountInWords(inv.total)}</b></div>
@@ -122,7 +125,7 @@ export function InvoiceSheet({ invoice: inv, grandTotal }: { invoice: InvoiceDoc
             {inv.discount > 0 && <div className="inv-row2">Discount<b style={{ color: "#16a34a" }}><Tk n={-inv.discount} /></b></div>}
             <div className="inv-row2">Delivery · {zoneLabel(inv.zone)}<b><Tk n={inv.delivery} /></b></div>
             <div className="inv-grand"><span>{inv.status === "paid" ? "Total paid" : "Total due"}</span><b data-grand><Tk n={shown} /></b></div>
-            <div className="inv-vat">All prices include VAT where applicable</div>
+            {vat !== null && <div className="inv-row2">Includes VAT ({vatPercent(vat)}%)<b><Tk n={vatIncluded(inv.total, vat)} /></b></div>}
           </div>
         </div>
 
@@ -130,15 +133,15 @@ export function InvoiceSheet({ invoice: inv, grandTotal }: { invoice: InvoiceDoc
           <div>
             <span className="inv-lab">Terms &amp; notes</span>
             <ol>
-              <li>Please pay the rider the exact amount above. Riders never ask for extra money.</li>
+              <li>{paymentWords(inv).term}</li>
               <li>Returns accepted within 7 days of delivery in original condition. Refunds within 10 days of approval.</li>
               <li>Keep this invoice for warranty and return requests.</li>
               {inv.prescription && <li>Prescription: uploaded, and checked by a pharmacist before shipping.</li>}
             </ol>
           </div>
           <div className="inv-sign">
-            <div className={`inv-sig ${signatureFont.className}`}>Freya Trading</div>
-            <div className="inv-line">Authorised by {company.legalName}</div>
+            <div className={`inv-sig ${signatureFont.className}`}>{company.name}</div>
+            <div className="inv-line">Authorised by {company.legal_name || company.name}</div>
           </div>
         </div>
       </div>
@@ -147,6 +150,8 @@ export function InvoiceSheet({ invoice: inv, grandTotal }: { invoice: InvoiceDoc
         <div className={`inv-stamp${inv.status === "paid" ? " inv-stamp-paid" : ""}`} aria-hidden="true">
           {inv.status === "paid" ? (
             <>PAID<small>THANK YOU</small></>
+          ) : inv.online ? (
+            <>AWAITING<br />PAYMENT<small><span className="taka">৳</span>{fmtNum(inv.total).replace(/\.00$/, "")}</small></>
           ) : (
             <>DUE ON<br />DELIVERY<small>COD · <span className="taka">৳</span>{fmtNum(inv.total).replace(/\.00$/, "")}</small></>
           )}

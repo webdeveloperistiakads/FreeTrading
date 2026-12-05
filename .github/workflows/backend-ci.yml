@@ -1,0 +1,55 @@
+name: Backend CI
+
+on:
+  push:
+    paths: ["backend/**", ".github/workflows/backend-ci.yml"]
+  pull_request:
+    paths: ["backend/**", ".github/workflows/backend-ci.yml"]
+  workflow_call:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: freya
+          POSTGRES_PASSWORD: freya
+          POSTGRES_DB: freya
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U freya" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s
+          --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+asyncpg://freya:freya@localhost:5432/freya
+      REDIS_URL: redis://localhost:6379/0
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy app
+      - name: Security scan of our code
+        run: uv run bandit -c pyproject.toml -r app scripts -q -x '*/tests/*'
+      - name: Known weaknesses in the packages
+        run: uv run pip-audit
+      - run: uv run alembic upgrade head
+      - run: uv run python -m scripts.import_locations
+      - run: uv run pytest --cov=app
+      - name: Health checks (database and Redis are real here)
+        run: |
+          uv run uvicorn app.main:app --port 8010 &
+          for i in $(seq 1 30); do curl -sf http://localhost:8010/health && break; sleep 1; done
+          curl -sf http://localhost:8010/health
+          curl -sf http://localhost:8010/health/ready

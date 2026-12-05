@@ -22,6 +22,12 @@ export interface Conversation {
   messages: AiMessage[];
 }
 
+export interface Memory {
+  id: string;
+  label: string;
+  value: string;
+}
+
 export interface AiSettings {
   name: string;
   accent: string;
@@ -38,26 +44,6 @@ export const accents = [
   { label: "Purple", value: "#7C3AED" },
 ] as const;
 
-const day = 86400000;
-const now = Date.now();
-const iso = (ms: number) => new Date(ms).toISOString();
-
-/** Seeded history (mock). */
-export const seedHistory: Conversation[] = [
-  { id: "h1", title: "Finding earbuds by photo", preview: "Found 3 matches. The first has noise cancelling…", tags: ["Photo · 3 products"], at: iso(now - 3600000), messages: [] },
-  { id: "h2", title: "Eid gift for my mother", preview: "You added the three-piece to your cart", tags: ["3 products"], at: iso(now - day - 2 * 3600000), messages: [] },
-  { id: "h3", title: "Where is order FT-261109-0042?", preview: "With the Pathao rider, arriving today", at: iso(now - day - 5 * 3600000), messages: [] },
-  { id: "h4", title: "Which rice cooker is better?", preview: "Compared 2 models", tags: ["Compare"], at: iso(now - 4 * day), messages: [] },
-  { id: "h5", title: "How do I return something?", preview: "Tap 'Request return' in My orders…", at: iso(now - 20 * day), messages: [] },
-];
-
-export const seedMemories = [
-  { id: "m1", label: "Default address", value: "House 12, Road 7, Sector 4, Uttara" },
-  { id: "m2", label: "Typical budget", value: "৳1,500 – ৳3,000" },
-  { id: "m3", label: "Favourite categories", value: "Electronics, Fashion" },
-  { id: "m4", label: "Panjabi size", value: "L (40)" },
-];
-
 interface AiState {
   greetingDismissed: boolean;
   tab: "chat" | "history" | "account";
@@ -65,7 +51,7 @@ interface AiState {
   settings: AiSettings;
   messages: AiMessage[];
   history: Conversation[];
-  memories: typeof seedMemories;
+  memories: Memory[];
   dismissGreeting: () => void;
   setTab: (t: AiState["tab"]) => void;
   setCustomising: (c: boolean) => void;
@@ -85,8 +71,8 @@ export const useAi = create<AiState>()(
       customising: false,
       settings: { name: "Freya AI", accent: accents[0].value, textSize: "Medium", style: "Short", memoryOn: true },
       messages: [],
-      history: seedHistory,
-      memories: seedMemories,
+      history: [],
+      memories: [],
       dismissGreeting: () => set({ greetingDismissed: true }),
       setTab: (tab) => set({ tab, customising: false }),
       setCustomising: (customising) => set({ customising }),
@@ -107,6 +93,7 @@ export const useAi = create<AiState>()(
       deleteAll: () => set({ history: [], messages: [] }),
       removeMemory: (id) => set((st) => ({ memories: st.memories.filter((m) => m.id !== id) })),
     }),
-    { name: "ft-ai", partialize: (s) => ({ greetingDismissed: s.greetingDismissed, settings: s.settings, messages: s.messages, history: s.history, memories: s.memories }) },
+    // version 1 drops the made-up history and memories that version 0 started with
+    { name: "ft-ai", version: 1, migrate: (old) => ({ ...(old as AiState), history: [], memories: [] }), partialize: (s) => ({ greetingDismissed: s.greetingDismissed, settings: s.settings, messages: s.messages, history: s.history, memories: s.memories }) },
   ),
 );

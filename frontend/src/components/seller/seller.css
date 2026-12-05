@@ -1,0 +1,47 @@
+/* Seller Center pieces that Tailwind utilities do not express well. Colours are the site tokens. */
+
+/* A table that turns into stacked cards on phones. Every cell names itself with data-label. */
+.sc-table-box { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.sc-table { width: 100%; min-width: 40rem; text-align: left; font-size: 0.875rem; }
+.sc-table th { padding: 0.75rem 1rem; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); border-bottom: 1px solid var(--border); }
+.sc-table td { padding: 0.75rem 1rem; vertical-align: middle; }
+.sc-table tbody tr + tr { border-top: 1px solid var(--border); }
+.sc-table tbody tr[data-click] { cursor: pointer; }
+.sc-table tbody tr[data-click]:hover { background: var(--bg); }
+.sc-table .sc-num { text-align: right; white-space: nowrap; }
+.sc-open { display: inline-flex; flex-direction: column; justify-content: center; align-items: flex-start; min-height: 2.75rem; min-width: 0; font-weight: 700; text-align: left; }
+
+@media (max-width: 760px) {
+  .sc-table-box { overflow: visible; border: 0; background: transparent; }
+  .sc-table { display: block; min-width: 0; }
+  .sc-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .sc-table tbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+  .sc-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; padding: 0.9rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+  .sc-table tbody tr + tr { border-top: 1px solid var(--border); }
+  .sc-table td { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0; min-width: 0; text-align: right; overflow-wrap: anywhere; }
+  .sc-table td::before { content: attr(data-label); flex: none; font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+  .sc-table td[data-main] { justify-content: flex-start; text-align: left; }
+  .sc-table td[data-main]::before { content: none; }
+}
+
+/* Sales chart: bar heights are set from the real values. */
+.sc-bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(0.35rem, 1.5vw, 1rem); }
+.sc-plot { display: flex; align-items: flex-end; height: 10rem; border-bottom: 1px solid var(--border); }
+.sc-bar { width: 100%; border-radius: 0.4rem 0.4rem 0 0; background: var(--brand); }
+
+/* The packing slip made in the browser: printed alone. */
+.sc-slip { display: none; }
+@media print {
+  body[data-printing-slip] > *:not(.sc-slip) { display: none !important; }
+  body[data-printing-slip] > .sc-slip { display: block; color: #000; background: #fff; padding: 12mm; }
+}
+
+/* The theme switch sits at the right edge here: 40px or more to tap, and its tip opens inwards. */
+.ts-wrap.sc-switch { --ts-w: 5rem; --ts-h: 2.75rem; --ts-k: 2.2rem; }
+.ts-wrap.sc-switch .ts-tip { left: auto; right: 0; transform: translateY(-4px); }
+.ts-wrap.sc-switch:hover .ts-tip, .ts-wrap.sc-switch:has(.ts:focus-visible) .ts-tip { transform: none; }
+
+/* Every Seller Center page: tap targets of at least 40px, and fields that may shrink on small phones. */
+.sc-main button.liquid-btn, .sc-main a.liquid-btn { min-height: 2.75rem; }
+.sc-main .grid > *, .sc-main form, .sc-main .ff-field, .sc-main .ff-box, .sc-main .ff-input { min-width: 0; }
+.sc-link { display: inline-flex; align-items: center; min-height: 2.75rem; vertical-align: middle; }

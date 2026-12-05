@@ -1,0 +1,123 @@
+<!doctype html>
+{# Layout uses tables so WeasyPrint and Chrome draw it the same way. #}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Payout statement {{ day(s.paid_on) }}</title>
+<style>
+  @font-face { font-family: Jakarta; font-weight: 400; src: url("{{ fonts.plus_jakarta_sans_400 }}") format("woff"); }
+  @font-face { font-family: Jakarta; font-weight: 700; src: url("{{ fonts.plus_jakarta_sans_700 }}") format("woff"); }
+  @font-face { font-family: NotoBn; font-weight: 400; src: url("{{ fonts.noto_sans_bengali_400 }}") format("woff"); }
+  @font-face { font-family: NotoBn; font-weight: 700; src: url("{{ fonts.noto_sans_bengali_700 }}") format("woff"); }
+  @page { size: A4; margin: 14mm 12mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font-family: Jakarta, NotoBn, sans-serif; color: #1f2329; font-size: 10px; line-height: 1.5; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { vertical-align: top; text-align: left; padding: 5px 6px; }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; }
+  h1 { margin: 0; font-size: 18px; text-align: right; }
+  h2 { font-size: 12px; margin: 18px 0 6px; }
+  .head td { padding: 0; }
+  .name { font-size: 16px; font-weight: 700; }
+  .muted { color: #6b7280; }
+  .band { height: 4px; background: #f86b1b; margin: 10px 0 12px; }
+  .meta { border: 1px solid #e6e7ea; background: #fafafb; table-layout: fixed; }
+  .meta td { padding: 8px 10px; border-right: 1px solid #e6e7ea; overflow-wrap: anywhere; }
+  .lab { display: block; font-size: 8px; letter-spacing: 1px; text-transform: uppercase; color: #6b7280; font-weight: 700; }
+  .list th { background: #15181d; color: #fff; font-size: 8px; text-transform: uppercase; letter-spacing: .6px; }
+  .list td { border-bottom: 1px solid #eef0f2; }
+  .list tr.sum td { border-top: 1.5px solid #15181d; font-weight: 700; }
+  .list th.r { text-align: right; }
+  .r { text-align: right; white-space: nowrap; }
+  .totals { width: 62%; margin-left: 38%; margin-top: 18px; page-break-inside: avoid; }
+  .totals td { border-bottom: 1px solid #eef0f2; }
+  .totals tr.grand td { border-top: 2px solid #15181d; font-size: 15px; font-weight: 700; }
+  .foot { margin-top: 20px; border-top: 1px solid #eef0f2; padding-top: 8px; color: #6b7280; font-size: 9px; }
+</style>
+</head>
+<body>
+<table class="head">
+  <tr>
+    <td>
+      <div class="name">{{ company_name }}</div>
+      {% for line in company_lines %}
+      <div class="muted">{{ line }}</div>
+      {% endfor %}
+    </td>
+    <td><h1>Payout statement</h1></td>
+  </tr>
+</table>
+<div class="band"></div>
+<table class="meta">
+  <tr>
+    <td><span class="lab">Shop</span><b>{{ s.shop_name }}</b></td>
+    <td><span class="lab">Payout date</span><b>{{ day(s.paid_on) }}</b><br>{{ status }}{% if s.reference %}<br>Reference {{ s.reference }}{% endif %}</td>
+    <td><span class="lab">Period</span><b>{{ day(s.period_from) }} to {{ day(s.paid_on) }}</b><br><span class="muted">{{ "From the first money movement" if s.first else "Since the payout before" }}</span></td>
+    <td><span class="lab">Paid to</span><b>{{ method }} {{ s.account_number }}</b><br>{{ s.account_name }}</td>
+  </tr>
+</table>
+
+<h2>Orders</h2>
+{% if s.orders %}
+<table class="list">
+  <thead><tr><th>Order number</th><th>Delivered</th><th class="r">Cash collected</th><th class="r">Goods</th><th class="r">Commission{% if rate %} {{ rate }}{% endif %}</th><th class="r">Delivery, other</th><th class="r">Owed to you</th></tr></thead>
+  <tbody>
+    {% for o in s.orders %}
+    <tr>
+      <td>{{ o.number }}</td>
+      <td>{{ day(o.delivered_at) if o.delivered_at else "–" }}</td>
+      <td class="r">{{ money(o.cash_collected_poisha) if o.cash_collected_poisha is not none else "Paid online" }}</td>
+      <td class="r">{{ money(o.goods_poisha) }}</td>
+      <td class="r">{{ money(o.commission_poisha) }}{% if not rate %} ({{ percent(o.commission_bps) }}){% endif %}</td>
+      <td class="r">{{ money(o.other_poisha) }}</td>
+      <td class="r">{{ money(o.owed_poisha) }}</td>
+    </tr>
+    {% endfor %}
+    <tr class="sum"><td colspan="2">All orders</td><td class="r">{{ money(s.cash_total) }}</td><td class="r">{{ money(s.goods_total) }}</td><td class="r">{{ money(s.commission_total) }}</td><td class="r">{{ money(s.order_other_total) }}</td><td class="r">{{ money(s.orders_total) }}</td></tr>
+  </tbody>
+</table>
+{% else %}
+<p class="muted">No order became payable in this period.</p>
+{% endif %}
+
+{% if s.returns %}
+<h2>Returns and refunds</h2>
+<table class="list">
+  <thead><tr><th>Return</th><th>Order number</th><th>Date</th><th class="r">Refunded to customer</th><th class="r">Commission given back</th><th class="r">Effect on you</th></tr></thead>
+  <tbody>
+    {% for r in s.returns %}
+    <tr><td>{{ r.return_number or "–" }}</td><td>{{ r.order_number }}</td><td>{{ day(r.at) }}</td><td class="r">{{ money(r.refund_poisha) }}</td><td class="r">{{ money(r.commission_back_poisha) }}</td><td class="r">{{ money(r.net_poisha) }}</td></tr>
+    {% endfor %}
+    <tr class="sum"><td colspan="3">All returns and refunds</td><td class="r">{{ money(s.refund_total) }}</td><td class="r">{{ money(s.commission_back_total) }}</td><td class="r">{{ money(s.returns_total) }}</td></tr>
+  </tbody>
+</table>
+{% endif %}
+
+{% if s.other %}
+<h2>Other money movements</h2>
+<table class="list">
+  <thead><tr><th>Date</th><th>What</th><th class="r">Amount</th></tr></thead>
+  <tbody>
+    {% for o in s.other %}
+    <tr><td>{{ day(o.at) }}</td><td>{{ o.what }}</td><td class="r">{{ money(o.amount_poisha) }}</td></tr>
+    {% endfor %}
+    <tr class="sum"><td colspan="2">All other movements</td><td class="r">{{ money(s.other_total) }}</td></tr>
+  </tbody>
+</table>
+{% endif %}
+
+<table class="totals">
+  <tr><td>Left in your balance from before</td><td class="r">{{ money(s.carried_poisha) }}</td></tr>
+  <tr><td>Orders</td><td class="r">{{ money(s.orders_total) }}</td></tr>
+  <tr><td>Returns and refunds</td><td class="r">{{ money(s.returns_total) }}</td></tr>
+  <tr><td>Other movements</td><td class="r">{{ money(s.other_total) }}</td></tr>
+  {% if s.kept_back_poisha %}
+  <tr><td>Kept back for amounts still in the return period</td><td class="r">{{ money(-s.kept_back_poisha) }}</td></tr>
+  {% endif %}
+  <tr class="grand"><td>Total of this payout</td><td class="r">{{ money(s.total_poisha) }}</td></tr>
+</table>
+
+<div class="foot">{{ company_name }} · {{ website }} · Made from the ledger of your shop. The account number is shortened on purpose.</div>
+</body>
+</html>

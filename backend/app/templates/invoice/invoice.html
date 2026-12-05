@@ -1,0 +1,222 @@
+<!doctype html>
+{# The same design as the website's InvoiceSheet. Layout uses tables so WeasyPrint and Chrome
+   draw it the same way. #}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Invoice {{ number }}</title>
+<style>
+  @font-face { font-family: Jakarta; font-weight: 400; src: url("{{ fonts.plus_jakarta_sans_400 }}") format("woff"); }
+  @font-face { font-family: Jakarta; font-weight: 700; src: url("{{ fonts.plus_jakarta_sans_700 }}") format("woff"); }
+  @font-face { font-family: Jakarta; font-weight: 800; src: url("{{ fonts.plus_jakarta_sans_800 }}") format("woff"); }
+  @font-face { font-family: NotoBn; font-weight: 400; src: url("{{ fonts.noto_sans_bengali_400 }}") format("woff"); }
+  @font-face { font-family: NotoBn; font-weight: 700; src: url("{{ fonts.noto_sans_bengali_700 }}") format("woff"); }
+  @font-face { font-family: Signature; font-weight: 400; src: url("{{ fonts.mrs_saint_delafield_400 }}") format("woff"); }
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: Jakarta, NotoBn, sans-serif; color: #1f2329; font-size: 11px; line-height: 1.5; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { vertical-align: top; text-align: left; padding: 0; }
+  .r { text-align: right; white-space: nowrap; }
+  .band { height: 5px; background: linear-gradient(90deg, #15181d 0%, #15181d 70%, #f86b1b 70%, #f86b1b 100%); }
+  .in { padding: 34px 40px 120px; position: relative; }
+  .lab { display: block; font-size: 8.5px; letter-spacing: 1.2px; text-transform: uppercase; color: #9ca3af; font-weight: 700; margin-bottom: 3px; }
+  .brand td { vertical-align: middle; }
+  .brand .word { font-size: 19px; font-weight: 800; color: #15181d; padding-left: 10px; }
+  .brand .word span { color: #f86b1b; }
+  .legal { color: #6b7280; font-size: 10px; line-height: 1.65; margin-top: 10px; }
+  h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: 4px; color: #15181d; }
+  .copy { font-size: 9px; letter-spacing: 1.2px; text-transform: uppercase; color: #9ca3af; margin-top: 3px; }
+  .meta { margin-top: 22px; border: 1px solid #e6e7ea; background: #fafafb; table-layout: fixed; }
+  .meta td { padding: 10px 12px; border-right: 1px solid #e6e7ea; }
+  .meta b { font-size: 11.5px; color: #15181d; }
+  .status { font-weight: 700; }
+  .due { color: #b45309; } .paid { color: #15803d; } .cancelled { color: #6b7280; }
+  .parties { margin: 20px 0; table-layout: fixed; }
+  .parties td { padding-right: 18px; color: #4b5563; }
+  .parties strong { color: #15181d; font-size: 11.5px; }
+  .items thead th { background: #15181d; color: #fff; font-size: 8.5px; letter-spacing: 1.2px; text-transform: uppercase; padding: 8px 9px; }
+  .items th.r { text-align: right; }
+  .items td { padding: 11px 9px; border-bottom: 1px solid #eef0f2; }
+  .items small { display: block; color: #6b7280; font-size: 9.5px; margin-top: 2px; }
+  .items tr { page-break-inside: avoid; }
+  .num { color: #9ca3af; width: 26px; }
+  .sum { margin-top: 18px; page-break-inside: avoid; }
+  .pay { border: 1px solid #e6e7ea; background: #fafafb; padding: 10px 13px; }
+  .kv td { padding: 4px 0; color: #4b5563; }
+  .kv td.v { text-align: right; color: #15181d; font-weight: 700; white-space: nowrap; }
+  .words { margin-top: 10px; font-size: 10px; color: #4b5563; }
+  .words b { color: #15181d; }
+  .grand td { border-top: 2px solid #15181d; padding-top: 10px; vertical-align: bottom; }
+  .grand .l { font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; font-weight: 800; color: #15181d; }
+  .grand .v { font-size: 23px; font-weight: 800; color: #15181d; text-align: right; white-space: nowrap; }
+  .terms { margin-top: 24px; border-top: 1px solid #eef0f2; page-break-inside: avoid; }
+  .terms td { padding-top: 16px; }
+  .terms ol { margin: 4px 0 0; padding-left: 15px; color: #4b5563; font-size: 10px; line-height: 1.7; }
+  .sig { font-family: Signature, cursive; font-size: 40px; line-height: 1; color: #1b2a4a; height: 44px; white-space: nowrap; }
+  .line { border-top: 1px solid #15181d; margin-top: 6px; padding-top: 5px; font-size: 9.5px; color: #4b5563; }
+  .stamp { position: absolute; right: 245px; top: 62px; transform: rotate(-12deg); opacity: 0.85; border: 2.5px solid #d97706; color: #d97706; border-radius: 8px; padding: 5px 11px; font-weight: 800; font-size: 11px; letter-spacing: 1.5px; text-align: center; line-height: 1.25; }
+  .stamp.paid-stamp { border-color: #16a34a; color: #16a34a; }
+  .stamp small { display: block; font-size: 8px; letter-spacing: 1px; font-weight: 700; }
+  .foot { position: fixed; left: 0; right: 0; bottom: 0; background: #f6f7f8; border-top: 1px solid #eef0f2; font-size: 9.5px; color: #6b7280; padding: 10px 40px; }
+  .foot td { vertical-align: middle; }
+  .bc { display: block; width: 160px; height: 30px; }
+  .bct { width: 160px; text-align: center; font-size: 8.5px; letter-spacing: 2px; color: #4b5563; }
+</style>
+</head>
+<body>
+<div class="band"></div>
+<div class="in">
+  <table>
+    <tr>
+      <td>
+        <table class="brand" style="width:auto">
+          <tr>
+            <td>
+              <svg viewBox="0 0 100 100" width="40" height="40" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="50" cy="50" r="47" fill="#3A3D42"/>
+                <ellipse cx="50" cy="50" rx="47" ry="39" transform="rotate(-25 50 50)" fill="#F86B1B"/>
+                <path d="M21 40 A31 31 0 0 1 70 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>
+                <path d="M79 61 A31 31 0 0 1 49 82" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>
+                <path d="M35 72 V45 Q35 33 47 33 H66 L63 41 H48 Q44 41 44 45 V68 Z" fill="#fff"/>
+                <path d="M47 47 H66 L63 54 H58 V76 L50 72 V54 H47 Z" fill="#fff"/>
+              </svg>
+            </td>
+            <td class="word"><span>{{ company.first_word }}</span> {{ company.other_words }}</td>
+          </tr>
+        </table>
+        <div class="legal">
+          {% for line in company.lines %}
+          {{ line }}<br>
+          {% endfor %}
+        </div>
+      </td>
+      <td class="r">
+        <h1>INVOICE</h1>
+        <div class="copy">Original · Customer copy</div>
+      </td>
+    </tr>
+  </table>
+
+  <table class="meta">
+    <tr>
+      <td><span class="lab">Invoice no.</span><b>{{ number }}</b></td>
+      <td><span class="lab">Invoice date</span><b>{{ issued }}</b></td>
+      <td><span class="lab">Order no.</span><b>{{ d.order_number }}</b></td>
+      <td><span class="lab">Payment status</span><span class="status {{ d.status }}">● {{ status_label }}</span></td>
+    </tr>
+  </table>
+
+  <table class="parties">
+    <tr>
+      <td><span class="lab">Billed to</span><strong>{{ d.customer_name }}</strong><br>{{ phone }}<br>{{ d.address_line }}<br>{{ d.area }}, {{ d.district }}</td>
+      <td><span class="lab">Ship to</span><strong>Same as billing</strong><br>Delivery area: {{ d.zone_label }}{% if d.note %}<br>Note: {{ d.note }}{% endif %}</td>
+      <td><span class="lab">Sold by</span><strong>{{ d.sellers[0] if d.sellers else (company.name ~ " seller") }}{% if d.sellers|length > 1 %} + {{ d.sellers|length - 1 }} more{% endif %}</strong><br>{{ d.parcels }} parcel{{ "" if d.parcels == 1 else "s" }}</td>
+    </tr>
+  </table>
+
+  <table class="items">
+    <thead>
+      <tr><th class="num">#</th><th>Description</th><th class="r">Qty</th><th class="r">Unit price</th><th class="r">Discount</th><th class="r">Amount</th></tr>
+    </thead>
+    <tbody>
+    {% for line in d.lines %}
+      <tr>
+        <td class="num">{{ "%02d"|format(loop.index) }}</td>
+        <td><b>{{ line.title }}</b><small>SKU {{ line.sku }} · Variant: {{ line.variant }} · {{ line.return_days }}-day return</small></td>
+        <td class="r">{{ line.qty }}</td>
+        <td class="r">{{ money(line.unit_price_poisha) }}</td>
+        <td class="r">{% if line.discount_poisha > 0 %}{{ money(-line.discount_poisha) }}{% else %}—{% endif %}</td>
+        <td class="r"><b>{{ money(line.amount_poisha) }}</b></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <table class="sum">
+    <tr>
+      <td style="width:55%; padding-right:26px">
+        <div class="pay">
+          <span class="lab">Payment</span>
+          <table class="kv">
+            <tr><td>Method</td><td class="v">{{ d.method_label }}</td></tr>
+          {% if online %}
+            <tr><td>{{ "Paid online" if d.status == "paid" else "To pay online" }}</td><td class="v">{{ money(d.total_poisha) }}</td></tr>
+            {% if d.payment_reference %}
+            <tr><td>Reference</td><td class="v">{{ d.payment_reference }}</td></tr>
+            {% endif %}
+          {% else %}
+            <tr><td>{{ "Paid by customer" if d.status == "paid" else "Collect from customer" }}</td><td class="v">{{ money(d.total_poisha) }}</td></tr>
+          {% endif %}
+            <tr><td>Est. delivery</td><td class="v">{{ d.estimated_delivery }}</td></tr>
+          </table>
+        </div>
+        <div class="words">Amount in words: <b>{{ words }}</b></div>
+      </td>
+      <td>
+        <table class="kv">
+          <tr><td>Subtotal</td><td class="v">{{ money(d.subtotal_poisha) }}</td></tr>
+          {% if d.discount_poisha > 0 %}
+          <tr><td>Discount</td><td class="v" style="color:#16a34a">{{ money(-d.discount_poisha) }}</td></tr>
+          {% endif %}
+          <tr><td>Delivery · {{ d.zone_label }}</td><td class="v">{{ money(d.delivery_poisha) }}</td></tr>
+        </table>
+        <table class="grand">
+          <tr><td class="l">{{ "Total paid" if d.status == "paid" else "Total due" }}</td><td class="v">{{ money(d.total_poisha) }}</td></tr>
+        </table>
+        {% if vat %}
+        <table class="kv">
+          <tr><td>Includes VAT ({{ vat.percent }}%)</td><td class="v">{{ vat.amount }}</td></tr>
+        </table>
+        {% endif %}
+      </td>
+    </tr>
+  </table>
+
+  <table class="terms">
+    <tr>
+      <td style="padding-right:26px">
+        <span class="lab">Terms &amp; notes</span>
+        <ol>
+          {% if online %}
+          <li>This order is paid online. The rider never asks for money.</li>
+          {% else %}
+          <li>Please pay the rider the exact amount above. Riders never ask for extra money.</li>
+          {% endif %}
+          <li>Returns accepted within the return days shown on each item, in original condition. Refunds within 10 days of approval.</li>
+          <li>Keep this invoice for warranty and return requests.</li>
+        </ol>
+      </td>
+      <td style="width:190px; text-align:center; vertical-align:bottom">
+        <div class="sig">{{ company.name }}</div>
+        <div class="line">Authorised by {{ company.signed_by }}</div>
+      </td>
+    </tr>
+  </table>
+
+  {% if d.status == "paid" %}
+  <div class="stamp paid-stamp">PAID<small>THANK YOU</small></div>
+  {% elif d.status == "due" and online %}
+  <div class="stamp">AWAITING<br>PAYMENT<small>{{ money(d.total_poisha) }}</small></div>
+  {% elif d.status == "due" %}
+  <div class="stamp">DUE ON<br>DELIVERY<small>COD · {{ money(d.total_poisha) }}</small></div>
+  {% endif %}
+</div>
+
+<div class="foot">
+  <table>
+    <tr>
+      <td style="width:180px">
+        <svg class="bc" viewBox="0 0 {{ bar_width }} 1" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          {% for x, w in bars %}<rect x="{{ x }}" y="0" width="{{ w }}" height="1" fill="#15181d"/>{% endfor %}
+        </svg>
+        <div class="bct">{{ d.order_number }}</div>
+      </td>
+      <td style="text-align:center">This is a computer-generated invoice and needs no signature.<br>{{ company.website }}</td>
+      <td class="r" style="width:180px">{{ number }}</td>
+    </tr>
+  </table>
+</div>
+</body>
+</html>

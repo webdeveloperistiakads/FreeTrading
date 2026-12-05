@@ -1,0 +1,98 @@
+[project]
+name = "freya-api"
+version = "0.1.0"
+description = "Freya Trading backend API"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "pydantic",
+    "pydantic-settings",
+    "sqlalchemy[asyncio]",
+    "asyncpg",
+    "alembic",
+    "redis",
+    "celery",
+    "httpx",
+    "argon2-cffi",
+    "pyjwt",
+    "structlog",
+    "meilisearch-python-sdk",
+    "boto3",
+    "weasyprint",
+    "python-multipart",
+    "email-validator",
+    "phonenumbers",
+    "sentry-sdk[fastapi]>=3.0.0",
+    "cryptography>=50.0.2",
+    "pillow>=13.0.0",
+    "nh3>=0.3.8",
+    "jinja2>=3.1.6",
+    "python-barcode>=0.16.1",
+    "gunicorn>=27.0.1",
+    "uvicorn-worker>=0.4.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "pytest-cov",
+    "ruff",
+    "mypy",
+    "pre-commit",
+    "factory-boy",
+    "fakeredis>=2.41.0",
+    "bandit>=1.9.4",
+    "pip-audit>=2.10.1",
+    "locust>=2.47.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "N"]
+# Module errors are named for what went wrong (OutOfStock), not with an Error suffix.
+ignore = ["N818", "E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "S105", "S106"]
+"tests/**" = ["S101", "S105", "S106"]
+"migrations/versions/*" = ["N999"]
+
+[tool.bandit]
+# B101: our asserts only tell the type checker what a foreign key already guarantees. No access or
+# input check is ever written as an assert (the app is not run with python -O either).
+skips = ["B101"]
+exclude_dirs = ["tests"]
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+python_version = "3.12"
+
+[[tool.mypy.overrides]]
+module = ["celery.*", "boto3.*", "botocore.*", "weasyprint.*", "meilisearch.*", "meilisearch_python_sdk.*", "phonenumbers.*", "barcode.*", "asyncpg.*", "asyncpg"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["app.workers.*"]
+disallow_untyped_decorators = false
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["app", "tests"]
+pythonpath = ["."]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.coverage.run]
+source = ["app"]
+concurrency = ["greenlet", "thread"]

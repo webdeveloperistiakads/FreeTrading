@@ -10,7 +10,7 @@ export function etaDatesLong(zone: Zone, from: Date): string {
   return `${f(new Date(from.getTime() + a * 86400000), false)} – ${f(new Date(from.getTime() + b * 86400000), true)}`;
 }
 
-export function OrderFacts({ zone, placedAt, area, district, total }: { zone: Zone; placedAt: string; area: string; district: string; total: number }) {
+export function OrderFacts({ zone, placedAt, area, district, total, paidOnline }: { zone: Zone; placedAt: string; area: string; district: string; total: number; paidOnline?: boolean }) {
   return (
     <div className="os-facts os-fade" style={{ animationDelay: "1.65s" }}>
       <div className="os-fact">
@@ -23,7 +23,7 @@ export function OrderFacts({ zone, placedAt, area, district, total }: { zone: Zo
       </div>
       <div className="os-fact">
         <span className="os-ico"><MoneyBill size="1.125rem" aria-hidden="true" /></span>
-        <div><small>Pay on delivery</small><b><Money amount={total} /> cash</b></div>
+        <div><small>{paidOnline ? "Paid online" : "Pay on delivery"}</small><b><Money amount={total} />{paidOnline ? "" : " cash"}</b></div>
       </div>
     </div>
   );

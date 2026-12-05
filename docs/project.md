@@ -4,7 +4,7 @@ Purpose, stage, scope and constraints of the project. Product details are mostly
 
 ## Current stage
 
-**Implemented:** a folders-only scaffold on branch `main` with a single "Initial commit". The only tracked file is `.gitignore`. There is no application, manifest, configuration, test or migration. See [folder.md](folder.md) for the tree.
+**Implemented:** the website (`frontend/`) and the API (`backend/`) through backend Phase 10. Nothing is deployed. See [backend-status.md](backend-status.md).
 
 ## Purpose and users
 
@@ -14,7 +14,7 @@ Not documented in the repository. The project name is "Freya Trading"; the works
 
 **Planned** (from the owner's instructions, not from repository files):
 
-- A web application with a Next.js frontend and a Laravel backend/API, using PostgreSQL. See [tech-stack.md](tech-stack.md).
+- A web application with a Next.js frontend and a Python (FastAPI) backend/API, using PostgreSQL. See [tech-stack.md](tech-stack.md).
 - A multi-company application (several companies in one system). See [architecture.md](architecture.md).
 - Candidate modules: authentication, accounts, companies, employees, departments, designations. The owner described these in an earlier instruction as examples; scope is not confirmed in the repository.
 

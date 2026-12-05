@@ -1,22 +1,24 @@
 "use client";
 
+import { isRated, reviewsLabel } from "@/lib/rating";
+import { SaveButton } from "@/components/product/save-button";
 import { requireAuth } from "@/lib/auth/gate";
 import { Link } from "@/lib/view-transitions";
 import { useTransitionRouter } from "@/lib/view-transitions";
 import { addToCartWithFeedback } from "@/lib/cart-actions";
 import { LocationPicker } from "@/components/ui/location-picker";
 import { useEffect, useMemo, useState } from "react";
-import { discountPercent, formatMoney } from "@/lib/format";
+import { discountPercent, formatMoney, shopPercent } from "@/lib/format";
 import { DropdownSelect, type SelectOption } from "@/components/ui/dropdown";
-import { deliveryFee, etaLabel, maxQty, stockPercent } from "@/lib/pricing";
+import { deliveryFee, deliveryFees, etaLabel, maxQty, stockPercent } from "@/lib/pricing";
 import { fmt, t } from "@/lib/messages";
 import { placeholders, site } from "@/config/site";
 import { useCart, useLocation } from "@/lib/stores";
 import { Money, MoneyText } from "@/components/ui/money";
 import { Photo } from "@/components/ui/photo";
-import { Countdown } from "@/components/ui/countdown";
+import { FlashCountdown } from "@/components/countdown/FlashCountdown";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { Modal } from "@/components/ui/overlays";
+import { Modal, useToast } from "@/components/ui/overlays";
 import { QuantityStepper, StatusChip } from "@/components/ui/primitives";
 import { ArrowCounterClockwise, FeatureIcon, Lightning, MapPin, Money as MoneyIcon, Play, SealCheck, ShieldCheck, Star, Truck } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
@@ -108,11 +110,11 @@ function Sidebar({ product, seller }: { product: Product; seller: Seller }) {
         <ul className="mt-5 space-y-4">
           <Row icon={Truck} title="Standard delivery">
             <MoneyText template="{fee}" money={{ fee: deliveryFee(district) }} /> · {district === "Dhaka" ? "Dhaka city" : district}, {etaLabel(district)}
-            <br /><span className="text-xs">Outside Dhaka: <Money amount={site.deliveryFee.outside} />, {site.eta.outside}</span>
+            <br /><span className="text-xs">Outside Dhaka: <Money amount={deliveryFees.outside} />, {site.eta.outside}</span>
           </Row>
           <Row icon={MoneyIcon} title="Cash on delivery">Pay the rider when it arrives</Row>
           <Row icon={ArrowCounterClockwise} title={fmt(t.product.returnN, { n: product.returnDays })}>Change of mind accepted if unused and sealed</Row>
-          <Row icon={ShieldCheck} title="Seller warranty">{placeholders.warrantyTerms}</Row>
+          {placeholders.warrantyTerms && <Row icon={ShieldCheck} title="Seller warranty">{placeholders.warrantyTerms}</Row>}
         </ul>
       </div>
       <div className="rounded-card border border-line bg-surface p-5">
@@ -124,7 +126,7 @@ function Sidebar({ product, seller }: { product: Product; seller: Seller }) {
           </div>
         </div>
         <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
-          {[[`${seller.positivePct}%`, "Positive ratings"], [`${seller.shipsIn48hPct}%`, "Ships in 48 h"], [`${seller.returnRatePct}%`, "Return rate"]].map(([v, l]) => (
+          {[[shopPercent(seller.positivePct, seller.rating > 0), "Positive ratings"], [shopPercent(seller.shipsIn48hPct, Boolean(seller.ordersCount)), "Ships in 48 h"], [shopPercent(seller.returnRatePct, Boolean(seller.ordersCount)), "Return rate"]].map(([v, l]) => (
             <div key={l} className="rounded-lg bg-page px-1 py-2"><dd className="font-bold">{v}</dd><dt className="text-[0.6875rem] text-muted">{l}</dt></div>
           ))}
         </dl>
@@ -156,20 +158,25 @@ export function ProductTop({ product, seller, flashEndsAt }: { product: Product;
   const off = discountPercent(product.price, product.oldPrice);
   const save = product.oldPrice ? product.oldPrice - product.price : 0;
 
-  const addToCart = () => add({ productId: product.id, variantId, qty }, limit);
+  const addToCart = () => add({ productId: product.id, variantId: variantId ?? product.defaultVariantId, qty }, limit);
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   // The mock request takes a moment, so the button shows the loader and keeps its width.
   const onAdd = async () => {
     setBusy("cart");
     await wait(250);
-    addToCartWithFeedback(product, { variantId, qty, source: document.querySelector("[data-fly-source]") });
+    await addToCartWithFeedback(product, { variantId, qty, source: document.querySelector("[data-fly-source]") });
     setBusy(null);
   };
   const onBuy = async () => {
     setBusy("buy");
     await wait(250);
     if (!requireAuth({ type: "buy_now", productId: product.id, variantId, qty, preview: { title: product.title, image: product.images?.[0], price: product.price } })) { setBusy(null); return; }
-    addToCart();
+    const result = await addToCart();
+    if (!result.ok) {
+      useToast.getState().push(result.message, "error");
+      setBusy(null);
+      return;
+    }
     router.push("/checkout");
   };
 
@@ -185,10 +192,16 @@ export function ProductTop({ product, seller, flashEndsAt }: { product: Product;
             </Link>
             <h1 className="mt-2 text-[1.625rem] md:text-[1.875rem]">{product.title}</h1>
             <p className="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-muted">
-              <Star size="1rem" weight="fill" className="text-star" aria-hidden="true" />
-              <b className="text-ink">{product.rating}</b> ·
-              <a href="#reviews" className="hover:underline">{product.reviewCount} reviews</a> ·
-              <a href="#questions" className="hover:underline">{product.questionCount} answered questions</a>
+              {isRated(product) ? (
+                <>
+                  <Star size="1rem" weight="fill" className="text-star" aria-hidden="true" />
+                  <b className="text-ink">{product.rating}</b> ·
+                  <a href="#reviews" className="hover:underline">{reviewsLabel(product.reviewCount)}</a> ·
+                </>
+              ) : (
+                <><a href="#reviews" className="hover:underline">No reviews yet</a> ·</>
+              )}
+              <a href="#questions" className="hover:underline">{product.questionCount} answered question{product.questionCount === 1 ? "" : "s"}</a>
             </p>
           </div>
 
@@ -196,7 +209,7 @@ export function ProductTop({ product, seller, flashEndsAt }: { product: Product;
             {product.flash && (
               <div className="flex items-center justify-between bg-brand px-4 py-2.5 text-white">
                 <span className="flex items-center gap-1.5 text-sm font-bold"><Lightning size="1.125rem" weight="fill" aria-hidden="true" /> Flash sale</span>
-                <span className="flex items-center gap-2 text-xs font-semibold">Ends in <Countdown endsAt={flashEndsAt} size="sm" surface="onBrand" /></span>
+                <span className="flex items-center gap-2 text-xs font-semibold">Ends in <FlashCountdown endsAt={flashEndsAt} size="sm" surface="onBrand" /></span>
               </div>
             )}
             <div className="p-4">
@@ -253,6 +266,7 @@ export function ProductTop({ product, seller, flashEndsAt }: { product: Product;
               <span>Buy now</span><span className="text-[0.6875rem] font-medium opacity-90">Pay cash on delivery</span>
             </Button>
           </div>
+          <SaveButton product={product} />
           <div className="flex flex-wrap gap-2 text-xs">
             <StatusChip tone="success">COD</StatusChip>
             <StatusChip>{fmt(t.product.returnN, { n: product.returnDays })}</StatusChip>

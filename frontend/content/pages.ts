@@ -56,7 +56,7 @@ export const pages: Record<string, StaticPageContent> = {
   contact: {
     title: "Contact us",
     intro: "We are here to help with orders, returns and seller questions.",
-    sections: [{ heading: "Get in touch", body: ["Hotline: [HOTLINE]", "Email: [SUPPORT EMAIL]", "Complaint portal (CCMS): details will be added here.", "Registered e-commerce business, DBID: [DBID NUMBER]"] }],
+    sections: [{ heading: "Get in touch", body: ["Hotline: {COMPANY_HOTLINE}", "Email: {COMPANY_SUPPORT_EMAIL}", "Complaint portal (CCMS): details will be added here.", "Registered e-commerce business, DBID: {COMPANY_DBID}"] }],
   },
   terms: {
     title: "Terms & conditions",

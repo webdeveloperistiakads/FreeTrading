@@ -23,13 +23,14 @@ function ThemeShortcut() {
 }
 
 /**
- * next-themes: sets html[data-theme] to "light" or "dark" before first paint (no flash). The saved choice in
- * localStorage "freya-theme" is "light", "dark" or "system" (Auto). Old values "deep" and "matte" are migrated in
- * the inline script in app/layout.tsx, which runs before this provider reads the key.
+ * next-themes keeps html[data-theme] at "light" or "dark". The saved choice in
+ * localStorage "freya-theme" is "light", "dark" or "system" (Auto). Before the first paint the theme is set (no
+ * flash), and old values "deep" and "matte" are migrated, by config/boot-script.ts; the library's own inline
+ * script is switched off, so that the site has one inline script with a fixed text (the admin's CSP allows it).
  */
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   return (
-    <NextThemes attribute="data-theme" themes={["light", "dark"]} defaultTheme="dark" enableSystem storageKey="freya-theme" disableTransitionOnChange={false}>
+    <NextThemes attribute="data-theme" themes={["light", "dark"]} defaultTheme="dark" enableSystem storageKey="freya-theme" disableTransitionOnChange={false} scriptProps={{ type: "text/plain" }}>
       <ThemeShortcut />
       {children}
     </NextThemes>

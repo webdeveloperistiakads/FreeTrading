@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { MOCK_USER } from "@/lib/api";
+import { useFirstName } from "@/lib/auth/useFirstName";
 import { useAi } from "@/components/ai/ai-store";
 import { AiLauncher } from "@/components/ai/AiLauncher";
 import { AiModal } from "@/components/ai/AiModal";
@@ -32,6 +32,8 @@ export function FreyaAI() {
   const backdropRef = useRef<HTMLDivElement>(null);
   const paperRef = useRef<PaperHandle>(null);
 
+  const first = useFirstName();
+  const signedIn = first !== "there";
   const { phase, open, close, nudge, warm } = useAiChatAnimation({ anchorRef, launcherRef, iconRef, puffRef, modalRef, backdropRef, paperRef });
 
   // "Chat with us" buttons on the info pages fire ft-open-chat; if the widget was not loaded yet, they leave a flag.
@@ -46,7 +48,6 @@ export function FreyaAI() {
   }, [mounted]);
 
   if (!mounted || path.startsWith("/checkout") || path.startsWith("/order") || path.startsWith("/lp/")) return null;
-  const first = MOCK_USER.name.split(" ")[0];
 
   return (
     <>
@@ -61,8 +62,8 @@ export function FreyaAI() {
             <LiquidButton type="button" variant="icon" bare size="none" onClick={dismissGreeting} aria-label="Dismiss" className="absolute right-1.5 top-1.5 size-7 [--text:var(--muted)]">
               <X size="0.875rem" />
             </LiquidButton>
-            <p className="font-bold">Welcome back, {first}!</p>
-            <p className="mt-1 text-[0.8125rem] text-muted">Show me a photo of what you&apos;re looking for, and I&apos;ll find matching products.</p>
+            <p className="font-bold">{signedIn ? `Welcome back, ${first}!` : "Hi there!"}</p>
+            <p className="mt-1 text-[0.8125rem] text-muted">Tell me what you&apos;re looking for and your budget, and I&apos;ll find matching products.</p>
             <LiquidButton
               type="button"
               variant="primary"

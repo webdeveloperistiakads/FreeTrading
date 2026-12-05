@@ -7,7 +7,7 @@ import { z } from "zod";
 import { ArrowRight, Check, DeviceMobile, EnvelopeSimple, ShieldCheck, User } from "@phosphor-icons/react";
 import { Link } from "@/lib/view-transitions";
 import { Button, Checkbox, FormSuccess, PasswordInput, PhoneInput, SubmitButton, TextInput, useFormKit } from "@/components/forms";
-import { requestOtp, signup } from "@/lib/auth/mockApi";
+import { requestOtp, signup } from "@/lib/auth/api";
 import { AuthError } from "@/lib/auth/types";
 import type { PendingResult } from "@/lib/auth/pendingAction";
 import { readPending } from "@/lib/auth/pendingAction";
@@ -141,6 +141,8 @@ export function SignupView() {
               <Button onClick={() => router.push(next(result.action.returnTo || "/"))}>Keep shopping</Button>
               <Button variant="primary" onClick={() => router.push("/cart")}>Go to cart</Button>
             </>
+          ) : next("").startsWith("/seller") ? (
+            <Button variant="primary" onClick={() => router.push(next("/seller"))}>Continue to your shop</Button>
           ) : result?.redirect ? (
             <Button variant="primary" onClick={() => router.push(next(result.redirect ?? "/"))}>Continue</Button>
           ) : (

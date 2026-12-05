@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
+import { shopPercent } from "@/lib/format";
 import { notFound } from "next/navigation";
 import { getAllSlugs, getCategories, getSeller, getSellers } from "@/lib/api";
 import { Listing } from "@/components/product/listing";
 import { Breadcrumb } from "@/components/ui/overlays";
 import { Photo } from "@/components/ui/photo";
 import { SealCheck, Star } from "@/components/ui/icons";
+
+// shops and prices come from the API: rebuild the page in the background once a minute
+export const revalidate = 60;
 
 export async function generateStaticParams() {
   return (await getAllSlugs()).sellers.map((slug) => ({ slug }));
@@ -39,15 +43,15 @@ export default async function SellerPage({ params }: { params: Promise<{ slug: s
               <h1 className="text-[1.75rem] md:text-[2rem]">{seller.name}</h1>
               <p className="mt-1 flex flex-wrap items-center gap-3 text-sm text-muted">
                 <span className="flex items-center gap-1 font-semibold text-success"><SealCheck size="1.125rem" weight="fill" aria-hidden="true" /> Verified · KYC checked</span>
-                <span className="flex items-center gap-1"><Star size="1rem" weight="fill" className="text-star" aria-hidden="true" /> {seller.rating}</span>
+                <span className="flex items-center gap-1"><Star size="1rem" weight="fill" className="text-star" aria-hidden="true" /> {seller.rating > 0 ? seller.rating : "–"}</span>
                 <span>Ships from {seller.district}</span>
               </p>
             </div>
           </div>
           <div className="grid grid-cols-3 gap-3">
-            {stat(`${seller.positivePct}%`, "Positive ratings")}
-            {stat(`${seller.shipsIn48hPct}%`, "Ships in 48 h")}
-            {stat(`${seller.returnRatePct}%`, "Return rate")}
+            {stat(shopPercent(seller.positivePct, seller.rating > 0), "Positive ratings")}
+            {stat(shopPercent(seller.shipsIn48hPct, Boolean(seller.ordersCount)), "Ships in 48 h")}
+            {stat(shopPercent(seller.returnRatePct, Boolean(seller.ordersCount)), "Return rate")}
           </div>
         </div>
       </section>

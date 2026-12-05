@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@/lib/view-transitions";
 import { groupSouthAsian } from "@/lib/format";
-import { plansPage, sellPage } from "@/lib/content/footer-pages";
+import { sellPage } from "@/lib/content/footer-pages";
+import { useSiteInfo } from "@/components/site-info";
+import { commissionPercent } from "@/lib/company";
 
-const plans = plansPage.plans;
 const calc = sellPage.calc;
 
 /** Eases a number toward its target (about 350 ms) so live results feel smooth. */
@@ -39,27 +40,20 @@ function Range({ label, min, max, step, value, onChange, fmt }: { label: string;
   );
 }
 
+/** One flat commission, from the backend's setting; there is no monthly fee. */
 export function EarningsCalculator() {
+  const info = useSiteInfo();
   const [aov, setAov] = useState<number>(calc.aov.value);
   const [orders, setOrders] = useState<number>(calc.orders.value);
-  const [planId, setPlanId] = useState<"starter" | "growth" | "pro">("growth");
-  const plan = plans.find((p) => p.id === planId) ?? plans[0]!;
   const sales = aov * orders;
-  const commission = Math.round((sales * plan.commission) / 100);
-  const net = sales - commission - plan.monthly;
+  const commission = Math.round((sales * info.commission_rate_bps) / 10_000);
+  const net = sales - commission;
   const tNet = useTween(net), tSales = useTween(sales), tCom = useTween(commission);
   return (
     <div className="grid overflow-hidden rounded-3xl border border-line bg-surface md:grid-cols-2">
       <div className="grid content-start gap-6 p-6 md:p-8">
         <Range label={calc.aov.label} min={calc.aov.min} max={calc.aov.max} step={calc.aov.step} value={aov} onChange={setAov} fmt={bdt} />
         <Range label={calc.orders.label} min={calc.orders.min} max={calc.orders.max} step={calc.orders.step} value={orders} onChange={setOrders} fmt={(n) => n.toLocaleString("en-US")} />
-        <div role="radiogroup" aria-label="Plan" className="flex flex-wrap gap-2">
-          {plans.map((p) => (
-            <button key={p.id} type="button" role="radio" aria-checked={planId === p.id} onClick={() => setPlanId(p.id)} className="i-chip h-10 px-4" style={planId === p.id ? { borderColor: "var(--brand)", background: "var(--brand-13)", color: "var(--brand)" } : undefined}>
-              {p.name} {p.commission}%
-            </button>
-          ))}
-        </div>
       </div>
       <div className="grid content-start gap-4 bg-[var(--faint)] p-6 md:p-8" aria-live="polite">
         <div>
@@ -68,8 +62,8 @@ export function EarningsCalculator() {
         </div>
         <dl className="grid gap-2 text-[0.875rem]">
           <div className="flex justify-between"><dt className="text-muted">{calc.sales}</dt><dd className="font-semibold">{bdt(tSales)}</dd></div>
-          <div className="flex justify-between"><dt className="text-muted">{calc.commission} ({plan.commission}%)</dt><dd className="font-semibold">− {bdt(tCom)}</dd></div>
-          <div className="flex justify-between"><dt className="text-muted">{calc.planFee}</dt><dd className="font-semibold">{plan.monthly ? `− ${bdt(plan.monthly)}` : plansPage.free}</dd></div>
+          <div className="flex justify-between"><dt className="text-muted">{calc.commission} ({commissionPercent(info)}%)</dt><dd className="font-semibold">− {bdt(tCom)}</dd></div>
+          <div className="flex justify-between"><dt className="text-muted">{calc.monthlyFee}</dt><dd className="font-semibold">{calc.noFee}</dd></div>
         </dl>
         <Link href="/seller/login" className="mt-1 inline-flex h-12 items-center justify-center rounded-control bg-brand text-[0.9375rem] font-bold text-white hover:bg-brand-hover">{calc.button}</Link>
       </div>

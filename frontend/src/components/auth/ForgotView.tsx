@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { ArrowRight } from "@phosphor-icons/react";
 import { Link } from "@/lib/view-transitions";
 import { FormSuccess, PasswordInput, SubmitButton, Button, type FormStatus } from "@/components/forms";
-import { resetPassword } from "@/lib/auth/mockApi";
+import { resetPassword } from "@/lib/auth/api";
+import { AuthError } from "@/lib/auth/types";
 import { password as pw } from "@/lib/validation";
 import { AuthLockup, AuthShell } from "./AuthShell";
 import { OtpFlow } from "./OtpFlow";
@@ -27,7 +28,18 @@ export function ForgotView() {
     if (!r.success) { setErr(r.error.issues[0]?.message ?? ""); return; }
     setErr("");
     setStatus("loading");
-    const user = await resetPassword(phone, value);
+    let user;
+    try {
+      user = await resetPassword(phone, value);
+    } catch (x) {
+      setStatus("idle");
+      if (x instanceof AuthError && (x.code === "code_expired" || x.code === "too_many")) {
+        setStep("phone"); // the code ran out while choosing a password: start again
+        return;
+      }
+      setErr(x instanceof AuthError ? x.message : "Something went wrong. Try again.");
+      return;
+    }
     setStatus("success");
     const { dest: d } = finishAuth(user, { toast: false });
     setDest(d ?? "/");

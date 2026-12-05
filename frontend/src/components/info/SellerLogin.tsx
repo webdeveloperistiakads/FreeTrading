@@ -1,6 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { login, requestOtp, verifyOtp } from "@/lib/auth/api";
+import { useAuthStore } from "@/lib/auth/store";
+import { AuthError, type User } from "@/lib/auth/types";
 import { Controller } from "react-hook-form";
 import { z } from "zod";
 import { ArrowRight, EnvelopeSimple, Key, Phone, ShieldCheck, Star, Storefront } from "@phosphor-icons/react";
@@ -15,14 +19,31 @@ import { PageTitle } from "./parts";
 
 const schema = z.object({ id: phoneOrEmail(c.errors.id), pw: z.string().min(1, c.errors.pw), keep: z.boolean() });
 
-function PasswordForm() {
+/** After any sign in: remember the user and open the Seller Center (?next= wins). */
+function useSignedIn() {
+  const router = useRouter();
   const push = useToast((s) => s.push);
+  return (user: User) => {
+    useAuthStore.getState().setUser(user);
+    push(c.password.done);
+    const next = new URLSearchParams(location.search).get("next");
+    router.push(next && next.startsWith("/seller") ? next : "/seller");
+  };
+}
+
+function PasswordForm() {
+  const signedIn = useSignedIn();
   const { form, status, submit, ok, err } = useFormKit(schema, {
     defaultValues: { id: "", pw: "", keep: true },
-    onSubmit: (v) => {
-      // Phase 1 mock: any password of 8+ characters signs in. The backend decides this later.
-      if (v.pw.length < 8) { form.setError("pw", { message: c.errors.pw }); throw new Error("bad"); }
-      push(c.password.done);
+    delay: 0,
+    onSubmit: async (v) => {
+      try {
+        signedIn(await login(v.id, v.pw, v.keep));
+      } catch (x) {
+        const message = x instanceof AuthError ? x.message : c.errors.pw;
+        form.setError(x instanceof AuthError && x.code === "no_account" ? "id" : "pw", { message });
+        throw x;
+      }
     },
   });
   const p = c.password;
@@ -43,7 +64,7 @@ function PasswordForm() {
 }
 
 function OtpForm() {
-  const push = useToast((s) => s.push);
+  const signedIn = useSignedIn();
   const o = c.otp;
   const [phone, setPhone] = useState("");
   const [phoneErr, setPhoneErr] = useState("");
@@ -52,19 +73,32 @@ function OtpForm() {
   const [codeErr, setCodeErr] = useState("");
   const [verify, setVerify] = useState<FormStatus>("idle");
 
-  const send = (e: React.FormEvent) => {
+  const send = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!bdPhone().safeParse(phone).success) { setPhoneErr(c.errors.phone); return; }
     setPhoneErr("");
     setSent("loading");
-    setTimeout(() => { setSent("success"); setTimeout(() => setSent("step2"), 500); }, 900);
+    try {
+      await requestOtp(phone, "login");
+      setSent("step2");
+    } catch (x) {
+      setPhoneErr(x instanceof AuthError ? x.message : c.errors.phone);
+      setSent("idle");
+    }
   };
-  const check = (e: React.FormEvent) => {
+  const check = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!/^\d{6}$/.test(code) || code === "000000") { setCodeErr(c.errors.code); return; }
+    if (!/^\d{6}$/.test(code)) { setCodeErr(c.errors.code); return; }
     setCodeErr("");
     setVerify("loading");
-    setTimeout(() => { setVerify("success"); push(c.password.done); }, 900);
+    try {
+      const { user } = await verifyOtp(phone, code, true, "login");
+      if (user) signedIn(user);
+    } catch (x) {
+      setVerify("idle");
+      setCodeErr(x instanceof AuthError ? x.message : c.errors.code);
+      setCode("");
+    }
   };
 
   if (sent !== "step2")
@@ -76,7 +110,7 @@ function OtpForm() {
     );
   return (
     <form onSubmit={check} noValidate className="grid gap-4">
-      <OtpInput label={o.code} value={code} onChange={(v) => { setCode(v); setCodeErr(""); }} error={codeErr} sentTo={o.sentTo(`${fmtPhone(phone).slice(0, 5)} ••• ${phone.slice(-3)}`)} resendLabel={o.resend} resendNow={o.resendNow} onResend={() => setCode("")}
+      <OtpInput label={o.code} value={code} onChange={(v) => { setCode(v); setCodeErr(""); }} error={codeErr} sentTo={o.sentTo(`${fmtPhone(phone).slice(0, 5)} ••• ${phone.slice(-3)}`)} resendLabel={o.resend} resendNow={o.resendNow} onResend={() => { setCode(""); void requestOtp(phone, "login").catch(() => undefined); }}
         asideAction={<button type="button" className="ff-aside" onClick={() => { setSent("idle"); setCode(""); }}>{o.change}</button>} />
       <SubmitButton block status={verify} labels={{ idle: o.verify, loading: o.verifying, success: c.password.done }} icon={<ArrowRight size="1.15rem" weight="bold" />} />
     </form>
@@ -97,7 +131,7 @@ export function SellerLogin() {
         <SegmentedTabs label={c.tabs.label} value={tab} onChange={setTab} tabs={[{ value: "password", label: c.tabs.password, icon: Key }, { value: "otp", label: c.tabs.otp, icon: Phone }]} />
         {tab === "password" ? <PasswordForm /> : <OtpForm />}
         <div className="flex items-center gap-3 text-[0.78rem] text-muted"><i className="h-px flex-1 bg-[var(--border)]" />{c.newTo}<i className="h-px flex-1 bg-[var(--border)]" /></div>
-        <Link href="/sell" className="ff-btn ff-btn-secondary ff-btn-block"><Storefront size="1.15rem" aria-hidden="true" />{c.register}</Link>
+        <Link href="/seller/register" className="ff-btn ff-btn-secondary ff-btn-block"><Storefront size="1.15rem" aria-hidden="true" />{c.register}</Link>
         <p className="flex items-center gap-2.5 rounded-xl p-3 text-[0.8rem]" style={{ background: "color-mix(in srgb, var(--f-ok) 10%, transparent)" }}><ShieldCheck size="1.2rem" weight="fill" className="shrink-0 text-[var(--f-ok)]" aria-hidden="true" />{c.security}</p>
       </div>
 

@@ -1,18 +1,19 @@
 "use client";
 
+import { isRated } from "@/lib/rating";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { Link } from "@/lib/view-transitions";
 import { useEffect, useRef, useState } from "react";
-import { askAssistant, getProductsByIds, MOCK_USER } from "@/lib/api";
+import { askAssistant, getProductsByIds } from "@/lib/api";
+import { useFirstName } from "@/lib/auth/useFirstName";
 import { useLocation } from "@/lib/stores";
 import { Money, TakaText } from "@/components/ui/money";
 import { Photo } from "@/components/ui/photo";
 import { Camera, GalleryIcon, PaperPlaneTilt } from "@/components/ui/icons";
 import { useAi, type AiMessage } from "@/components/ai/ai-store";
 import { cn } from "@/lib/utils";
-import type { Order, Product } from "@/types";
-import { trackOrder } from "@/lib/api";
+import type { Product } from "@/types";
 import { LiquidButton } from "@/components/ui/LiquidButton";
 import { addToCartWithFeedback } from "@/lib/cart-actions";
 
@@ -28,7 +29,7 @@ function Compare({ products }: { products: Product[] }) {
             <tr key={p.id} className="border-t border-line">
               <td className="p-2 font-medium">{p.title.split(",")[0]}</td>
               <td className="p-2"><Money amount={p.price} /></td>
-              <td className="p-2">{p.rating}</td>
+              <td className="p-2">{isRated(p) ? p.rating : "–"}</td>
               <td className="p-2">{p.returnDays}-day</td>
             </tr>
           ))}
@@ -38,17 +39,10 @@ function Compare({ products }: { products: Product[] }) {
   );
 }
 
-function OrderCard({ id }: { id: string }) {
-  const [o, setO] = useState<Order | null>(null);
-  useEffect(() => {
-    void trackOrder("01712345678", id).then(setO);
-  }, [id]);
-  if (!o) return null;
+function OrderCard() {
   return (
     <div className="rounded-lg border border-line bg-surface p-3 text-xs">
-      <div className="font-bold">{o.id}</div>
-      <div className="text-muted">{o.courier ?? "Courier pending"} · {o.status.replace(/-/g, " ")}</div>
-      <div className="mt-1">Pay the rider <Money amount={o.codAmount} className="font-bold text-brand" /></div>
+      <Link href="/account/orders" className="font-semibold text-brand underline">See your orders</Link>
     </div>
   );
 }
@@ -91,7 +85,7 @@ function Bubble({ m, accent, size }: { m: AiMessage; accent: string; size: keyof
         {m.image && <Image unoptimized src={m.image} alt="Your photo" width={240} height={160} className="h-auto max-h-40 w-auto rounded-lg" />}
         {m.text && <p><TakaText>{m.text}</TakaText></p>}
         {m.reply?.productIds && m.reply.productIds.length > 0 && <Cards ids={m.reply.productIds} compare={m.reply.compare} accent={accent} />}
-        {m.reply?.orderId && <OrderCard id={m.reply.orderId} />}
+        {m.reply?.orderId && <OrderCard />}
       </div>
     </motion.div>
   );
@@ -105,7 +99,7 @@ export function ChatTab() {
   const endRef = useRef<HTMLDivElement>(null);
   const camRef = useRef<HTMLInputElement>(null);
   const galRef = useRef<HTMLInputElement>(null);
-  const first = MOCK_USER.name.split(" ")[0];
+  const first = useFirstName();
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -131,7 +125,7 @@ export function ChatTab() {
     r.readAsDataURL(f);
   };
 
-  const chips = ["Try with a sample photo", "Show last time's earbuds again", "Eid gift for my mother", "Where is my order?"];
+  const chips = ["Find earbuds", "Rice cooker under ৳3,000", "How do I return something?", "Where is my order?"];
 
   return (
     <div className="flex h-full flex-col">
@@ -140,12 +134,12 @@ export function ChatTab() {
       </div>
       <div className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
         <div className={cn("rounded-2xl bg-page px-3.5 py-2.5", sizeClass[settings.textSize])}>
-          <p><b>Welcome back, {first}!</b> Take a photo, pick one from your gallery, or just type, and I&apos;ll show you the best matching products. Last time you were looking at earbuds.</p>
+          <p><b>Welcome back, {first}!</b> Type what you are looking for and a budget, and I&apos;ll show you matching products.</p>
         </div>
         {messages.length === 0 && (
           <div className="flex flex-wrap gap-2">
             {chips.map((c) => (
-              <LiquidButton key={c} type="button" variant="soft" size="none" onClick={() => void send(c === "Try with a sample photo" ? "Find earbuds" : c === "Show last time's earbuds again" ? "Show earbuds" : c, c === "Try with a sample photo" ? "/images/landing/earbuds-hero.jpg" : undefined)} className="rounded-full px-3 py-1.5 text-xs">{c}</LiquidButton>
+              <LiquidButton key={c} type="button" variant="soft" size="none" onClick={() => void send(c)} className="rounded-full px-3 py-1.5 text-xs">{c}</LiquidButton>
             ))}
           </div>
         )}

@@ -1,0 +1,59 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>TEMPORARY staff invite page</title>
+<h1>TEMPORARY page: accept a staff invite</h1>
+<p>Development only. The real page is designed later.</p>
+<p id="state">Checking the link...</p>
+<form id="first" hidden>
+  <p><label>New password (12 characters or more) <input id="password" type="password" autocomplete="new-password" required></label></p>
+  <button>Continue</button>
+</form>
+<form id="second" hidden>
+  <p>Add this to your authenticator app, then type the 6 digit code.</p>
+  <p><img id="qr" alt="QR code for the authenticator app"></p>
+  <p>Or type this key: <code id="secret"></code></p>
+  <p><label>Code <input id="code" inputmode="numeric" autocomplete="one-time-code" required></label></p>
+  <button>Finish</button>
+</form>
+<pre id="done"></pre>
+<script>
+  const token = new URLSearchParams(location.hash.slice(1)).get("token") || "";
+  const $ = (id) => document.getElementById(id);
+  const say = (text) => { $("state").textContent = text; };
+  const csrf = () => (document.cookie.match(/(?:^|; )freya_(?:staff_)?csrf=([^;]+)/) || [])[1] || "";
+  async function call(path, options) {
+    const answer = await fetch(path, options);
+    const body = await answer.json();
+    if (!answer.ok) throw new Error(body.error ? body.error.message : "Failed");
+    return body;
+  }
+  const accept = (extra) => call("accept", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf() },
+    body: JSON.stringify({ token, password: $("password").value, ...extra }),
+  });
+  call("check", { headers: { "X-Invite-Token": token } }).then((r) => {
+    say(r.valid ? "Choose your password." : "This invite link does not work.");
+    $("first").hidden = !r.valid;
+  }).catch((e) => say(e.message));
+  $("first").onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const r = await accept({});
+      $("qr").src = r.setup.qr_image;
+      $("secret").textContent = r.setup.secret;
+      $("first").hidden = true;
+      $("second").hidden = false;
+      say("Set up two-factor.");
+    } catch (x) { say(x.message); }
+  };
+  $("second").onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const r = await accept({ code: $("code").value });
+      $("second").hidden = true;
+      say("Done. Keep these recovery codes; they are shown only now.");
+      $("done").textContent = r.recovery_codes.join("\n");
+    } catch (x) { say(x.message); }
+  };
+</script>

@@ -4,12 +4,11 @@ import { forwardRef, useState } from "react";
 import { ArrowRight } from "@phosphor-icons/react";
 import { OtpInput, PhoneInput, SubmitButton, type FormStatus } from "@/components/forms";
 import { fmtPhone } from "@/components/forms/PhoneInput";
-import { DEMO_CODE, requestOtp, verifyOtp } from "@/lib/auth/mockApi";
+import { requestOtp, verifyOtp } from "@/lib/auth/api";
 import { AuthError, type User } from "@/lib/auth/types";
 import { bdPhone } from "@/lib/validation";
 
 export const maskPhone = (digits: string) => `${fmtPhone(digits).slice(0, 5)} ••• ${digits.slice(-3)}`;
-export const DemoNote = () => (process.env.NODE_ENV === "development" ? <p className="au-demo">Demo code: {DEMO_CODE}</p> : null);
 
 type Purpose = "login" | "signup" | "reset";
 
@@ -24,7 +23,7 @@ export function CodeStep({ phone, purpose, keep = true, verifyLabel = "Verify an
     setErr("");
     setStatus("loading");
     try {
-      const res = await verifyOtp(phone, code, keep);
+      const res = await verifyOtp(phone, code, keep, purpose);
       setStatus("success");
       await new Promise((r) => setTimeout(r, 450));
       await onVerified(res.user);
@@ -46,7 +45,6 @@ export function CodeStep({ phone, purpose, keep = true, verifyLabel = "Verify an
         onResend={() => { setCode(""); void requestOtp(phone, purpose).catch(() => undefined); }}
         asideAction={<button type="button" className="ff-aside" onClick={onChangeNumber}>Change number</button>}
       />
-      <DemoNote />
       <SubmitButton block status={status} labels={{ idle: verifyLabel, loading: "Verifying…", success: "Verified" }} icon={<ArrowRight size="1.15rem" weight="bold" />} />
     </form>
   );

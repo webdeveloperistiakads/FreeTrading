@@ -6,7 +6,7 @@ const p = (id: string, seller: string, price: number): Product =>
   ({ id, slug: id, title: id, categorySlug: "x", sellerSlug: seller, price, rating: 4, reviewCount: 1, questionCount: 0, returnDays: 7, cod: true, tint: "sky", createdAt: "" }) as Product;
 
 describe("delivery", () => {
-  it("is 60 inside Dhaka and 120 outside, per parcel", () => {
+  it("is 60 inside Dhaka and 120 outside", () => {
     expect(deliveryFee("Dhaka")).toBe(60);
     expect(deliveryFee("Chattogram")).toBe(120);
   });
@@ -23,14 +23,14 @@ describe("parcels", () => {
     expect(parcels).toHaveLength(2);
     expect(parcels[0]).toMatchObject({ sellerSlug: "s1", subtotal: 2300, delivery: 60 });
   });
-  it("adds one delivery fee per parcel", () => {
-    expect(totals(splitParcels(lines, "Sylhet"))).toMatchObject({ items: 2800, delivery: 240, total: 3040, parcels: 2 });
+  it("charges one delivery fee per order", () => {
+    expect(totals(splitParcels(lines, "Sylhet"))).toMatchObject({ items: 2800, delivery: 120, total: 2920, parcels: 2 });
   });
   it("applies vouchers", () => {
     const parcels = splitParcels(lines, "Dhaka");
     const flat = vouchers.find((v) => v.code === "FREYA100");
     const free = vouchers.find((v) => v.code === "FREEDEL");
-    expect(totals(parcels, flat).total).toBe(2800 + 120 - 100);
+    expect(totals(parcels, flat).total).toBe(2800 + 60 - 100);
     expect(totals(parcels, free).total).toBe(2800);
   });
 });

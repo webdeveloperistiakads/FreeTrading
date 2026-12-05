@@ -3,8 +3,7 @@
 import { useMemo } from "react";
 import { MapPin } from "@/components/ui/icons";
 import { DropdownCombobox, type ComboOption } from "@/components/ui/dropdown";
-import { site } from "@/config/site";
-import { isDhakaCity } from "@/lib/pricing";
+import { deliveryFees, isDhakaCity } from "@/lib/pricing";
 import type { District } from "@/types";
 
 /** District picker: all 64 districts, searchable. Dhaka shows a green fee tag, the others a muted one. */
@@ -14,7 +13,7 @@ export function DistrictCombobox({ districts, value, onValueChange, className }:
       districts.map((d) => ({
         value: d.name,
         label: d.name,
-        meta: isDhakaCity(d.name) ? <span className="dd-tag-ok">৳{site.deliveryFee.dhaka}</span> : <span className="dd-meta">৳{site.deliveryFee.outside}</span>,
+        meta: isDhakaCity(d.name) ? <span className="dd-tag-ok">৳{deliveryFees.dhaka}</span> : <span className="dd-meta">৳{deliveryFees.outside}</span>,
       })),
     [districts],
   );

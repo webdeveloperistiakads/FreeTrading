@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteInfo } from "@/components/site-info";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Baby, CloudRain, Fire, FileText, Heartbeat, Info, Pill, ShieldCheck, Smiley, Thermometer, Drop, Truck, SquaresFour, Phone as PhoneIcon } from "@/components/ui/icons";
@@ -12,10 +13,10 @@ import { MedicineRender } from "@/components/pharmacy/MedicinePack";
 import { MedicineCardSkeleton } from "@/components/pharmacy/MedicineCardSkeleton";
 import { MedicineSearch } from "@/components/pharmacy/MedicineSearch";
 import { PrescriptionUpload } from "@/components/pharmacy/PrescriptionUpload";
-import { medicineProductId, medicineProducts, medicines, type Condition, type MedicineCategory } from "@/mock/medicines";
+import { medicines, type Condition, type MedicineCategory } from "@/mock/medicines";
+import { priceOf, salesRank, useMedicineProducts } from "@/lib/use-medicine-products";
 import "./pharmacy.css";
 
-const sales = new Map(medicineProducts.map((p) => [p.id, p.reviewCount]));
 const PAGE = 12;
 
 export const conditions: { id: Condition | "all"; label: string; icon: React.ReactNode }[] = [
@@ -30,15 +31,15 @@ export const conditions: { id: Condition | "all"; label: string; icon: React.Rea
   { id: "cold-chain", label: "Cold-chain", icon: <Truck size="0.9375rem" /> },
 ];
 
-const categories: { id: MedicineCategory; label: string; count: number }[] = [
-  { id: "rx", label: "Prescription medicine", count: 1240 },
-  { id: "pain", label: "Pain & fever (OTC)", count: 186 },
-  { id: "vitamins", label: "Vitamins & supplements", count: 312 },
-  { id: "syrups", label: "Syrups & liquids", count: 204 },
-  { id: "diabetes", label: "Diabetes care", count: 71 },
-  { id: "devices", label: "Medical devices", count: 96 },
-  { id: "baby", label: "Baby care", count: 148 },
-  { id: "herbal", label: "Herbal & Unani", count: 122 },
+const categories: { id: MedicineCategory; label: string }[] = [
+  { id: "rx", label: "Prescription medicine" },
+  { id: "pain", label: "Pain & fever (OTC)" },
+  { id: "vitamins", label: "Vitamins & supplements" },
+  { id: "syrups", label: "Syrups & liquids" },
+  { id: "diabetes", label: "Diabetes care" },
+  { id: "devices", label: "Medical devices" },
+  { id: "baby", label: "Baby care" },
+  { id: "herbal", label: "Herbal & Unani" },
 ];
 
 type Sort = "best" | "price-asc" | "price-desc" | "name";
@@ -51,6 +52,7 @@ const sorts = [
 const types = ["All", "OTC", "Prescription (Rx)"] as const;
 
 export function MedicinePage() {
+  const { hotline } = useSiteInfo();
   const params = useSearchParams();
   const [q, setQ] = useState("");
   const [cond, setCond] = useState<Condition | "all">("all");
@@ -60,6 +62,7 @@ export function MedicinePage() {
   const [shown, setShown] = useState(PAGE);
   const [loading, setLoading] = useState(true);
   const first = useRef(true);
+  const products = useMedicineProducts();
 
   useEffect(() => {
     const c = params.get("condition");
@@ -86,14 +89,15 @@ export function MedicinePage() {
         (type === "All" || (type === "OTC" ? !m.rx : m.rx)) &&
         (!s || [m.brand, m.generic, m.manufacturer].some((x) => x.toLowerCase().includes(s))),
     );
+    const rank = salesRank(products);
     const by: Record<Sort, (a: (typeof out)[number], b: (typeof out)[number]) => number> = {
-      best: (a, b) => (sales.get(medicineProductId(b)) ?? 0) - (sales.get(medicineProductId(a)) ?? 0),
-      "price-asc": (a, b) => a.price - b.price,
-      "price-desc": (a, b) => b.price - a.price,
+      best: (a, b) => rank(a.slug) - rank(b.slug),
+      "price-asc": (a, b) => priceOf(products, a) - priceOf(products, b),
+      "price-desc": (a, b) => priceOf(products, b) - priceOf(products, a),
       name: (a, b) => a.brand.localeCompare(b.brand),
     };
     return [...out].sort(by[sort]);
-  }, [q, cond, cat, type, sort]);
+  }, [q, cond, cat, type, sort, products]);
 
   return (
     <div className="space-y-10">
@@ -101,7 +105,7 @@ export function MedicinePage() {
         <div className="mp-card glow">
           <div className="mp-eyebrow"><ShieldCheck size="1rem" weight="fill" aria-hidden="true" />Licensed pharmacy partners</div>
           <h1 className="mp-title">Freya <em>Pharmacy</em></h1>
-          <p className="mp-sub">3,400+ genuine medicines. Search by brand or generic name.</p>
+          <p className="mp-sub">Genuine medicines from licensed pharmacies. Search by brand or generic name.</p>
           <MedicineSearch query={q} onQuery={setQ} />
           <div className="mp-chips">
             <span>Popular:</span>
@@ -112,7 +116,7 @@ export function MedicinePage() {
         </div>
         <div className="mp-card rxbox" id="prescription">
           <h3><span className="t"><FileText size="1.25rem" aria-hidden="true" /></span>Have a prescription?</h3>
-          <p>Upload it and our pharmacist builds your cart. We call you to confirm before anything ships.</p>
+          <p>Upload it and a pharmacist checks it. After approval you can order your prescription medicine.</p>
           <PrescriptionUpload mode="send" />
         </div>
       </section>
@@ -126,7 +130,7 @@ export function MedicinePage() {
               <button key={c.id} type="button" className="mp-cat" aria-pressed={cat === c.id} onClick={() => setCat(cat === c.id ? null : c.id)}>
                 <span className="im">{rep?.imageSrc ? <Photo src={rep.imageSrc} alt="" fit="contain" fallbackFor="medicine" sizes="120px" className="size-full" /> : rep ? <span className="im-render"><MedicineRender medicine={rep} /></span> : null}</span>
                 <b>{c.label}</b>
-                <small>{c.count.toLocaleString("en-US")}</small>
+                <small>{medicines.filter((m) => m.category === c.id).length}</small>
               </button>
             );
           })}
@@ -166,7 +170,7 @@ export function MedicinePage() {
         <Info size="1.375rem" aria-hidden="true" />
         <div>
           <b>Items marked Rx need a valid prescription</b>
-          <p>Add them to your cart as usual. At checkout you upload the prescription, and a pharmacist verifies it before your order ships.</p>
+          <p>Add them to your cart as usual. Upload your prescription here or at checkout. You can place the order once a pharmacist has approved it.</p>
         </div>
       </div>
 
@@ -174,7 +178,7 @@ export function MedicinePage() {
         {[
           [ShieldCheck, "Licensed pharmacies", "Only DGDA-licensed partners sell medicine here."],
           [Pill, "100% genuine", "Sourced from the manufacturer or authorised distributor."],
-          [PhoneIcon, "Pharmacist support", "Questions about a medicine? Call 09612-345678."],
+          ...(hotline ? [[PhoneIcon, "Pharmacist support", `Questions about a medicine? Call ${hotline}.`]] : []),
           [Truck, "Cold-chain delivery", "Insulin and vaccines ship in insulated boxes."],
         ].map(([I, t, d]) => {
           const Icon = I as typeof Pill;

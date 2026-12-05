@@ -1,18 +1,27 @@
 /**
  * Data layer contract. UI components must call ONLY these functions, never import /mock directly.
- * TODO(Phase 3): replace the bodies with real HTTP calls; keep the signatures.
- * More functions (getReviews, getDeliveryQuote, applyVoucher, placeOrder, trackOrder, ...) are added
- * as their pages are built.
+ *
+ * With an API (NEXT_PUBLIC_API_URL) everything comes from it: when it cannot be reached the page gets
+ * nothing (and the production server throws), never made-up data. The files in /mock are used only by
+ * a site built without any API. Still built in, because the backend has nothing for them: the text of
+ * the landing pages and the scripted answers of the assistant.
  */
 import categoriesJson from "@/mock/categories.json";
 import sellersJson from "@/mock/sellers.json";
 import bannersJson from "@/mock/banners.json";
 import { products as allProducts } from "@/mock/products";
-import { photo } from "@/mock/photos";
+import { photo } from "@/lib/photos";
 import { districts } from "@/mock/districts";
-import { landingPages, questionsFor, reviewsFor, seedOrders } from "@/mock/content";
-import { checkVoucher, deliveryFee, etaLabel, etaRange, makeOrderId, splitParcels, totals, type VoucherResult } from "@/lib/pricing";
-import type { AssistantReply, Banner, CartItem, Category, District, FlashSale, LandingPage, Order, Product, Question, Review, Seller } from "@/types";
+import { ApiError, apiEnabled } from "./client";
+import { orFallback } from "./fallback";
+import { getSiteInfo } from "./site-info";
+import { fillCompany } from "@/lib/company";
+import { listOrders } from "./orders";
+import { fetchDistricts } from "./locations";
+import { fetchShopCards, fetchCategories, fetchFooterPage, fetchHome, fetchPopular, fetchProduct, fetchProducts, fetchProductsByIds, fetchSlugs, fetchSuggestions, isApiId } from "./catalog";
+import { landingPages } from "@/mock/content";
+import { emptyReviews, fetchProductReviews, fetchQuestions, type ProductQuestion, type ReviewPage } from "./engagement";
+import type { AssistantReply, Banner, Category, District, FlashSale, LandingPage, Order, Product, Seller } from "@/types";
 
 /** Medicines live in /medicine: they stay out of the general shop lists, best sellers and header search. */
 const shopProducts = allProducts.filter((p) => p.categorySlug !== "medicine");
@@ -21,6 +30,7 @@ const sellers = (sellersJson as Seller[]).map((s) => ({ ...s, image: photo(`/ima
 const banners = (bannersJson as Banner[]).map((b, i) => ({ ...b, image: photo(`/images/banners/hero-${i + 1}.jpg`) }));
 
 const delay = (ms = 120) => new Promise<void>((r) => setTimeout(r, ms));
+const none = async <T,>(value: T) => value;
 
 export interface HomeData {
   banners: Banner[];
@@ -30,19 +40,22 @@ export interface HomeData {
   bestSellers: Product[];
 }
 
-export async function getCategories(): Promise<Category[]> {
-  await delay();
+async function mockGetCategories(): Promise<Category[]> {
   return categories;
 }
 
+/** Open shops from the API (a demo shop without a picture of its own gets the site's picture file). */
 export async function getSellers(): Promise<Seller[]> {
-  await delay();
-  return sellers;
+  if (!apiEnabled) return sellers;
+  try {
+    return (await fetchShopCards()).map((s) => ({ ...s, image: s.image ?? photo(`/images/sellers/${s.slug}.jpg`) }));
+  } catch (error) {
+    return orFallback("getSellers", error, () => []);
+  }
 }
 
 export async function getSeller(slug: string): Promise<Seller | null> {
-  await delay();
-  return sellers.find((s) => s.slug === slug) ?? null;
+  return (await getSellers()).find((s) => s.slug === slug) ?? null;
 }
 
 export interface ProductQuery {
@@ -68,8 +81,7 @@ export interface ProductPage {
   pageSize: number;
 }
 
-export async function getProducts({ filters = {}, sort = "best", page = 1, pageSize = 10 }: ProductQuery = {}): Promise<ProductPage> {
-  await delay();
+async function mockGetProducts({ filters = {}, sort = "best", page = 1, pageSize = 10 }: ProductQuery = {}): Promise<ProductPage> {
   const q = filters.q?.trim().toLowerCase();
   let list = (filters.category === "medicine" ? allProducts : shopProducts).filter(
     (p) =>
@@ -96,26 +108,22 @@ export async function getProducts({ filters = {}, sort = "best", page = 1, pageS
   return { items: list.slice(start, start + pageSize), total: list.length, page, pageSize };
 }
 
-export async function searchProducts(q: string): Promise<Product[]> {
-  await delay(80);
+async function mockSearchProducts(q: string): Promise<Product[]> {
   const term = q.trim().toLowerCase();
   if (!term) return [];
   return shopProducts.filter((p) => p.title.toLowerCase().includes(term)).slice(0, 6);
 }
 
-export async function getProduct(slug: string): Promise<Product | null> {
-  await delay();
+async function mockGetProduct(slug: string): Promise<Product | null> {
   return allProducts.find((p) => p.slug === slug) ?? null;
 }
 
-export async function getProductsByIds(ids: string[]): Promise<Product[]> {
-  await delay(60);
+async function mockGetProductsByIds(ids: string[]): Promise<Product[]> {
   return ids.map((id) => allProducts.find((p) => p.id === id)).filter((p): p is Product => Boolean(p));
 }
 
 /** "You may also like" under the cart: same categories as what is in the cart first, then the best sellers. */
-export async function getCartRecommendations(cartProductIds: string[], limit = 8): Promise<Product[]> {
-  await delay(100);
+async function mockGetCartRecommendations(cartProductIds: string[], limit = 8): Promise<Product[]> {
   const inCart = new Set(cartProductIds);
   const cats = new Set(allProducts.filter((p) => inCart.has(p.id)).map((p) => p.categorySlug));
   const pool = allProducts.filter((p) => !inCart.has(p.id) && p.images && p.images.length > 0);
@@ -123,8 +131,7 @@ export async function getCartRecommendations(cartProductIds: string[], limit = 8
   return [...pool].sort((a, b) => byRelevance(b) - byRelevance(a) || b.reviewCount - a.reviewCount).slice(0, limit);
 }
 
-export async function getHomeData(): Promise<HomeData> {
-  await delay();
+async function mockGetHomeData(): Promise<HomeData> {
   const flashProducts = shopProducts.filter((p) => p.flash).slice(0, 6);
   return {
     banners,
@@ -144,140 +151,59 @@ export async function getHomeData(): Promise<HomeData> {
 /* Reviews, questions, geography, delivery, vouchers                   */
 /* ------------------------------------------------------------------ */
 
-export async function getReviews(productId: string): Promise<Review[]> {
-  await delay();
-  return reviewsFor(productId);
+/** Real reviews only: demo products have none. A product the shop counts no review for is not asked
+ * about (hundreds of pages are built at once). */
+export async function getReviews(productId: string, count?: number): Promise<ReviewPage> {
+  if (!apiEnabled || !isApiId(productId) || count === 0) return emptyReviews();
+  try {
+    return await fetchProductReviews(productId);
+  } catch (error) {
+    return orFallback("getReviews", error, emptyReviews);
+  }
 }
 
-export async function getQuestions(productId: string): Promise<Question[]> {
-  await delay();
-  return questionsFor(productId);
+export async function getQuestions(productId: string): Promise<ProductQuestion[]> {
+  if (!apiEnabled || !isApiId(productId)) return [];
+  try {
+    return (await fetchQuestions(productId)).items;
+  } catch (error) {
+    return orFallback("getQuestions", error, () => []);
+  }
 }
 
 export async function getDistricts(): Promise<District[]> {
-  await delay(60);
-  return districts;
-}
-
-export interface DeliveryQuote {
-  perParcel: number;
-  parcels: number;
-  total: number;
-  eta: string;
-  etaDates: string;
-}
-
-export async function getDeliveryQuote(district: string, sellerIds: string[]): Promise<DeliveryQuote> {
-  await delay(60);
-  const parcels = new Set(sellerIds).size || 1;
-  const perParcel = deliveryFee(district);
-  return { perParcel, parcels, total: perParcel * parcels, eta: etaLabel(district), etaDates: etaRange(district) };
-}
-
-export async function applyVoucher(code: string, itemsSubtotal: number): Promise<VoucherResult> {
-  await delay(250);
-  return checkVoucher(code, itemsSubtotal);
-}
-
-/* ------------------------------------------------------------------ */
-/* Orders (placed orders live in localStorage; TODO(Phase 3): POST to the backend) */
-/* ------------------------------------------------------------------ */
-
-const ORDERS_KEY = "ft-orders";
-const SEQ_KEY = "ft-order-seq";
-
-function readPlaced(): Order[] {
-  if (typeof window === "undefined") return [];
+  if (!apiEnabled) return districts;
   try {
-    return JSON.parse(localStorage.getItem(ORDERS_KEY) ?? "[]") as Order[];
-  } catch {
+    return await fetchDistricts();
+  } catch (error) {
+    return orFallback("getDistricts", error, () => []);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Orders (real: placing is lib/api/cart, reading is lib/api/orders)   */
+/* ------------------------------------------------------------------ */
+
+/** The logged in customer's orders, newest first (empty for a guest or when the server is away). */
+export async function getMyOrders(): Promise<Order[]> {
+  try {
+    return await listOrders();
+  } catch (error) {
+    console.warn("getMyOrders: could not load the orders", error);
     return [];
   }
 }
 
-export interface PlaceOrderPayload {
-  name: string;
-  phone: string;
-  district: string;
-  area: string;
-  address: string;
-  /** Delivery area chosen in the cart or checkout. Decides the fee and ETA. Falls back to the district. */
-  zone?: "inside" | "outside";
-  lines: CartItem[];
-  voucherCode?: string;
-  /** Special offer prices (e.g. a landing-page upsell), keyed by product id. */
-  priceOverrides?: Record<string, number>;
-}
-
-export async function placeOrder(payload: PlaceOrderPayload): Promise<Order[]> {
-  await delay(500);
-  const lines = payload.lines.flatMap((item) => {
-    const base = allProducts.find((p) => p.id === item.productId);
-    const product = base && payload.priceOverrides?.[base.id] !== undefined ? { ...base, price: payload.priceOverrides[base.id] as number } : base;
-    return product ? [{ item, product }] : [];
-  });
-  const parcels = splitParcels(lines, payload.zone ?? payload.district);
-  const voucher = payload.voucherCode ? checkVoucher(payload.voucherCode, totals(parcels).items) : undefined;
-  const applied = voucher?.ok ? voucher.voucher : undefined;
-  const now = new Date();
-  let seq = 100;
-  try {
-    seq = Number(localStorage.getItem(SEQ_KEY) ?? "100");
-  } catch {}
-  const orders: Order[] = parcels.map((parcel, i) => {
-    seq += 1;
-    const t = totals([parcel], i === 0 ? applied : undefined);
-    return {
-      id: makeOrderId(now, seq),
-      phone: payload.phone,
-      sellerSlug: parcel.sellerSlug,
-      title: parcel.lines.map((l) => l.product.title).join(", "),
-      status: "confirmed",
-      codAmount: t.total,
-      placedAt: now.toISOString(),
-      eta: etaRange(payload.zone ?? payload.district, now),
-      district: payload.district,
-      items: parcel.lines.map((l) => ({ productId: l.product.id, title: l.product.title, qty: l.item.qty, price: l.product.price })),
-      events: [
-        { key: "confirmed", label: "Confirmed" },
-        { key: "packed", label: "Packed" },
-        { key: "with-courier", label: "With courier" },
-        { key: "out-for-delivery", label: "Out for delivery" },
-        { key: "delivered", label: "Delivered" },
-      ],
-    };
-  });
-  try {
-    localStorage.setItem(SEQ_KEY, String(seq));
-    localStorage.setItem(ORDERS_KEY, JSON.stringify([...orders, ...readPlaced()]));
-  } catch {}
-  return orders;
-}
-
-export async function trackOrder(phone: string, orderId: string): Promise<Order | null> {
-  await delay(400);
-  const id = orderId.trim().toUpperCase();
-  const all = [...readPlaced(), ...seedOrders];
-  return all.find((o) => o.id === id && o.phone === phone.trim()) ?? null;
-}
-
-/** Mock signed-in user for the UI preview. TODO(Phase 2): replace with real authentication. */
-export const MOCK_USER = { name: "Rafiq Hasan", initials: "RH", phone: "+880 1712 345 678", address: "House 12, Road 7, Sector 4, Uttara, Dhaka" };
-
-export async function getMyOrders(): Promise<Order[]> {
-  await delay();
-  const placed = readPlaced().filter((o) => o.phone === "01712345678");
-  return [...placed, ...seedOrders];
-}
-
+/** The text of a landing page is built in; the product it sells comes from the shop. */
 export async function getLandingPage(slug: string): Promise<(LandingPage & { product: Product }) | null> {
-  await delay(60);
   const page = landingPages.find((l) => l.slug === slug);
-  const product = page && allProducts.find((p) => p.id === page.productId);
-  return page && product ? { ...page, product } : null;
+  const sample = page && allProducts.find((p) => p.id === page.productId);
+  if (!page || !sample) return null;
+  const product = apiEnabled ? await getProduct(sample.slug) : sample;
+  return product ? { ...page, product } : null;
 }
 
-export async function getAllSlugs() {
+async function mockGetAllSlugs() {
   return {
     products: allProducts.map((p) => p.slug),
     categories: categories.map((c) => c.slug),
@@ -286,35 +212,111 @@ export async function getAllSlugs() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Freya AI assistant (scripted). TODO(Phase 3): call the real AI backend with the same signature. */
+/* Freya AI assistant: scripted answers (there is no AI backend). The products it shows are real
+   search results and it never makes up an order. */
 /* ------------------------------------------------------------------ */
 
 export async function askAssistant(message: string, image?: string): Promise<AssistantReply> {
-  await delay(900);
+  await delay(400);
+  if (image) return { text: "I cannot search by photo yet. Type what you are looking for." };
   const q = message.toLowerCase();
-  const pick = (re: RegExp, max = 3) => allProducts.filter((p) => re.test(p.title.toLowerCase())).slice(0, max).map((p) => p.id);
+  if (/order|track|where is|ft-\d/.test(q)) return { text: "Open My orders to see where your parcel is, or use Track order with your order number and phone.", orderId: "orders" };
+  if (/return|refund/.test(q)) return { text: "Open My account, then Returns, pick the item and ask for the return. Refunds are paid within 10 days of an approved return." };
+  const budget = /under\s*(?:৳|tk\.?)?\s*([\d,]+)/.exec(q)?.[1]?.replace(/,/g, "");
+  const words = q
+    .replace(/under\s*(?:৳|tk\.?)?\s*[\d,]+/, " ")
+    .replace(/\b(find|show|me|i|need|want|a|an|the|please|for|my)\b/g, " ")
+    .replace(/[^\p{L}\p{N}\s-]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!words && !budget) return { text: "I can find products by name and budget. Try: earbuds under ৳2,000.", chips: ["Find earbuds", "Where is my order?"] };
+  const found = (await getProducts({ filters: { q: words || undefined, maxPrice: budget ? Number(budget) : undefined }, sort: "best", pageSize: 3 })).items;
+  return found.length
+    ? { text: "Here is what I found in the shop.", productIds: found.map((p) => p.id), compare: found.length > 1 }
+    : { text: "I could not find that. Try another word or a higher budget." };
+}
 
-  if (image) {
-    return { text: "I found 3 matches for your photo. The first one has noise cancelling and a 30-hour battery.", productIds: pick(/earbuds|headphone|earphone/), chips: ["Show comparison"] };
+/* ------------------------------------------------------------------ */
+/* Catalog: the real backend. The built-in data only for a site without one. */
+/* ------------------------------------------------------------------ */
+
+/** `empty` is what the browser gets when the API fails (the production server throws instead). */
+async function viaApi<T>(label: string, real: () => Promise<T>, offline: () => Promise<T>, empty: () => Promise<T>): Promise<T> {
+  if (!apiEnabled) return offline();
+  try {
+    return await real();
+  } catch (error) {
+    return orFallback(label, error, empty);
   }
-  if (/order|track|where is|ft-\d/.test(q)) {
-    const m = /ft-\d{6}-\d{4}/i.exec(message);
-    return { text: "Your order is with the Pathao rider and arriving today. Pay the rider ৳1,350 in cash.", orderId: (m?.[0] ?? "FT-261109-0042").toUpperCase() };
+}
+
+export const getCategories = (): Promise<Category[]> => viaApi("getCategories", fetchCategories, mockGetCategories, () => none([]));
+
+export const getProducts = (query: ProductQuery = {}): Promise<ProductPage> =>
+  viaApi(
+    "getProducts",
+    () => fetchProducts({ ...query, sort: query.sort ?? "best" }),
+    () => mockGetProducts(query),
+    () => none({ items: [], total: 0, page: query.page ?? 1, pageSize: query.pageSize ?? 10 }),
+  );
+
+export const searchProducts = (q: string): Promise<Product[]> =>
+  viaApi("searchProducts", () => (q.trim() ? fetchSuggestions(q.trim()) : Promise.resolve([])), () => mockSearchProducts(q), () => none([]));
+
+export const getProduct = (slug: string): Promise<Product | null> => viaApi("getProduct", () => fetchProduct(slug), () => mockGetProduct(slug), () => none(null));
+
+/** With the API only real ids exist: an old made-up id left in somebody's browser is dropped. */
+export async function getProductsByIds(ids: string[]): Promise<Product[]> {
+  const list = await viaApi(
+    "getProductsByIds",
+    () => (ids.some(isApiId) ? fetchProductsByIds(ids) : Promise.resolve([])),
+    () => mockGetProductsByIds(ids),
+    () => none([]),
+  );
+  const byId = new Map(list.map((p) => [p.id, p]));
+  return ids.map((id) => byId.get(id)).filter((p): p is Product => Boolean(p));
+}
+
+export const getCartRecommendations = (cartProductIds: string[], limit = 8): Promise<Product[]> =>
+  viaApi(
+    "getCartRecommendations",
+    async () => {
+      const popular = await fetchPopular(limit + cartProductIds.length);
+      return popular.filter((p) => !cartProductIds.includes(p.id)).slice(0, limit);
+    },
+    () => mockGetCartRecommendations(cartProductIds, limit),
+    () => none([]),
+  );
+
+export const getHomeData = (): Promise<HomeData> =>
+  viaApi("getHomeData", fetchHome, mockGetHomeData, () =>
+    none({ banners: [], categories: [], flashSale: { endsAt: new Date().toISOString(), productIds: [], upToPercent: 0 }, flashProducts: [], bestSellers: [] }),
+  );
+
+export async function getAllSlugs() {
+  if (!apiEnabled) return mockGetAllSlugs();
+  try {
+    const [real, shops] = await Promise.all([fetchSlugs(), fetchShopCards()]);
+    return { products: real.products, categories: real.categories, sellers: shops.map((s) => s.slug) };
+  } catch (error) {
+    return orFallback("getAllSlugs", error, () => ({ products: [], categories: [], sellers: [] }));
   }
-  const budget = /under\s*৳?\s*([\d,]+)/.exec(q)?.[1]?.replace(/,/g, "");
-  if (/earbud|headphone|earphone/.test(q)) {
-    let ids = pick(/earbuds|headphone|earphone|neckband/, 5);
-    if (budget) ids = allProducts.filter((p) => ids.includes(p.id) && p.price <= Number(budget)).map((p) => p.id);
-    return {
-      text: ids.length ? "I found earbuds in your budget. The first one has noise cancelling." : "I could not find earbuds in that budget. Try a higher amount.",
-      productIds: ids.slice(0, 3),
-      compare: ids.length > 1,
-      chips: ["Show comparison"],
-    };
+}
+
+/** The text of one footer page from the backend, or the built-in text when the API is off or cannot be reached. */
+export async function getFooterPage<T>(slug: string, fallback: T): Promise<T> {
+  // company tokens are filled here too: the built-in text has them, and the backend's answer already is filled
+  const info = await getSiteInfo();
+  return fillCompany(await footerPageText(slug, fallback), info);
+}
+
+async function footerPageText<T>(slug: string, fallback: T): Promise<T> {
+  if (!apiEnabled) return fallback;
+  try {
+    return (await fetchFooterPage<T>(slug)) ?? fallback;
+  } catch (error) {
+    // a page the server does not have is not a failure: its built-in text is the page
+    if (error instanceof ApiError && error.status === 404) return fallback;
+    return orFallback(`getFooterPage(${slug})`, error, () => fallback);
   }
-  if (/rice cooker/.test(q)) return { text: "Here is the rice cooker we have. The 1.8 L model keeps rice warm.", productIds: pick(/rice cooker/) };
-  if (/gift|eid|mother/.test(q)) return { text: "Here are gift ideas your mother may like.", productIds: pick(/three-piece|bedsheet|serum|kettle/, 3) };
-  if (/return|refund/.test(q)) return { text: "Open My orders, pick the order and tap Request return. Refunds are paid within 10 days of an approved return." };
-  if (budget) return { text: `Here are popular picks under ৳${budget}.`, productIds: allProducts.filter((p) => p.price <= Number(budget)).slice(0, 3).map((p) => p.id) };
-  return { text: "I can find products, compare them, or check an order. Try: earbuds under ৳2,000, or Where is my order?", chips: ["Find earbuds", "Where is my order?"] };
 }

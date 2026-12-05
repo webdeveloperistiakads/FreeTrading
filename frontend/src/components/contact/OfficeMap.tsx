@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Copy, Crosshair, MapPin, Minus, NavigationArrow, Plus } from "@phosphor-icons/react";
 import { useToast } from "@/components/ui/overlays";
-import { isOpenNow, isReal, siteInfo } from "@/lib/content/site";
+import { isOpenNow } from "@/lib/content/site";
+import { useSiteInfo } from "@/components/site-info";
 import "./office-map.css";
 
 /** Fixed-seed random so the buildings never change between renders. */
@@ -80,19 +81,16 @@ export function OfficeMap() {
   const [open, setOpen] = useState<boolean | null>(null);
   const push = useToast((s) => s.push);
   useEffect(() => { setOpen(isOpenNow()); const t = setInterval(() => setOpen(isOpenNow()), 60000); return () => clearInterval(t); }, []);
-  const real = isReal(siteInfo.officeAddress);
-  const q = encodeURIComponent(siteInfo.address);
+  const info = useSiteInfo();
+  const q = encodeURIComponent(info.address);
   const dir = `https://www.google.com/maps/dir/?api=1&destination=${q}`;
   const view = `https://www.google.com/maps/search/?api=1&query=${q}`;
-  const link = (href: string, label: string, primary: boolean, icon: React.ReactNode, extra?: string) =>
-    real ? (
-      <a href={href} target="_blank" rel="noopener noreferrer" className={`ff-btn ${primary ? "ff-btn-primary" : "ff-btn-secondary"} ${extra ?? ""}`}>{icon}{label}</a>
-    ) : (
-      <span role="link" aria-disabled="true" title="Address coming soon" className={`ff-btn ${primary ? "ff-btn-primary" : "ff-btn-secondary"} om-off ${extra ?? ""}`}>{icon}{label}</span>
-    );
+  const link = (href: string, label: string, primary: boolean, icon: React.ReactNode, extra?: string) => (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={`ff-btn ${primary ? "ff-btn-primary" : "ff-btn-secondary"} ${extra ?? ""}`}>{icon}{label}</a>
+  );
   return (
     <div className="grid gap-3">
-      <div className="om-card" role="img" aria-label="Map showing the Freya Trading head office">
+      <div className="om-card" role="img" aria-label={`Map showing the ${info.name} head office`}>
         <div className="om-zoom" style={{ transform: `scale(${zoom})`, transformOrigin: `${(PIN.x / 400) * 100}% ${(PIN.y / 260) * 100}%` }} aria-hidden="true">
           <svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" width="400" height="260" className="om-svg">
             <Streets />
@@ -104,7 +102,7 @@ export function OfficeMap() {
               <path d="M0 14 L-5 18 L0 22" style={{ fill: "var(--m-bubble)", stroke: "var(--m-bubble-line)" }} strokeWidth="1" strokeLinejoin="round" />
               <rect x="0" y="0" width="100" height="32" rx="8" style={{ fill: "var(--m-bubble)", stroke: "var(--m-bubble-line)" }} strokeWidth="1" />
               <path d="M0.6 12 V24" strokeWidth="2" style={{ stroke: "var(--m-bubble)" }} />
-              <text x="9" y="14" fontSize="8" fontWeight="800" style={{ fill: "var(--m-ink)" }}>Freya Trading HQ</text>
+              <text x="9" y="14" fontSize="8" fontWeight="800" style={{ fill: "var(--m-ink)" }}>{`${info.name} HQ`}</text>
               <text x="9" y="25" fontSize="6.5" fontWeight="600" style={{ fill: "var(--m-label)" }}>Head office</text>
             </g>
           </svg>
@@ -121,7 +119,7 @@ export function OfficeMap() {
       <div className="om-actions">
         {link(dir, "Get directions", true, <NavigationArrow size="1.1rem" weight="bold" aria-hidden="true" />, "om-dir")}
         {link(view, "Open in Maps", false, <MapPin size="1.1rem" weight="bold" aria-hidden="true" />, "om-view")}
-        <button type="button" className="ff-btn ff-btn-secondary om-copy" aria-label="Copy address" disabled={!real} title={real ? undefined : "Address coming soon"} onClick={() => { void navigator.clipboard?.writeText(siteInfo.address); push("Address copied"); }}><Copy size="1.1rem" weight="bold" /></button>
+        <button type="button" className="ff-btn ff-btn-secondary om-copy" aria-label="Copy address" onClick={() => { void navigator.clipboard?.writeText(info.address); push("Address copied"); }}><Copy size="1.1rem" weight="bold" /></button>
       </div>
     </div>
   );
