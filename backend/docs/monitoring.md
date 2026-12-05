@@ -14,7 +14,7 @@ and this is the list to create once the servers exist.
 
 Uptime check: call `/health/ready` **every minute** from outside; alert after 2 failures in a row.
 
-**Staff** is a logged in admin. A monitoring program cannot log in: set `METRICS_TOKEN` (32 or
+**Staff** is a signed in member of staff asking through the private admin address ([api.md](api.md)). A monitoring program cannot log in: set `METRICS_TOKEN` (32 or
 more random characters) and let it send `Authorization: Bearer <the token>`. The token also works
 while the database is down; an admin login does not. Keep it secret like any password.
 

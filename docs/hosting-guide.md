@@ -476,7 +476,9 @@ NEXT_PUBLIC_API_URL=https://api.example.com
 SITE_URL=https://www.example.com
 CDN_BASE_URL=https://cdn.example.com
 SERVER_RENDER_KEY=<random key 1, the same as in step 10>
-NEXT_PUBLIC_ADMIN_PATH=<your own secret word, small letters, digits and dashes>
+ADMIN_GATE_KEY=<random key, 32 or more characters, the same as the backend's>
+API_INTERNAL_URL=
+ADMIN_CSP_UPLOAD_ORIGIN=<the address of the storage that takes uploads>
 SENTRY_DSN=
 NEXT_PUBLIC_SENTRY_DSN=
 NEXT_PUBLIC_SENTRY_ENVIRONMENT=production
@@ -503,10 +505,11 @@ freya exec worker celery -A app.workers.celery_app call search_index.reindex_all
 ```
 
 It asks for a password twice; nothing shows as you type. Then open
-`https://www.example.com/<your admin word>`, log in, and add your **categories**
+the private admin link (`freya exec api1 python -m scripts.show_admin_path` prints it;
+keep it in your password manager, see [admin-access.md](admin-access.md)), sign in, and add your **categories**
 and **banners**, and read the footer pages.
 **You should see:** the admin panel.
-**If not:** check the word matches `NEXT_PUBLIC_ADMIN_PATH` (a change needs a website rebuild).
+**If not:** check `ADMIN_GATE_KEY` is the same for the backend and the website.
 
 ### Step 15. Daily backups and a restore test
 
@@ -749,5 +752,6 @@ Any change needs a rebuild (step 13). Anything starting with `NEXT_PUBLIC_` is v
 | `SITE_URL` | Address of the website | |
 | `CDN_BASE_URL` | Address of the pictures, same as the backend | |
 | `SERVER_RENDER_KEY` | Same value as the backend | Yes |
-| `NEXT_PUBLIC_ADMIN_PATH` | The private word for the staff panel (it is not a password) | Keep private |
+| `ADMIN_GATE_KEY` | Same value as the backend | Yes |
+| `API_INTERNAL_URL`, `ADMIN_CSP_UPLOAD_ORIGIN` | How the website reaches the API; the upload storage | |
 | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_ENVIRONMENT` | Error reports | |

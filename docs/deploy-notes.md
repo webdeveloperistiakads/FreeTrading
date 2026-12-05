@@ -45,7 +45,8 @@ Decided: `COMMISSION_RATE_BPS=1000` (10 %) and `PLANS_ENABLED=false`. Placeholde
 | `NEXT_PUBLIC_API_URL` | Needed **at build time**, with the API running: the build stops if the API cannot be reached. Without it the build uses the built-in demo data. |
 | `SERVER_RENDER_KEY` | The backend's value. Server only: never prefix it with `NEXT_PUBLIC_`. |
 | `CDN_BASE_URL` | The backend's value, set **at build time**. Without it uploaded pictures do not show. |
-| `NEXT_PUBLIC_ADMIN_PATH` | Your own private name for the staff panel (default `staff-desk`). |
+| `ADMIN_GATE_KEY` | The backend's value (32 or more random characters). Server only. The admin link itself is not a setting of the website: [admin-access.md](admin-access.md). |
+| `API_INTERNAL_URL`, `ADMIN_CSP_UPLOAD_ORIGIN` | How this server reaches the API (if not the public address); the storage staff upload to. |
 | `SITE_URL` | The same public address as the backend. |
 | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_DSN` | Optional error reporting (browser, website server). |
 

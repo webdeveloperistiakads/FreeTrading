@@ -111,6 +111,19 @@ the server, which uses another PDF engine, after your company details are filled
 - Not built: "forgot password" for staff, an alert to the owner when an account is locked, and making
   new recovery codes.
 
+### Admin panel: phase 3 of 7 (the private address, access and security)
+
+- The admin has a private link that only staff know and the owner can change. To anybody not signed
+  in, everything under it is an ordinary missing page; `/admin` and other guesses are nothing.
+- Owner-only "Access and security": show or change the link, an office internet-address allow-list,
+  session limits, recent sign-in tries. **The screen for it comes later; the system is ready.**
+- **If you are ever locked out**, read [admin-access.md](admin-access.md). Two commands on the
+  server recover access.
+- On your computer the panel is still at `/staff-desk` (development only), unless your database
+  already says otherwise.
+- **Before launch:** a random link (made by itself on a fresh database), the shared
+  `ADMIN_GATE_KEY`, the proxy settings, and HTTPS.
+
 ### Commission and pricing
 
 - Every new order is charged 10 % on the price of the shop's goods, not on the delivery fee.

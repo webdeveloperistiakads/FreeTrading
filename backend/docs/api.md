@@ -5,7 +5,8 @@
 `/api/v1` (locally `http://localhost:8010/api/v1`). Health checks are outside the version prefix: `GET /health` and `GET /health/ready`
 (`/health/ready` returns 503 when the database or Redis is down and lists search and storage status).
 `GET /health/deep` and `GET /metrics` are for staff only: [monitoring.md](monitoring.md).
-Interactive docs at `/docs` only when `ENV=development`.
+Interactive docs (`/docs`, `/openapi.json`) only when `ENV=development`; anywhere else they are not
+served at all, so no public document lists an admin route.
 
 ## Errors
 
@@ -248,7 +249,7 @@ run day. The amount is never more than the whole balance.
 
 Everything is under `/admin` (and `/pharmacy/prescriptions` for pharmacists). **Every route names one
 permission** (`orders`, `payouts`, ...) and a level (`view` < `edit` < `approve`); the list is
-[endpoint-permissions-after.md](../../docs/admin/endpoint-permissions-after.md). Guests get 401.
+[endpoint-permissions-after.md](../../docs/admin/endpoint-permissions-after.md). **The paths below are as declared; nobody can ask for them directly** (see "The private address").
 Without the permission the answer is `403` with `details.permission` such as `orders:approve` and
 nothing else. Every change writes an audit log row.
 
@@ -276,7 +277,7 @@ nothing else. Every change writes an audit log row.
 
 Staff do not use `/auth/*`: those answer a staff account as if it did not exist or the password were
 wrong. Their session is the cookie `freya_staff` (httpOnly, SameSite strict, Secure in production),
-sent only to `/api/v1/admin, pharmacy, staff, uploads`, `/health` and `/metrics`. It has its own CSRF
+sent only to the two private addresses (below). It has its own CSRF
 cookie `freya_staff_csrf`, sent back in `X-CSRF-Token`. Sessions are kept on the server (hashed), end
 after 30 idle minutes or 12 hours (owner's setting), at most 5 per person, and get a new token at every
 step and step-up.
@@ -285,7 +286,7 @@ step and step-up.
 | --- | --- |
 | `POST /staff/auth/sign-in {identifier, password}` | Answers `next: code` or `enrol`. Every refusal is `401 sign_in_failed`, whatever the reason. |
 | `POST /staff/auth/code {code}` or `{recovery_code}` | `401 wrong_code`; the fifth wrong try (password and codes together) locks for 15 minutes. |
-| `POST /staff/auth/enrol/start`, `enrol/confirm {code}` | Secret, `otpauth` address and QR picture, once; then 10 recovery codes, once. Until then every staff address answers `403 two_factor_setup_required`. |
+| `POST /staff/auth/enrol/start`, `enrol/confirm {code}` | Secret, `otpauth` address and QR picture, once; then 10 recovery codes, once. Until then every other staff address is a missing page (`404`). |
 | `POST /staff/auth/sign-out` | Ends this session. |
 | `GET /staff/invite/check` (header `X-Invite-Token`) | `{valid}` and nothing about anybody. |
 | `POST /staff/invite/accept {token, password, code?}` | Without `code`: checks the password, answers the setup. With `code`: finishes and signs in. `400 invite_invalid`, `422 weak_password`. |
@@ -301,6 +302,33 @@ step and step-up.
 
 All team changes, the transfer, session settings, payouts run, seller suspend and reactivate and
 `PUT /admin/users/{id}/roles` need a step-up.
+
+## The private address (admin phase 3)
+
+The routes under `/admin`, `/staff` and `/pharmacy` answer any outside caller like an unknown
+address. The website's server, which sends the shared `ADMIN_GATE_KEY` as `x-freya-gate-key`, asks
+for the private forms: `/<admin_path>/gate/staff/...` (sign in and invite, no session needed) and
+`/<api_prefix>/admin|pharmacy/...`, `/<api_prefix>/uploads/image-url|confirm`,
+`/<api_prefix>/health/deep|metrics` (full session only). Anything else (no session, half session,
+wrong method, bad body, address not on the allow-list, a change from another origin) is the same
+`404` as for an address that never existed. `GET /internal/gate/config` and `/internal/gate/check`
+serve the website's server only. `GET /admin/me` also has `link_changed_at` (the banner: the link
+changed after this session signed in). Plain-words guide: [admin-access.md](../../docs/admin-access.md).
+
+Access and security: **the owner only**, whatever permissions anybody else holds
+(`403 forbidden`). "Step-up" below also needs a `reason`.
+
+| Endpoint | What it does / errors |
+| --- | --- |
+| `GET /admin/access` | Masked link, last change, lockout rules, session limits, allow-list with your address and a warning, active sessions, last 20 sign-in tries. |
+| `POST /admin/access/reveal-path` | The whole link. Audited (`admin.path_revealed`). |
+| `POST /admin/access/change-path {reason, confirm: "CHANGE PATH"}` | Step-up. New link once; the old one is gone at once; sessions live on. 3 in 24 hours (`429 too_many_changes`), `422 confirmation_wrong`. |
+| `PUT /admin/access/allow-list {enabled, reason}` | Step-up. `409 allowlist_refused` if the list does not hold your address, or live without `TRUSTED_PROXY_COUNT`. |
+| `POST /admin/access/allow-list/entries {address, label, reason}` | Step-up. One address, or a range up to /24 (IPv4) or /64 (IPv6). `422 bad_address`, `409 allowlist_refused`. |
+| `POST /admin/access/allow-list/entries/{id}/remove {reason}` | Step-up. Never the only entry that covers you. |
+| `PUT /admin/access/session-limits {idle_minutes, absolute_hours, reason}` | Step-up. The same limits as `/admin/settings/sessions`. |
+
+Console: `python -m scripts.show_admin_path [--reset]`, `python -m scripts.admin_allowlist_off`.
 
 ## Private files (Phase 7)
 

@@ -108,6 +108,12 @@ Tables `staff_members`, `staff_permission_overrides`, `staff_sessions`, `staff_i
 `staff_recovery_codes`, `staff_sign_in_attempts` (kept 180 days), `staff_settings`,
 `staff_ownership_codes`. Authenticator secrets are encrypted with `STAFF_SECRET_KEY` (`core/totp.py`).
 
+The private address (admin phase 3): `api/admin_gate.py` (the outermost middleware, the only way in),
+`core/admin_address.py` (what counts as guessable, allow-list rules, the visitor's address),
+`access_service.py` and `access_router.py` (`/admin/access`, owner only). Tables `admin_access`
+(one row: the page path and the API's own prefix) and `admin_allowlist`. The website's half is
+`frontend/src/lib/admin/front-door.ts`.
+
 ## webhooks
 
 Courier webhooks: the secret is checked, the raw body is stored once in `webhooks_inbox`, `200` is

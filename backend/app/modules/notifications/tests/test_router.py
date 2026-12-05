@@ -46,4 +46,4 @@ async def test_an_admin_reads_the_sms_log(admin_user: LoggedIn, db_session: Asyn
 
 async def test_only_admins_read_the_sms_log(customer_user: LoggedIn) -> None:
     for url in (URL, f"{URL}/summary"):
-        assert (await customer_user.client.get(url)).status_code == 401
+        assert (await customer_user.client.get(url)).status_code == 404

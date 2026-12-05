@@ -30,6 +30,7 @@ Index of the project documentation. The website and the API are built (backend P
 - [db-integrity.md](db-integrity.md): what the database enforces, ON DELETE rules, concurrency test.
 - [db-performance.md](db-performance.md): query times on a large database, load tests and risks.
 - [db-pooling.md](db-pooling.md): what PgBouncer needs, and how to test it.
+- [admin-access.md](admin-access.md): for the owner: the private admin link, and what to do if locked out.
 - [STATUS.md](STATUS.md): for the owner: what is built, tested and missing, and what to decide.
 - [hosting-guide.md](hosting-guide.md): the owner's step by step guide to setting up the server.
 - [loadtest.md](loadtest.md): the login timing check on the launch server.

@@ -120,5 +120,5 @@ async def test_only_admins_move_parcels(
     db_client: httpx.AsyncClient, customer_user: LoggedIn
 ) -> None:
     body = {"status": "confirmed"}
-    assert (await db_client.post(MOVE, json=body)).status_code == 401
-    assert (await customer_user.client.post(MOVE, json=body)).status_code == 401
+    assert (await db_client.post(MOVE, json=body)).status_code == 404
+    assert (await customer_user.client.post(MOVE, json=body)).status_code == 404

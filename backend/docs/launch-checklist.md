@@ -35,7 +35,11 @@ The site cannot launch without the first one. Email and the courier sandbox test
 - [ ] `STAFF_SECRET_KEY` (48 or more characters), kept with the other secrets and backed up.
 - [ ] `SERVER_RENDER_KEY` (32 or more), the same on the API and the website.
 - [ ] `MEILI_MASTER_KEY`, database and Redis passwords, courier webhook secrets.
-- [ ] `NEXT_PUBLIC_ADMIN_PATH`: your own private address for the staff panel.
+- [ ] `ADMIN_GATE_KEY` (32 or more), the same on the API and the website server.
+- [ ] The private admin link: leave `ADMIN_PATH_DEFAULT` empty on a fresh database (or give 24+ random
+      letters and digits); `python -m scripts.show_admin_path` shows it. [admin-access.md](../../docs/admin-access.md).
+- [ ] `TRUSTED_PROXY_HEADER` and `TRUSTED_PROXY_COUNT` match the proxies in front of the website, the
+      website is reachable only through them, and HTTPS is on.
 
 ## Decide
 

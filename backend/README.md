@@ -93,8 +93,8 @@ for you: it prints the secret and ten recovery codes once, and keeps the secret 
 `dev_totp`. The first run makes the Owner when there is none. Staff made with `create_admin` set the
 app up at their first sign in; in the finished panel the owner invites them instead.
 
-The panel is at `/staff-desk` on the site; set `NEXT_PUBLIC_ADMIN_PATH` to your own name before
-going live. `celery beat` runs the weekly payouts, the daily money job (lost entries, plan
+On a development computer the panel is at `/staff-desk` on the site (development only). Anywhere
+else the link is private and random: `python -m scripts.show_admin_path` ([admin-access.md](../docs/admin-access.md)). `celery beat` runs the weekly payouts, the daily money job (lost entries, plan
 renewals), the shop numbers and the payment jobs. Payouts and cash order refunds are paid by hand:
 mark each with the bKash or bank reference. `RETURN_WINDOW_DAYS` and `MIN_PAYOUT_POISHA` are
 placeholders until the owner confirms them. Commission is decided: `COMMISSION_RATE_BPS=1000` (10 %) for

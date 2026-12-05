@@ -4,6 +4,20 @@ Taken from the running app on 3 December 2026. Paths are under `/api/v1`. Every 
 server; the app refuses to start while a route under `/admin` or `/pharmacy` names no permission.
 Levels: view < edit < approve.
 
+Since admin phase 3 these routes answer only through the private address (a stranger gets the 404
+of any unknown address), and seven more exist under `/admin/access`, **the owner only** even if
+somebody else were given the `access` permission:
+
+| Method | Path | Permission |
+| --- | --- | --- |
+| GET | `/admin/access` | access:view, owner |
+| POST | `/admin/access/reveal-path` | access:approve, owner |
+| POST | `/admin/access/change-path` | access:approve, owner, step-up |
+| PUT | `/admin/access/allow-list` | access:approve, owner, step-up |
+| POST | `/admin/access/allow-list/entries` | access:approve, owner, step-up |
+| POST | `/admin/access/allow-list/entries/{entry_id}/remove` | access:approve, owner, step-up |
+| PUT | `/admin/access/session-limits` | access:approve, owner, step-up |
+
 - Routes under `/admin`: **115**, without a permission: **0**
 - Staff routes under `/pharmacy`: 4
 - New since the list of before: `GET /admin/audit`, `GET /admin/audit/export.csv`, `GET /admin/me`, `GET /admin/sessions`, `POST /admin/sessions/end-all`, `POST /admin/sessions/{session_id}/end`, `GET /admin/settings/sessions`, `PUT /admin/settings/sessions`, `POST /admin/step-up`, `GET /admin/team`, `POST /admin/team`, `POST /admin/team/transfer/confirm`, `POST /admin/team/transfer/start`, `GET /admin/team/{staff_id}`, `POST /admin/team/{staff_id}/delete`, `POST /admin/team/{staff_id}/disable`, `POST /admin/team/{staff_id}/enable`, `POST /admin/team/{staff_id}/resend-invite`, `POST /admin/team/{staff_id}/reset-2fa`, `POST /admin/team/{staff_id}/role`, `POST /admin/team/{staff_id}/sign-out`

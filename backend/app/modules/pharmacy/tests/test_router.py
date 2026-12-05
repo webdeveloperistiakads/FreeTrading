@@ -35,7 +35,9 @@ STAFF = [
 
 @pytest.mark.parametrize(("method", "path"), MINE + STAFF)
 async def test_guests(db_client: httpx.AsyncClient, method: str, path: str) -> None:
-    assert (await db_client.request(method, V + path, json={})).status_code == 401
+    # the staff routes are not there at all for a stranger
+    wanted = 404 if (method, path) in STAFF else 401
+    assert (await db_client.request(method, V + path, json={})).status_code == wanted
 
 
 async def login(
@@ -54,7 +56,7 @@ async def test_only_pharmacists_and_admins_check(
     http = await login(new_client, db_session, role)
     for method, path in STAFF:
         r = await http.request(method, V + path, json={})
-        wanted = 403 if role is Role.SUPPORT else 401  # a customer login is no staff session
+        wanted = 403 if role is Role.SUPPORT else 404  # a customer login is no staff session
         assert r.status_code == wanted, f"{role} {method} {path}"
 
 
